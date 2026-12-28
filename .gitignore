@@ -1,0 +1,43 @@
+# Local editor and OS files
+.DS_Store
+.idea/
+.vscode/
+*.iml
+*.log
+
+# Local coding assistants and their instructions
+AGENTS.md
+AGENTS.*.md
+CLAUDE.md
+CLAUDE.*.md
+GEMINI.md
+.agents/
+.claude/
+.codex/
+.cursor/
+.cursorrules
+.windsurf/
+.windsurfrules
+.gemini/
+.mcp.json
+.github/copilot-instructions.md
+.github/instructions/
+
+# Local configuration and private data
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Dependencies and generated files
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.gradle/
+build/
