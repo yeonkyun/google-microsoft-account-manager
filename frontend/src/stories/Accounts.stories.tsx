@@ -47,3 +47,13 @@ export const Recheck = meta.story({
   },
 })
 export const Edit = meta.story({ name: '추가 확인이 필요한 계정 수정', render: () => <Demo path="/accounts/3/edit" /> })
+export const Conflict = meta.story({
+  name:'다른 화면의 수정과 내 입력 비교', render:() => <Demo path="/accounts/3/edit" failure={409} />,
+  play:async ({canvas,userEvent}) => {
+    const memo = await canvas.findByRole('textbox',{name:'메모'})
+    await userEvent.clear(memo)
+    await userEvent.type(memo,'구매자에게 연락 완료')
+    await userEvent.click(canvas.getByRole('button',{name:'변경 저장'}))
+    await canvas.findByText('국가 · 대한민국')
+  },
+})

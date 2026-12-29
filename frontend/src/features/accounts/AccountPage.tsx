@@ -6,6 +6,7 @@ import { usePlatform } from '../../app/Platform'
 import { useSession } from '../../app/Session'
 import { useSave } from '../../app/useSave'
 import { timestamp } from '../../shared/dates'
+import { ApiError } from '../../shared/http/request'
 import { invitations } from '../groups/model'
 import { Button } from '../../shared/ui/Button'
 import { CopyValue } from '../../shared/ui/CopyValue'
@@ -20,11 +21,12 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
   const { search } = useLocation()
   const { request } = useSession()
   const { platform } = usePlatform()
-  const { data: account, error, isPending, refetch } = useQuery({
+  const { data: account, error, isPending, isFetching, refetch } = useQuery({
     queryKey: ['account', id], queryFn: () => request<AccountDetail>(`/accounts/${id}`),
   })
   if (isPending) return <p role="status">계정을 불러오는 중입니다.</p>
-  if (error || !account || account.platformId !== platform.id) return (
+  const unavailable = error instanceof ApiError && [401,403,404].includes(error.status)
+  if (!account || account.platformId !== platform.id || (error && (!edit || unavailable))) return (
     <section className={s.panel}>
       <h1>계정을 열 수 없습니다</h1>
       <p role="alert">선택한 플랫폼과 계정 상태를 확인하세요.</p>
@@ -33,7 +35,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
   )
   if (account.archivedAt) return <div className={s.panel}><h1>보관 중인 계정입니다</h1>
     <Link to="/accounts/archive">보관함 보기</Link></div>
-  if (edit) return <AccountForm key={account.id} account={account} refresh={() => void refetch()} />
+  if (edit) return <AccountForm key={account.id} account={account} refreshing={isFetching} refresh={() => void refetch()} />
   const {family,workspaces,checkedAt,checkedIn} = account
   const issue = account.accountStatus === 'verification' || account.accountStatus === 'suspended'
   return (
@@ -93,17 +95,27 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
   )
 }
 
-export function AccountForm({ account, refresh }: { account?: Account; refresh?: () => void }) {
+export function AccountForm({ account, refresh, refreshing }: { account?: Account; refresh?: () => void; refreshing?:boolean }) {
   const { platform, options, choose } = usePlatform()
   const { search } = useLocation()
   const navigate = useNavigate()
   const { save, error, busy, clear } = useSave()
   const [original, setOriginal] = useState(account)
+  const [text,setText] = useState<Partial<Account>>({})
   const [allowed, setAllowed] = useState(account?.allowNew ?? true)
   const [status,setStatus] = useState(account?.accountStatus ?? 'unverified')
   const [checked,setChecked] = useState(false)
   const reconfirm = original && status === original.accountStatus && status !== 'unverified'
+  const conflict = error?.code === 'VERSION_CONFLICT'
+  function compare() {
+    if (!original || !account) return
+    if (allowed === original.allowNew) setAllowed(account.allowNew)
+    if (status === original.accountStatus && !checked) setStatus(account.accountStatus)
+    setOriginal(account)
+    clear()
+  }
   async function submit(form: HTMLFormElement) {
+    if (conflict) return
     const data = new FormData(form)
     const changes: Record<string, unknown> = { allowNew: data.has('allowNew'), accountStatus: data.get('accountStatus') }
     for (const [key] of fields) changes[key] = String(data.get(key)).trim() || null
@@ -130,17 +142,26 @@ export function AccountForm({ account, refresh }: { account?: Account; refresh?:
         </div>
         <div className={s.actions}>
           <Link className={s.secondary} to={account ? `/accounts/${account.id}${search}` : `/accounts${search}`}>취소</Link>
-          <Button type="submit" loading={busy}>{account ? '변경 저장' : '계정 저장'}</Button>
+          <Button type="submit" disabled={conflict} loading={busy}>{account ? '변경 저장' : '계정 저장'}</Button>
         </div>
       </div>
       {error && <div role="alert" className={s.panel}>
         <p className={s.error}>{error.message}</p>
-        {error.code === 'VERSION_CONFLICT' && account && <div>
-          <h2>현재 저장된 정보</h2>
-          {fields.map(([key, label]) => <p key={key}>{label} · {account[key] || '미등록'}</p>)}
-          <p>상태 · {statuses[account.accountStatus]} / 신규 배정 · {account.allowNew ? '허용' : '중지'}</p>
-          <Button variant="secondary" onClick={() => { setOriginal(account); clear() }}>최신 버전에서 내 입력으로 계속</Button>
-        </div>}
+        {conflict && account && original && (refreshing || original.version === account.version ?
+          <Button variant="secondary" loading={refreshing} onClick={refresh}>최신 정보 다시 불러오기</Button> :
+          <>
+            <div className={s.heading}>
+              <div className={s.actions}>
+                <strong>현재 저장값</strong>
+                {fields.filter(([key]) => original[key] !== account[key]).map(([key,label]) =>
+                  <span key={key}>{label} · {account[key] || '미등록'}</span>)}
+                <span>상태 · {statuses[account.accountStatus]}</span>
+                <span>신규 배정 · {account.allowNew ? '허용' : '중지'}</span>
+              </div>
+              <Button variant="secondary" onClick={compare}>최신 버전과 합쳐 보기</Button>
+            </div>
+            <p className={s.muted}>직접 수정한 항목은 내 입력을 유지합니다. 합친 내용을 확인한 뒤 변경 저장을 눌러 주세요.</p>
+          </>)}
       </div>}
       <div className={s.split}>
         <section className={s.panel}>
@@ -150,7 +171,8 @@ export function AccountForm({ account, refresh }: { account?: Account; refresh?:
           </SelectField>
           <div className={s.fields}>
             {fields.map(([key, label, type]) => <TextField key={key} name={key} label={label} type={type}
-              required={key === 'email'} defaultValue={original?.[key] || ''} />)}
+              required={key === 'email'} value={text[key] ?? original?.[key] ?? ''}
+              onChange={e => setText({...text,[key]:e.target.value === (original?.[key] ?? '') ? undefined : e.target.value})} />)}
           </div>
         </section>
         <section className={s.panel}>

@@ -5,13 +5,17 @@ import { Session } from '../app/Session'
 import { createDemo } from '../demo/server'
 import { ApiError, type Transport } from '../shared/http/request'
 
-export function Demo({ path = '/', team, failure }: { path?: string; team?:'send'|'accept'; failure?:401|503 }) {
+export function Demo({ path = '/', team, failure }: { path?: string; team?:'send'|'accept'; failure?:401|409|503 }) {
   const [send] = useState(():Transport => {
     const api = createDemo(team)
     if (!failure) return api
     let failed = false
     return async (url,...args) => {
-      if (!failed && url.startsWith('/account-options?')) {
+      if (!failed && failure === 409 && url === '/accounts/3' && args[1] === 'PATCH') {
+        failed = true
+        await api(url,{version:0,country:'대한민국',allowNew:false,accountStatus:'suspended'},'PATCH')
+      }
+      if (!failed && failure !== 409 && url.startsWith('/account-options?')) {
         failed = true
         throw new ApiError('UNAVAILABLE','운영 현황을 확인할 수 없습니다.',failure)
       }
