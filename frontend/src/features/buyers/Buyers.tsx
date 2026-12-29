@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react'
-import { Link } from 'react-router'
+import { Link,useSearchParams } from 'react-router'
 import { usePlatform, useView } from '../../app/Platform'
 import { useCollection } from '../../app/useCollection'
 import { day } from '../../shared/dates'
@@ -10,7 +10,8 @@ import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { TablePagination } from '../../shared/ui/TablePagination'
-import { invitations } from '../groups/model'
+import { invitations,type Group } from '../groups/model'
+import { inUse } from './usage'
 import { useChannels } from '../settings/channels'
 import { type Buyer, currentTerms, matches, unpaid } from './model'
 import { balance } from './refunds'
@@ -49,6 +50,8 @@ export const buyerColumns:TableColumn<Buyer>[] = [
 export function Buyers() {
   const {data,isPending,error,refetch} = useCollection<Buyer>('/buyers')
   const channels = useChannels()
+  const groups = useCollection<Group>('/groups')
+  const [params,replace] = useSearchParams()
   const [view,set] = useView('buyers',initial)
   const {views} = usePlatform()
   useLayoutEffect(() => {
@@ -59,26 +62,31 @@ export function Buyers() {
       views.set('buyerScroll',window.scrollY)
     }
   },[views])
-  const {search,channel,filter,sort,expanded} = view
+  const activeOnly = params.get('show') === 'active'
+  const {search,channel,filter,sort,expanded} = activeOnly ? {...initial,filter:'active'}:view
   const today = day()
   const rows = (data || []).filter(b => (!channel || b.contacts.some(c => c.channelId === channel)) &&
     (!filter || (filter === 'waiting' ? unpaid(b).length : filter === 'active'
-      ? b.terms.some(t => !t.canceled && t.start <= today && t.end >= today):!closest(b))) && matches(b,search))
+      ? inUse(b,groups.data || [],today).length:!closest(b))) && matches(b,search))
   if (sort === 'expiry') rows.sort((a,b) => (closest(a) || 'z').localeCompare(closest(b) || 'z'))
   else rows.sort((a,b) => sort === 'recent' ? b.number.localeCompare(a.number):a.number.localeCompare(b.number))
   const size = 12
-  const page = Math.max(1,Math.min(view.page,Math.ceil(rows.length/size)))
-  function change(next:Partial<typeof view>) { set({...view,page:1,expanded:'',...next}) }
+  const page = activeOnly ? 1:Math.max(1,Math.min(view.page,Math.ceil(rows.length/size)))
+  function change(next:Partial<typeof view>) {
+    if (activeOnly) { params.delete('show'); replace(params,{replace:true}) }
+    set({search,channel,filter,sort,page:1,expanded:'',...next})
+  }
   return <div className={s.page}>
     <DataTable title="구매자 관리" heading="h1" description={`전체 ${data?.length || 0}명 · 검색 결과 ${rows.length}명`}
       actions={<div className={s.actions}>
+        <Link className={s.secondary} to="/buyers/expiring">만료 예정</Link>
         <Link className={s.secondary} to="/quotes">배정 후보</Link>
         <Link className={s.primary} to="/buyers/new">구매자 등록</Link>
       </div>}
       rows={rows.slice((page-1)*size,page*size)} columns={buyerColumns}
-      details={{openId:expanded,onChange:id => set({...view,expanded:id || ''}),render:b => <Summary buyer={b} />}}
-      loading={isPending || channels.isPending} emptyText={data?.length ? '일치하는 구매자가 없습니다.':'등록한 구매자가 없습니다.'}
-      error={error || channels.error ? {message:'구매자와 채널 목록을 확인하세요.',retry:() => { void refetch(); void channels.refetch() }}:undefined}
+      details={{openId:expanded,onChange:id => change({page,expanded:id || ''}),render:b => <Summary buyer={b} />}}
+      loading={isPending || channels.isPending || groups.isPending} emptyText={data?.length ? '일치하는 구매자가 없습니다.':'등록한 구매자가 없습니다.'}
+      error={error || channels.error || groups.error ? {message:'구매자와 그룹, 채널 목록을 확인하세요.',retry:() => { void refetch(); void channels.refetch(); void groups.refetch() }}:undefined}
       filters={<>
         <TextField label="구매자 검색" type="search" compact value={search} onChange={e => change({search:e.target.value})}
           placeholder="번호, 닉네임, 이메일, 입금자명 검색" />
@@ -93,7 +101,7 @@ export function Buyers() {
         <SelectField label="정렬" compact value={sort} onChange={e => change({sort:e.target.value})}>
           <option value="number">번호순</option><option value="recent">최근 등록순</option><option value="expiry">만료 임박순</option>
         </SelectField>
-        <Button variant="secondary" onClick={() => set(initial)}>초기화</Button>
+        <Button variant="secondary" onClick={() => change(initial)}>초기화</Button>
       </>} />
     <TablePagination size={size} page={page} totalElements={rows.length} onPageChange={page => change({page})} />
   </div>

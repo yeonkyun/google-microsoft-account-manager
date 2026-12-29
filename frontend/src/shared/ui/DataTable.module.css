@@ -89,7 +89,14 @@
   cursor: inherit;
 }
 .choice input:checked { border-color: #5b3cc4; background: #5b3cc4 url("./icons/check.svg") center no-repeat; }
-.choice small, .disclosure small { display: block; font-size: 12px; line-height: 18px; color: var(--orbit-muted); }
+.choice small, .disclosure small, .list td > div > a > small {
+  display: block;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--orbit-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .choice:has(:disabled) { cursor: not-allowed; }
 .disclosure {
   width: 100%;
