@@ -1,0 +1,81 @@
+import { AxeBuilder } from '@axe-core/playwright'
+import { expect, type Page, test } from '@playwright/test'
+
+async function story(page:Page,id:string) {
+  await page.goto(`/iframe.html?viewMode=story&id=orbit-${id}`)
+  await expect(page.locator('#storybook-root')).toBeVisible()
+}
+
+async function checkLayout(page:Page) {
+  await page.evaluate(() => document.fonts.ready)
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+  const {violations} = await new AxeBuilder({page}).include('#storybook-root').analyze()
+  expect(violations.map(v => [v.id,v.nodes.map(n => n.target)])).toEqual([])
+}
+
+test('업무별 둘러보기의 모든 링크가 빌드에 포함된다',async ({page,request}) => {
+  const {entries} = await (await request.get('/index.json')).json()
+  await story(page,'overview--workflows')
+  await expect(page.getByRole('heading',{name:'업무별 둘러보기'})).toBeVisible()
+  const links = await page.locator('main a').evaluateAll(nodes => nodes.map(a => a.getAttribute('href')))
+  expect(links.length).toBeGreaterThan(0)
+  for (const url of links) expect(entries[url?.split('/story/')[1] ?? ''],url ?? '').toBeDefined()
+  await checkLayout(page)
+})
+
+test('대시보드에서 화면 너비를 바꾼 후 인증 필요 계정으로 이동한다',async ({page}) => {
+  await story(page,'dashboard--default')
+  await expect(page.getByRole('link',{name:/월말까지 결제 예정/})).toBeVisible()
+  for (const [width,height] of [[1920,945],[820,1180],[390,844]]) {
+    await page.setViewportSize({width,height})
+    await checkLayout(page)
+  }
+  await page.getByRole('link',{name:'인증 필요 3'}).click()
+  await expect(page.getByRole('combobox',{name:'상태'})).toHaveValue('verification')
+})
+
+test('계정 가져오기에서 중복과 잘못된 주소를 빼고 한 건만 등록한다',async ({page}) => {
+  await story(page,'accounts--preview')
+  await page.getByRole('button',{name:'1개 등록'}).click()
+  await expect(page.getByText('등록 완료',{exact:true}).first()).toBeVisible()
+})
+
+test('동명이인 요약은 모바일 전환과 상세 화면 왕복 후에도 유지된다',async ({page}) => {
+  await story(page,'buyers--list')
+  const search = page.getByRole('searchbox',{name:'구매자 검색'})
+  await search.fill('하늘')
+  const selected = page.getByRole('button',{name:/하늘.*00127/})
+  await selected.click()
+  for (const width of [1280,1279,768,767,390]) {
+    await page.setViewportSize({width,height:844})
+    await expect(selected).toHaveAttribute('aria-expanded','true')
+  }
+  await page.getByRole('link',{name:'00127 상세 보기'}).click()
+  await expect(page.getByText('최근 활동')).toBeVisible()
+  await page.getByRole('link',{name:'구매자 목록'}).click()
+  await expect(search).toHaveValue('하늘')
+  await expect(selected).toHaveAttribute('aria-expanded','true')
+  await checkLayout(page)
+})
+
+test('응답 유실 후 같은 요청을 다시 보내도 입금 합계와 구매자 수가 늘지 않는다',async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await story(page,'buyers--lost-response')
+  const retry = page.getByRole('button',{name:'같은 요청 재시도'})
+  await expect(retry).toBeFocused()
+  await expect(page.getByRole('button',{name:'등록 확정'})).toBeDisabled()
+  const amount = (await page.getByRole('dialog').innerText()).match(/청구 합계 ([\d,]+원)/)?.[1]
+  expect(amount).toBeTruthy()
+  await checkLayout(page)
+  await retry.press('Enter')
+  await expect(page.getByText(new RegExp(`입금 합계 ${amount}`))).toBeVisible()
+  await page.getByRole('link',{name:'구매자 목록'}).click()
+  await page.getByRole('searchbox',{name:'구매자 검색'}).fill('예시 입금자')
+  await expect(page.getByText(/검색 결과 1명/)).toBeVisible()
+})
+
+test('두 구독을 한 번에 연장해도 한 건의 합산 입금만 기록한다',async ({page}) => {
+  await story(page,'buyers--renewed')
+  await expect(page.getByText(/청구 합계 15,600원 · 입금 합계 15,600원/)).toBeVisible()
+  await checkLayout(page)
+})
