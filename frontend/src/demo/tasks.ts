@@ -25,6 +25,12 @@ export function tasks(accounts:Account[],subs:Subscription[],buyers:Buyer[],rule
         category:r.status === 'confirmed' ? '환불 송금':'환불 접수',
         detail:`${reasons[r.reason]} · ${p.date} 입금${r.amount ? ` · ${won(r.amount)}`:''}`})
     }
+    for (const t of b.terms) {
+      if (!t.adjustment || t.adjustment.decision || t.canceled ||
+        b.payments.some(p => p.refunds?.some(r => r.termId === t.id && r.status !== 'withdrawn'))) continue
+      result.push({id:`a${t.id}`,rank:3,category:'초대일 변경',date:t.adjustment.sentOn,
+        detail:`${t.name} · ${t.adjustment.review ? '새 회차와 기간 확인':'안내액과 차액 확인'}`,action:'구매자 보기',target,path})
+    }
     const due = unpaid(b)
     if (due.length) result.push({id:`u${b.id}`,rank:6,category:'입금 대기',date:due[0].start,
       detail:`${due.length}건 · ${won(due.reduce((n,t) => n+t.amount,0))}`,action:'입금 확인',target,path})

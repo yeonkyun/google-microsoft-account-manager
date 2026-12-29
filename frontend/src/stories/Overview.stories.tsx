@@ -136,7 +136,7 @@ const sections = [
     ['buyers--quote','배정 후보와 일할 계산'],
     ['buyers--paid','이메일보다 먼저 받은 입금'],
     ['buyers--transfer','안내 금액과 다른 입금'],
-    ['buyers--contact','기본 연락처 변경'],
+    ['buyers--delayed','초대 차액 환불과 연장 차감'],
   ]],
   ['이용 기간', '만료와 연장', [
     ['buyers--expiring','만료 예정 구매자'],
