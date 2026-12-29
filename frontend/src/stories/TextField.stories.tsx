@@ -1,0 +1,22 @@
+import preview from '../../.storybook/preview'
+import { TextField } from '../shared/ui/Field'
+
+const meta = preview.meta({
+  title: 'Orbit/TextField',
+  component: TextField,
+  args: { label: '계정 이메일', type: 'email', placeholder: 'account@example.invalid', required: true },
+})
+
+export const Empty = meta.story({ name: '기본' })
+export const Invalid = meta.story({
+  name: '오류',
+  args: { defaultValue: 'orbit@', error: '이메일 형식을 확인하세요.' },
+})
+export const ReadOnly = meta.story({
+  name: '읽기 전용',
+  args: { defaultValue: 'account-001-long-address@example.invalid', readOnly: true },
+})
+export const Search = meta.story({
+  name: '목록 검색',
+  args: { label: '구매자 검색', type: 'search', placeholder: '닉네임 또는 이메일 검색', compact: true, required: false },
+})

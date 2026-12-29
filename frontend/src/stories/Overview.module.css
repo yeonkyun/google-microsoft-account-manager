@@ -1,0 +1,66 @@
+.canvas {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: var(--space-32);
+  background: var(--orbit-canvas);
+  color: var(--orbit-ink);
+  font: 500 14px/21px var(--orbit-font);
+  letter-spacing: -0.25px;
+}
+.content { max-width: 1080px; margin: 0 auto; }
+.content header, .brand, .row { display: flex; align-items: center; }
+.content header { gap: var(--space-20); margin-bottom: var(--space-24); }
+.brand { gap: 10px; font: 700 23px/30px var(--orbit-brand); letter-spacing: -0.9px; }
+.brand img { padding: 3px; border-radius: 10px; background: var(--orbit-main); }
+.content h1 {
+  margin: 0 auto 0 0;
+  padding-left: var(--space-20);
+  border-left: 1px solid var(--orbit-edge);
+  font-size: 20px;
+  line-height: 26px;
+  letter-spacing: -0.6px;
+}
+.sheet {
+  background: var(--orbit-white);
+  border: 1px solid var(--orbit-line);
+  border-radius: 16px;
+}
+.sheet section {
+  display: grid;
+  grid-template-columns: 16% minmax(0, 1fr);
+  gap: var(--space-16);
+  padding: var(--space-32);
+}
+.sheet section + section { border-top: 1px solid var(--orbit-line); }
+.sheet h2 { margin: 0; font-size: 17px; line-height: 24px; letter-spacing: -0.45px; }
+.sheet small, .sheet p {
+  display: block;
+  margin: var(--space-4) 0 0;
+  color: var(--orbit-muted);
+  font: 400 13px/19px var(--orbit-font);
+  letter-spacing: -0.1px;
+}
+.sheet p { margin-top: var(--space-12); }
+.row { gap: var(--space-8); flex-wrap: wrap; min-height: 25px; }
+.fields, .filters { display: grid; gap: var(--space-16); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.filters {
+  align-items: center;
+  grid-template-columns: minmax(0, 320px) 152px auto;
+  justify-content: start;
+  gap: var(--space-8);
+  margin-bottom: var(--space-16);
+}
+@media (max-width: 1023px) {
+  .sheet section { grid-template-columns: minmax(0, 1fr); padding: var(--space-24); }
+  .sheet small { display: inline; margin-left: var(--space-8); }
+}
+@media (max-width: 767px) {
+  .canvas { padding: var(--space-16); }
+  .content header { flex-wrap: wrap; gap: var(--space-16); margin-bottom: var(--space-16); }
+  .content h1 { order: 1; width: 100%; padding: 0; border: 0; }
+  .brand { margin-right: auto; }
+  .sheet section { padding: var(--space-20) var(--space-16); }
+  .fields { grid-template-columns: minmax(0, 1fr); }
+  .filters { grid-template-columns: minmax(0, 1fr) auto; }
+  .filters > :first-child { grid-column: 1 / -1; }
+}

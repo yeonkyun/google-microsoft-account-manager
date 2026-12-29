@@ -11,9 +11,10 @@ cd frontend
 npm ci
 npm run check
 npm test
+npm run build-storybook
 ```
 
-`npm ci`는 `package-lock.json`에 고정된 버전을 설치한다. `npm run check`는 `tsc --noEmit`과 `biome lint .`를 차례로 실행한다. 타입 검사는 현재 설정 파일과 이후 `src/`에 추가할 코드를 대상으로 한다.
+[Frontend 검사](../.github/workflows/ci.yml)는 위 순서대로 의존성 설치, TypeScript·Biome 검사, Vitest 테스트와 Storybook 정적 빌드를 실행한다. 정적 파일은 `build/storybook/`에 생성하고 앱 배포용 `dist/`와 분리한다.
 
 - React 19와 TypeScript 7을 사용한다. 화면 경로는 React Router, 서버 데이터는 TanStack Query로 관리할 계획이다.
 - Vite의 React 플러그인을 사용한다. Vitest는 jsdom 환경에서 실행하도록 설정했다. 컴포넌트 테스트에는 React Testing Library를 쓴다.
@@ -27,3 +28,11 @@ npm test
 | [StatusBadge](src/shared/ui/StatusBadge.tsx) | `tone`과 함께 상태를 설명하는 문구를 넣는다. 클릭이 필요한 동작에는 버튼을 사용한다. |
 
 [공통 색상·글꼴·간격](src/shared/styles/tokens.css)은 컨트롤에서 함께 불러온다. 글꼴 파일은 npm 의존성으로 제공한다.
+
+## Storybook에서 확인하기
+
+`frontend/`에서 `npm run storybook`을 실행한 뒤 [전체 보기](http://127.0.0.1:6006/?path=/story/orbit-overview--showcase)를 연다. 가상 데이터만 사용하며 입력값을 서버에 저장하지 않는다.
+
+- 복구 이메일을 `contact@example.invalid`로 바꾸면 오류가 사라진다. 창 폭을 줄였을 때 입력값과 선택이 남는지 확인한다.
+- 업무 구분에서 ‘계정’을 선택하고 ‘정상’을 검색한다. ‘필터 초기화’는 검색 조건만 지우고, ‘예시 초기화’는 모든 값을 처음 상태로 돌린다.
+- 왼쪽에서 각 컴포넌트를 열면 기본·비활성·오류 등의 상태를 개별적으로 확인할 수 있다.
