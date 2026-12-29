@@ -1,0 +1,43 @@
+export const statuses = {
+  unverified: '미확인', active: '정상', verification: '인증 필요', suspended: '정지',
+} as const
+
+export type Account = {
+  id: string
+  platformId: string
+  email: string
+  name?: string
+  memo?: string
+  country?: string
+  recoveryEmail?: string
+  phone?: string
+  accountStatus: keyof typeof statuses
+  allowNew: boolean
+  archivedAt: string | null
+  version: number
+  positions: { id: string; name: string; slot: number }[]
+  plans: string[]
+  used?: number
+  capacity?: number
+}
+
+export type Search = {
+  platformId: string
+  query: string
+  page: number
+  size: number
+  status?: string
+  profileId?: string
+  subscription?: string
+  sort?: string
+  direction?: string
+}
+
+export type Results = {
+  items: Account[]
+  totalElements: number
+  totalAccounts: number
+  unassigned: number
+  profiles: { id: string; name: string }[]
+  matchingIds?: string[]
+}

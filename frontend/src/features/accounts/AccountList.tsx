@@ -1,0 +1,119 @@
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { useViewport } from '../../shared/ui/useViewport'
+import { useSearchParams } from 'react-router'
+import { usePlatform } from '../../app/Platform'
+import { useSession } from '../../app/Session'
+import { AccountStatus } from '../../shared/ui/AccountStatus'
+import { Button } from '../../shared/ui/Button'
+import { DataTable, RowChoice, type TableColumn } from '../../shared/ui/DataTable'
+import { SelectField, TextField } from '../../shared/ui/Field'
+import s from '../../shared/ui/Page.module.css'
+import { TablePagination } from '../../shared/ui/TablePagination'
+import { type Account, type Results, statuses } from './model'
+
+const initial = { query: '', status: '', profileId: '', subscription: '' }
+
+export function AccountList() {
+  const { request } = useSession()
+  const { platform } = usePlatform()
+  const tablet = useViewport() === 'tablet'
+  const [params, setParams] = useSearchParams()
+  const [filters, setFilters] = useState(initial)
+  const [selected, setSelected] = useState(new Set<string>())
+  const size = 10
+  const number = Number(params.get('page'))
+  const page = Number.isSafeInteger(number) && number > 0 ? number : 1
+  const sort = params.get('sort') === 'accountStatus' ? 'accountStatus' : 'email'
+  const direction = sort === 'email' && params.get('direction') === 'desc' ? 'desc' : 'asc'
+  const input = { ...filters, page, size, sort, direction, platformId: platform.id }
+  const { data, isPending, error, refetch } = useQuery({
+    queryKey: ['accounts', input], queryFn: () => request<Results>('/accounts/search', input),
+  })
+  useEffect(() => {
+    if (data && !data.items.length && page > 1) {
+      const current = new URLSearchParams(params)
+      current.set('page', String(Math.max(1, Math.ceil(data.totalElements / size))))
+      setParams(current, { replace: true })
+    }
+  }, [data, page, params, setParams])
+  function move(next: number, order = `${sort}-${direction}`) {
+    const [key, dir] = order.split('-')
+    setParams({ platform: platform.id, sort: key, direction: dir, page: String(next) }, { replace: true })
+  }
+  function filter(values: Partial<typeof initial>) {
+    setFilters({ ...filters, ...values })
+    setSelected(new Set())
+    move(1)
+  }
+  const rows = data?.items || []
+  const columns: TableColumn<Account>[] = [
+    {
+      header: '계정 이메일', min: 231, max: 331,
+      sort: sort === 'email' ? direction === 'asc' ? 'ascending' : 'descending' : undefined,
+      cell: row => <RowChoice label={row.email} checked={selected.has(row.id)}
+        description={tablet ? row.positions.map(p => p.name).join(', ') || '미배정' : undefined}
+        onChange={() => {
+          const next = new Set(selected)
+          if (!next.delete(row.id)) next.add(row.id)
+          setSelected(next)
+        }} />,
+    },
+    {
+      header: '프로필 · 순서', min: 112, max: 196, cell: row => {
+        const positions = row.positions.map(p => `${p.name} · ${p.slot}번`)
+        const i = row.positions.findIndex(p => p.id === filters.profileId)
+        return <span title={positions.join(', ')}>{positions[Math.max(0, i)] || '미배정'}
+          {positions.length > 1 && ` +${positions.length - 1}`}</span>
+      },
+    },
+    {
+      header: '상태', min: 96, max: 142,
+      sort: sort === 'accountStatus' ? 'ascending' : undefined,
+      cell: row => <AccountStatus status={row.accountStatus} />,
+    },
+    { header: '구독 요금제', min: 145, max: 244, cell: row => row.plans.join(', ') || '구독 없음' },
+    { header: '자리 사용', min: 74, max: 110, cell: row => row.capacity ? `${row.used} / ${row.capacity}` : '—' },
+    { header: '신규 배정', min: 72, max: 104, cell: row => row.allowNew ? '허용' : '중지' },
+  ]
+  return (
+    <DataTable title="계정 관리" summary rows={rows}
+      columns={tablet ? columns.filter(col => !['프로필 · 순서', '신규 배정'].includes(col.header)) : columns}
+      description={`${platform.name} 계정 ${data?.totalAccounts ?? '…'}개 · 프로필 미배정 ${data?.unassigned ?? '…'}개`}
+      actions={<div className={s.actions}>
+        {selected.size > 0 && <Button variant="secondary" onClick={() => setSelected(new Set())}>
+          {selected.size}개 선택 해제</Button>}
+      </div>}
+      filters={<>
+        <TextField type="search" compact label="계정 검색" placeholder="이메일, 계정 이름, 메모 검색"
+          value={filters.query} onChange={e => filter({ query: e.currentTarget.value })} />
+        <SelectField compact label="상태" value={filters.status} onChange={e => filter({ status: e.currentTarget.value })}>
+          <option value="">전체 상태</option>
+          {Object.entries(statuses).map(([key, value]) => <option key={key} value={key}>{value}</option>)}
+        </SelectField>
+        <SelectField compact label="구독 여부" value={filters.subscription}
+          onChange={e => filter({ subscription: e.currentTarget.value })}>
+          <option value="">구독 여부</option><option value="yes">구독 중</option><option value="no">구독 없음</option>
+        </SelectField>
+        <SelectField compact label="프로필별 보기" value={filters.profileId}
+          onChange={e => filter({ profileId: e.currentTarget.value })}>
+          <option value="">모든 프로필</option><option value="none">미배정</option>
+          {data?.profiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </SelectField>
+        <SelectField compact label="정렬" value={`${sort}-${direction}`} onChange={e => move(1, e.currentTarget.value)}>
+          <option value="email-asc">이메일 오름차순</option><option value="email-desc">이메일 내림차순</option>
+          <option value="accountStatus-asc">상태순</option>
+        </SelectField>
+        {Object.values(filters).some(Boolean) && <Button variant="secondary" onClick={() => filter(initial)}>초기화</Button>}
+      </>}
+      loading={isPending} error={error ? { message: '계정 목록을 불러오지 못했습니다.', retry: refetch } : undefined}
+      emptyText={data?.totalAccounts ? '조건에 맞는 계정이 없습니다.' : '등록한 계정이 없습니다.'}
+      rowState={row => selected.has(row.id) ? 'selected' : undefined}
+      footer={<TablePagination page={page} size={size} totalElements={data?.totalElements || 0}
+        onPageChange={move} selection={{
+          pageIds: rows.map(row => row.id), allIds: data?.matchingIds,
+          add: ids => setSelected(current => new Set([...current, ...ids])),
+        }} />}
+    />
+  )
+}
