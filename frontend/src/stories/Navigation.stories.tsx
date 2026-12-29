@@ -1,6 +1,6 @@
 import { MemoryRouter } from 'react-router'
 import preview from '../../.storybook/preview'
-import { App } from '../app/App'
+import { Demo } from './Demo'
 
 const meta = preview.meta({
   title: 'Orbit/Navigation',
@@ -9,10 +9,10 @@ const meta = preview.meta({
 
 export const Shortcuts = meta.story({
   name: '전체 메뉴',
-  render: () => <MemoryRouter initialEntries={['/menu']}><App /></MemoryRouter>,
+  render: () => <MemoryRouter initialEntries={['/menu']}><Demo /></MemoryRouter>,
 })
 
 export const NotFound = meta.story({
   name: '잘못된 주소에서 복귀',
-  render: () => <MemoryRouter initialEntries={['/unknown']}><App /></MemoryRouter>,
+  render: () => <MemoryRouter initialEntries={['/unknown']}><Demo /></MemoryRouter>,
 })

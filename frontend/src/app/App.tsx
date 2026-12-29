@@ -1,4 +1,6 @@
-import { Link, Route, Routes } from 'react-router'
+import { Link, Navigate, Route, Routes } from 'react-router'
+import logout from '../shared/ui/icons/logout.svg'
+import { useSession } from './Session'
 import { type Destination, Menu, Navigation } from './Navigation'
 import styles from './Navigation.module.css'
 
@@ -8,9 +10,16 @@ const items: Destination[] = [
 ]
 
 export function App() {
+  const session = useSession()
   return (
-    <Navigation items={items}>
+    <Navigation items={items}
+      tools={session.demo && <span className={styles.demo}>체험용</span>}
+      operator={<div className={styles.operator}>
+        <strong>{session.name}</strong>
+        <button type="button" onClick={session.logout} aria-label="로그아웃"><img src={logout} alt="" /></button>
+      </div>}>
       <Routes>
+        <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/" element={<Menu items={items} />} />
         <Route path="/menu" element={<Menu items={items} />} />
         <Route path="/guide" element={

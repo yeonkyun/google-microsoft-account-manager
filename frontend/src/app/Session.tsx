@@ -1,0 +1,140 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { ApiError, type Transport } from '../shared/http/request'
+import { Button } from '../shared/ui/Button'
+import { TextField } from '../shared/ui/Field'
+import mark from '../shared/ui/icons/orbit.svg'
+import styles from './Session.module.css'
+
+type Operator = { state: 'active' | 'verify' | 'anonymous'; name?: string }
+type Client = {
+  name: string
+  demo: boolean
+  logout: () => void
+  request: <T>(path: string, body?: unknown, method?: string) => Promise<T>
+}
+
+const Context = createContext<Client | null>(null)
+export function useSession() {
+  const client = useContext(Context)
+  if (!client) throw new Error('운영자 세션이 필요합니다.')
+  return client
+}
+
+export function Session({ children, demo = false, send }: {
+  children: ReactNode; demo?: boolean; send: Transport
+}) {
+  const [operator, setOperator] = useState<Operator>()
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [checking, setChecking] = useState(true)
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!checking) return
+    let current = true
+    send('/session').then(result => {
+      if (current) setOperator(result as Operator)
+    }).catch(error => {
+      if (!current) return
+      setChecking(false)
+      if (error instanceof ApiError && error.status === 401) setOperator({ state: 'anonymous' })
+      else setMessage('서버에 연결할 수 없습니다.')
+    })
+    return () => { current = false }
+  }, [send, checking])
+
+  function close(reason: string) {
+    setOperator({ state: 'anonymous' })
+    setMessage(reason)
+    navigate('/login', { replace: true })
+  }
+
+  async function authenticate(path: string, data: object) {
+    setBusy(true)
+    setMessage('')
+    try {
+      const result = await send(path, data) as Operator
+      setOperator(result)
+      if (result.state === 'active') navigate('/', { replace: true })
+    } catch (error) {
+      setMessage(error instanceof ApiError ? error.message : '서버 연결을 확인한 후 다시 시도하세요.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (operator?.state === 'active') {
+    const client: Client = {
+      name: operator.name || '운영자', demo,
+      async logout() {
+        close('로그아웃 중입니다.')
+        setBusy(true)
+        try {
+          await send('/session/logout', {})
+          setMessage('')
+        } catch {
+          setMessage('서버에서 로그아웃을 확인하지 못했습니다. 브라우저를 닫아 주세요.')
+        } finally {
+          setBusy(false)
+        }
+      },
+      async request<T>(path: string, body?: unknown, method?: string) {
+        try {
+          return await send(path, body, method) as T
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 401) close('세션이 만료됐습니다. 다시 로그인해 주세요.')
+          throw error
+        }
+      },
+    }
+    return <Workspace client={client}>{children}</Workspace>
+  }
+
+  const verify = operator?.state === 'verify'
+  return (
+    <main className={styles.page}>
+      <div className={styles.panel}>
+        <div className={styles.brand}><img src={mark} alt="" />Orbit</div>
+        {!operator ? (
+          <>
+            <h1>{message || '로그인 상태 확인 중'}</h1>
+            {message && <Button onClick={() => { setMessage(''); setChecking(true) }}>다시 시도</Button>}
+          </>
+        ) : (
+          <form key={operator.state} onSubmit={event => {
+            event.preventDefault()
+            const data = Object.fromEntries(new FormData(event.currentTarget))
+            void authenticate(verify ? '/session/verify' : '/session/login', data)
+          }}>
+            <div>
+              <h1>{verify ? '2단계 인증' : '운영자 로그인'}</h1>
+              <p>{demo ? '가상 데이터로 체험합니다. 실제 로그인 정보는 필요 없습니다.' :
+                verify ? '인증 앱에서 여섯 자리 코드를 확인하세요.' : '등록한 운영자 계정으로 접속하세요.'}</p>
+            </div>
+            {!demo && (verify ? (
+              <TextField label="인증 코드" type="password" name="code" autoComplete="one-time-code"
+                inputMode="numeric" maxLength={6} pattern="[0-9]{6}" required />
+            ) : <>
+              <TextField label="이메일" name="email" autoComplete="username" type="email" required />
+              <TextField label="비밀번호" name="password" type="password" autoComplete="current-password" required />
+            </>)}
+            {message && <p role="alert">{message}</p>}
+            <Button type="submit" loading={busy}>
+              {demo ? verify ? '체험 인증 완료' : '체험 시작' : verify ? '인증 후 계속' : '로그인'}
+            </Button>
+            {verify && <Button variant="secondary" disabled={busy}
+              onClick={() => { setOperator({ state: 'anonymous' }); setMessage('') }}>다른 계정으로 로그인</Button>}
+          </form>
+        )}
+      </div>
+    </main>
+  )
+}
+
+function Workspace({ client, children }: { client: Client; children: ReactNode }) {
+  const [query] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+  useEffect(() => () => query.clear(), [query])
+  return <Context value={client}><QueryClientProvider client={query}>{children}</QueryClientProvider></Context>
+}

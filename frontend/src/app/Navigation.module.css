@@ -70,6 +70,11 @@
   border-bottom: 1px solid var(--orbit-line);
 }
 .menu { font-weight: 600; margin-left: auto; padding-block: 12px; }
+.operator { display: flex; justify-content: space-between; align-items: center; padding-left: 8px; }
+.operator button { border: 0; background: transparent; width: 44px; height: 44px; cursor: pointer; }
+.compact .operator { padding: 0; }
+.compact .operator strong { display: none; }
+.demo { background: var(--orbit-lav); color: var(--orbit-dark); padding: 4px 8px; border-radius: 6px; font-weight: 500; }
 .content { padding: 20px; max-width: 1668px; margin-inline: auto; }
 .sheet {
   padding: 24px;

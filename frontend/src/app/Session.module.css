@@ -1,0 +1,37 @@
+@import "../shared/styles/tokens.css";
+
+.page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-16);
+  box-sizing: border-box;
+  background: var(--orbit-canvas);
+  color: var(--orbit-ink);
+  font: 400 14px/21px var(--orbit-font);
+  letter-spacing: -0.17px;
+}
+.panel {
+  width: min(100%, 442px);
+  padding: clamp(20px, 6vw, 36px);
+  box-sizing: border-box;
+  background: white;
+  border: 1px solid var(--orbit-line);
+  border-radius: 16px;
+  box-shadow: 0 4px 12px #27274008;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 23px/30px var(--orbit-brand);
+  letter-spacing: -1px;
+  padding-block: 6px 28px;
+  border-bottom: 1px solid var(--orbit-line);
+}
+.brand img { background: var(--orbit-main); border-radius: 10px; padding: 3px; }
+.panel h1 { margin: 20px 0 8px; font-size: 22px; line-height: 30px; letter-spacing: -0.6px; }
+.panel p { margin: 0; color: var(--orbit-muted); word-break: keep-all; }
+.panel [role="alert"] { color: var(--orbit-red); }
+.panel form { display: grid; gap: var(--space-20); }
+.panel button { min-height: 46px; }
