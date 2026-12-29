@@ -1,0 +1,37 @@
+import { day } from '../../shared/dates'
+import type { Account } from '../accounts/model'
+import { active, through } from '../subscriptions/calendar'
+import type { Subscription } from '../subscriptions/model'
+
+export const invitations = { ready:'발송 전', sent:'수락 대기', joined:'가입 완료', expired:'초대 만료', failed:'가입 확인 필요', released:'반환 확인' }
+export type Member = {
+  id:string; slot:number; label:string; email:string; status:keyof typeof invitations
+}
+export type Family = {
+  id:string; version:number; accountId:string; platformId:string; name:string
+  capacity:number; extra:number|null; subscriptionIds:string[]; members:Member[]
+}
+export type Group = Family & {
+  email:string; allowNew:boolean; accountStatus:Account['accountStatus']; archived:boolean
+  subscriptions:Subscription[]
+}
+
+export function occupied(group:Family) {
+  return group.members.filter(m => m.status !== 'released')
+}
+
+export function vacancies(group:Group, subscriptionId?:string, date = day()) {
+  function excluded(reason:string) { return { count:0, reason } }
+  if (group.archived) return excluded('보관 계정')
+  if (!group.allowNew) return excluded('신규 배정 중지')
+  if (group.accountStatus !== 'active') return excluded('계정 확인 필요')
+  if (group.extra === null) return excluded('정원 확인 필요')
+  const count = group.capacity - occupied(group).length - group.extra
+  if (count < 1) return excluded('정원 마감')
+  const matching = group.subscriptions.filter(s => (!subscriptionId || s.id === subscriptionId) &&
+    s.sharing && !s.plan.workspace && s.plan.mode !== 'none' && active(s,date))
+  if (!matching.length) return excluded('공유 구독 없음')
+  if (!matching.some(s => s.verified)) return excluded('제공 조건 확인')
+  if (!matching.some(s => s.verified && through(s) >= date)) return excluded('제공 기한 확인')
+  return { count, reason:'후보' }
+}
