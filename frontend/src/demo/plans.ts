@@ -9,7 +9,7 @@ export function createPlans(): Plan[] {
     { name:'Google One 2TB', currency:'KRW', cost:'9500', monthlyWon:3000 },
     { name:'Google One 2TB', currency:'JPY', cost:'1000', monthlyWon:3000 },
     { name:'YouTube Premium', currency:'KRW', cost:'9500', monthlyWon:4800 },
-  ].map((item,i) => ({ ...item, id: String(i+1), platformId:'google', cycle:1, accountCount:0,
+  ].map((item,i) => ({ ...item, id: String(i+1), platformId:'google', cycle:1, accountCount:0,hasSubscriptions:false,
     reminderIds:i === 0 ? ['billing','benefit'] : ['billing','trial'],
     mode:'group', workspace:false, perSeat:false, version:0 }))
 }
@@ -30,14 +30,14 @@ export function savePlan(plans:Plan[], id:string|undefined, input:Plan) {
   if (plans.some(p => p !== current && p.platformId === platformId && p.name.toLowerCase() === name.toLowerCase() && p.currency === currency)) {
     throw new ApiError('PLAN_DUPLICATE','같은 이름과 통화로 등록한 요금제가 있습니다.',409)
   }
-  if (current?.accountCount && (currency !== current.currency || mode !== current.mode ||
-    workspace !== current.workspace || perSeat !== current.perSeat)) {
+  if (current?.hasSubscriptions && (currency !== current.currency || mode !== current.mode ||
+    workspace !== current.workspace || !!perSeat !== current.perSeat || (workspace && pendingSeats !== current.pendingSeats))) {
     throw new ApiError('PLAN_IN_USE','연결된 구독이 있습니다. 다른 계약은 새 요금제로 등록하세요.',409)
   }
   const saved: Plan = { id:id || crypto.randomUUID(), platformId, name, currency, cost, cycle, mode,
     monthlyWon, workspace, perSeat:!!perSeat, pendingSeats: workspace ? pendingSeats : undefined,
     reminderIds:[...new Set(input.reminderIds || [])],
-    version: current ? current.version+1 : 0, accountCount:current?.accountCount ?? 0 }
+    version: current ? current.version+1 : 0, accountCount:current?.accountCount ?? 0,hasSubscriptions:!!current?.hasSubscriptions }
   if (current) Object.assign(current,saved)
   else plans.push(saved)
   return structuredClone(saved)

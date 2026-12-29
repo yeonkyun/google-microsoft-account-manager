@@ -83,7 +83,7 @@ export function Costs({row}:{row:Subscription}) {
   const records = data?.filter(c => c.subscriptionId === row.id).sort((a,b) => b.date.localeCompare(a.date))
   return <section className={s.panel}>
     <div className={s.heading}><h2>구독비 내역</h2>
-      {!row.archived && <Button variant="secondary" onClick={() => setEdit('new')}>구독비 기록</Button>}</div>
+      {!row.deleted && <Button variant="secondary" onClick={() => setEdit('new')}>구독비 기록</Button>}</div>
     {error ? <Button onClick={() => refetch()}>다시 불러오기</Button> :
       !records?.length && <p className={s.muted}>{records ? '기록한 결제가 없습니다.':'결제 내역을 불러오는 중입니다.'}</p>}
     {records?.map(c => <div className={s.heading} key={c.id}>

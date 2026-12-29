@@ -38,6 +38,6 @@ export function alreadyRecorded(s:Subscription,due:string,charges:Charge[]) {
 }
 
 export function billable(s:Subscription) {
-  return !!s.nextBill && !s.archived && (!s.endsOn || s.nextBill <= s.endsOn) &&
+  return !!s.nextBill && !s.deleted && (!s.endsOn || s.nextBill <= s.endsOn) &&
     (s.deal === 'regular' || s.nextBill <= s.benefitEnd)
 }

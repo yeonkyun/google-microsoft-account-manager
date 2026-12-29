@@ -64,7 +64,7 @@ export function tasks(accounts:Account[],subs:Subscription[],buyers:Buyer[],rule
     detail:c.name,target:subs.find(s => s.id === c.subscriptionId)?.email || c.currency,
     action:'지출 확인',path:`/subscriptions/${c.subscriptionId}`})
   for (const s of subs) {
-    if (s.archived || (s.endsOn && s.endsOn < today)) continue
+    if (s.deleted || (s.endsOn && s.endsOn < today)) continue
     for (const r of reminderDates(s,rules)) {
       const kind = rules.find(rule => rule.id === r.id)?.kind
       if (r.from > today || (kind === 'billing' && !billable(s))) continue

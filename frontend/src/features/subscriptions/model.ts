@@ -8,7 +8,7 @@ export type Plan = {
   name:string; currency:string; cost:string; monthlyWon:number; cycle:number
   mode:keyof typeof modes
   workspace:boolean; perSeat:boolean; pendingSeats?: 'send' | 'accept'
-  accountCount:number
+  accountCount:number; hasSubscriptions:boolean
   reminderIds:string[]
 }
 

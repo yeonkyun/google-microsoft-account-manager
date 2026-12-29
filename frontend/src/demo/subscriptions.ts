@@ -39,7 +39,11 @@ export function projectSubscriptions(contracts:Contract[], accounts:Account[], p
     }
     return row
   })
-  for (const p of plans) p.accountCount = usage.get(p.id)?.size || 0
+  const referenced = new Set(contracts.map(c => c.planId))
+  for (const p of plans) {
+    p.accountCount = usage.get(p.id)?.size || 0
+    p.hasSubscriptions = referenced.has(p.id)
+  }
   return rows
 }
 

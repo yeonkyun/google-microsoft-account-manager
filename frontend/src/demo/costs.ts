@@ -32,7 +32,7 @@ export function recordCharge(charges:Charge[],subs:Subscription[],contracts:Cont
   }
   const s = subs.find(item => item.id === subscriptionId)
   const record = contracts.find(item => item.id === subscriptionId)
-  if (!s || !record || version !== s.version || alreadyRecorded(s,due,charges)) throw conflict
+  if (!s || s.deleted || !record || version !== s.version || alreadyRecorded(s,due,charges)) throw conflict
   const {currency,name} = s.plan
   if (!validDay(date) || date > day() || !validDay(due) || due < s.start || due > (s.nextBill || day()) ||
       (s.endsOn && due > s.endsOn) || !validCost(cost,currency) || (rate && estimate(cost,currency,rate) === null)) throw invalid
