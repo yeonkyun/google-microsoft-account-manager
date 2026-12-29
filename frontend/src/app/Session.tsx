@@ -94,9 +94,7 @@ export function Session({ children, demo = false, send }: {
 
   const verify = operator?.state === 'verify'
   return (
-    <main className={styles.page}>
-      <div className={styles.panel}>
-        <div className={styles.brand}><img src={mark} alt="" />Orbit</div>
+    <SessionPanel>
         {!operator ? (
           <>
             <h1>{message || '로그인 상태 확인 중'}</h1>
@@ -128,9 +126,17 @@ export function Session({ children, demo = false, send }: {
               onClick={() => { setOperator({ state: 'anonymous' }); setMessage('') }}>다른 계정으로 로그인</Button>}
           </form>
         )}
-      </div>
-    </main>
+    </SessionPanel>
   )
+}
+
+export function SessionPanel({children}:{children:ReactNode}) {
+  return <main className={styles.page}>
+    <div className={styles.panel}>
+      <div className={styles.brand}><img src={mark} alt="" />Orbit</div>
+      {children}
+    </div>
+  </main>
 }
 
 function Workspace({ client, children }: { client: Client; children: ReactNode }) {

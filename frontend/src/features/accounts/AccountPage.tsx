@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
+import { Link, useNavigate } from '../../app/links'
 import { usePlatform } from '../../app/Platform'
 import { useSession } from '../../app/Session'
 import { useSave } from '../../app/useSave'

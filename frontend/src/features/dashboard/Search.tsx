@@ -1,6 +1,7 @@
 import {useQuery} from '@tanstack/react-query'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
-import {Link,useLocation,useNavigate} from 'react-router'
+import { useLocation } from 'react-router'
+import { Link, useNavigate } from '../../app/links'
 import {usePlatform,useView} from '../../app/Platform'
 import {useSession} from '../../app/Session'
 import {useCollection} from '../../app/useCollection'

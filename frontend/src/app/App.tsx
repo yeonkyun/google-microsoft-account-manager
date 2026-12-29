@@ -1,4 +1,5 @@
-import { Link, Navigate, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
+import { Link, Navigate } from './links'
 import {lazy,Suspense,useState} from 'react'
 import {RouteBoundary} from './RouteBoundary'
 import {Search,SearchBox} from '../features/dashboard/Search'

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
+import { Link } from '../../app/links'
 import { useCollection } from '../../app/useCollection'
 import { useSave } from '../../app/useSave'
 import { timestamp } from '../../shared/dates'
