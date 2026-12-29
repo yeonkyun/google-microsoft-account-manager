@@ -12,6 +12,7 @@ import { createBuyers, projectBuyers } from './buyers'
 import type { Enrollment } from '../features/buyers/model'
 import { enroll } from './enrollment'
 import { transactionLog } from './transactions'
+import { addReceipt, type ReceiptInput } from './receipts'
 import { type ProfileInput, saveProfile } from './contacts'
 import { createGroups, projectGroups, saveGroup } from './groups'
 import type { Family, MemberChange } from '../features/groups/model'
@@ -62,6 +63,14 @@ export function createDemo(example?:'send'|'accept'): Transport {
     if (path.startsWith('/session')) return { state: signedIn ? 'active' : 'anonymous', name: '운영자' }
     if (!signedIn) throw new ApiError('AUTH_REQUIRED', '다시 로그인해 주세요.', 401)
     const url = new URL(path, 'https://orbit.invalid')
+    const payment = /^\/buyers\/([^/]+)\/payments$/.exec(url.pathname)
+    if (payment && body) return once(path,key,body,() => {
+      const buyer = buyers.find(b => b.id === payment[1])
+      if (!buyer) throw new ApiError('NOT_FOUND','구매자를 찾을 수 없습니다.',404)
+      const saved = addReceipt(buyer,body as ReceiptInput)
+      audit.record(buyer.platformId,saved.id,'입금',(body as ReceiptInput).paymentId ? '연결':'확인')
+      return saved
+    })
     const profile = /^\/buyers\/([^/]+)\/profile$/.exec(url.pathname)
     if (profile && body) {
       const buyer = buyers.find(b => b.id === profile[1])

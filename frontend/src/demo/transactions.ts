@@ -24,5 +24,5 @@ export function receipt(data:PaymentInput,payer:string,total?:number) {
     (total !== undefined && total !== amount && !data.memo.trim())) {
     throw new ApiError('INVALID_PAYMENT','실제 입금일과 금액을 확인하고 차이가 있으면 메모를 남기세요.',400)
   }
-  return { id:crypto.randomUUID(),amount,date,payer:payer.trim(),memo:data.memo.trim() }
+  return { id:crypto.randomUUID(),amount,date,payer:payer.trim(),memo:data.memo.trim(),confirmedAt:new Date().toISOString() }
 }

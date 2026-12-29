@@ -14,7 +14,7 @@ export type Enrollment = {
   groupId:string; version:number; platformId:string; buyerId?:string; confirmed?:boolean
   contact?:Pick<Contact,'channelId'|'value'>; payer:string; email:string; lines:Quote[]; payment?:PaymentInput
 }
-export type Payment = { id:string; orderId?:string; date:string; amount:number; payer:string; memo:string }
+export type Payment = PaymentInput & { id:string; orderId?:string; payer:string; confirmedAt?:string }
 export type BuyerRecord = {
   id:string; number:string; platformId:string; version:number
   contacts:Contact[]; payer:string; memo:string; events:{time:string; title:string}[]

@@ -15,6 +15,15 @@ export const Paid = meta.story({
   },
 })
 export const List = meta.story({ name:'구매자 목록',render:() => <Demo path="/buyers" /> })
+export const Transfer = meta.story({
+  name:'실제 입금과 청구액의 차이',render:() => <Demo path="/buyers/buyer-00416" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('button',{name:'입금 확인'}))
+    const amount = canvas.getByRole('spinbutton',{name:'실제 입금액'})
+    await userEvent.clear(amount)
+    await userEvent.type(amount,'2760')
+  },
+})
 export const Profile = meta.story({ name:'한 번 입금한 두 구독',render:() => <Demo path="/buyers/buyer-00127" /> })
 export const Contact = meta.story({
   name:'연락처 추가와 기본 연락처',render:() => <Demo path="/buyers/buyer-00127" />,

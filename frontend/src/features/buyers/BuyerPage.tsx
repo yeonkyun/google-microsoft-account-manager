@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import { useCollection } from '../../app/useCollection'
 import { useSave } from '../../app/useSave'
 import { timestamp } from '../../shared/dates'
-import { won } from '../../shared/money'
+import { Receipts } from './Receipts'
 import { Button } from '../../shared/ui/Button'
 import { CopyValue } from '../../shared/ui/CopyValue'
 import s from '../../shared/ui/Page.module.css'
@@ -38,7 +38,6 @@ export function BuyerPage() {
       <div className={s.actions}>{back}<Link className={s.secondary} to="/buyers/new" state={{buyer:b.id}}>추가 신청</Link></div>
     </div>
     {b.payments.some(p => !p.orderId) && <p role="status" className={s.note}>미배정 입금이 있습니다. 배정 조건을 확인한 뒤 기존 입금을 연결하거나 환불을 기록하세요.</p>}
-    {b.terms.some(t => t.amount && !b.payments.some(p => p.orderId === t.orderId)) && <p className={s.note}>입금 대기 · 은행에서 실제 입금을 확인하세요.</p>}
     <Summary buyer={b} />
     <div className={s.split}>
       <div className={s.page}>
@@ -59,14 +58,7 @@ export function BuyerPage() {
             </div>
           </div>)}
         </section>
-        <section className={s.panel}>
-          <h2>입금 내역</h2>
-          {b.payments.map(p => <div key={p.id}>
-            <div className={s.heading}>{p.date} · {p.payer}<strong>{won(p.amount)}</strong></div>
-            {p.memo && <p>{p.memo}</p>}
-          </div>)}
-          {!b.payments.length && <p className={s.muted}>아직 확인한 입금이 없습니다.</p>}
-        </section>
+        <Receipts buyer={b} />
         <section className={s.panel}>
           <div className={s.heading}><h2>메모</h2><Button variant="secondary" onClick={() => set('memo')}>메모 수정</Button></div>
           <p>{b.memo || '기록한 메모가 없습니다.'}</p>
