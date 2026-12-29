@@ -1,0 +1,52 @@
+import { type ComponentPropsWithRef, useId } from 'react'
+import styles from './Controls.module.css'
+
+type FieldProps = {
+  label: string
+  hint?: string
+  error?: string
+  compact?: boolean
+}
+
+type TextProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'size'> & {
+  type?: 'text' | 'email' | 'search' | 'tel' | 'url' | 'password'
+}
+
+type SelectProps = Omit<ComponentPropsWithRef<'select'>, 'multiple' | 'size'>
+
+function Field({ label, hint, error, compact, ...control }: FieldProps & (
+  { input: TextProps } | { select: SelectProps }
+)) {
+  const generatedId = useId()
+  const props = 'input' in control ? control.input : control.select
+  const id = props.id ?? generatedId
+  const message = error || hint
+  const description = [props['aria-describedby'], message && `${id}-message`].filter(Boolean).join(' ')
+  const attributes = {
+    id,
+    'aria-describedby': description || undefined,
+    'aria-invalid': error ? true : props['aria-invalid'],
+  }
+
+  return (
+    <div className={styles.field} data-compact={compact || undefined}>
+      <label htmlFor={id}>
+        {label}{props.required && <span aria-hidden="true"> *</span>}
+      </label>
+      {'input' in control
+        ? <input {...control.input} {...attributes} />
+        : <select {...control.select} {...attributes} />}
+      {message && (
+        <span id={`${id}-message`} role={error ? 'alert' : undefined}>{message}</span>
+      )}
+    </div>
+  )
+}
+
+export function TextField({ label, hint, error, compact, ...input }: FieldProps & TextProps) {
+  return <Field {...{ label, hint, error, compact, input }} />
+}
+
+export function SelectField({ label, hint, error, compact, ...select }: FieldProps & SelectProps) {
+  return <Field {...{ label, hint, error, compact, select }} />
+}
