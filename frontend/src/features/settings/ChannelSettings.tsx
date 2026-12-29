@@ -16,7 +16,7 @@ export function ChannelDialog({channel,close}:{channel?:Channel; close:(item?:Ch
     if (saved) close(saved)
   }
   return <Dialog title={channel ? '연락 채널 수정':'연락 채널 추가'} close={() => close()} busy={busy}>
-    <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
+    <form className={s.page} onSubmit={e => { e.preventDefault(); e.stopPropagation(); void submit(e.currentTarget) }}>
       <TextField label="채널 이름" name="name" defaultValue={channel?.name} maxLength={48} required />
       <TextField label="입력 항목" name="label" defaultValue={channel?.label} maxLength={48} required
         hint="구매자 등록 화면에서 사용할 이름입니다. 예를 들어 ‘오픈채팅 닉네임’을 입력합니다." />

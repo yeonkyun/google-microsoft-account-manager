@@ -9,6 +9,7 @@ import { createActivity } from './activity'
 import type { Channel } from '../features/settings/channels'
 import { createChannels, saveChannel } from './channels'
 import { createBuyers, projectBuyers } from './buyers'
+import { type ProfileInput, saveProfile } from './contacts'
 import { createGroups, projectGroups, saveGroup } from './groups'
 import type { Family, MemberChange } from '../features/groups/model'
 import { saveMember } from './members'
@@ -57,6 +58,14 @@ export function createDemo(example?:'send'|'accept'): Transport {
     if (path.startsWith('/session')) return { state: signedIn ? 'active' : 'anonymous', name: '운영자' }
     if (!signedIn) throw new ApiError('AUTH_REQUIRED', '다시 로그인해 주세요.', 401)
     const url = new URL(path, 'https://orbit.invalid')
+    const profile = /^\/buyers\/([^/]+)\/profile$/.exec(url.pathname)
+    if (profile && body) {
+      const buyer = buyers.find(b => b.id === profile[1])
+      if (!buyer) throw new ApiError('NOT_FOUND','구매자를 찾을 수 없습니다.',404)
+      const saved = saveProfile(buyer,channels,body as ProfileInput)
+      audit.record(buyer.platformId,buyer.id,'구매자 정보','수정')
+      return saved
+    }
     if (url.pathname === '/buyers' && !body) {
       return projectBuyers(buyers,families,channels,url.searchParams.get('platformId'))
     }

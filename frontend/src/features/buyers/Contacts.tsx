@@ -1,0 +1,50 @@
+import { useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useSave } from '../../app/useSave'
+import { Button } from '../../shared/ui/Button'
+import { Dialog } from '../../shared/ui/Dialog'
+import { SelectField, TextField } from '../../shared/ui/Field'
+import s from '../../shared/ui/Page.module.css'
+import { ChannelDialog } from '../settings/ChannelSettings'
+import { useChannels } from '../settings/channels'
+import type { Buyer } from './model'
+
+export function ContactFields() {
+  const { data,error,refetch } = useChannels()
+  const [selected,select] = useState('')
+  const [adding,set] = useState(false)
+  const current = data?.find(c => c.id === selected) || data?.[0]
+  if (error) return <Button variant="secondary" onClick={() => refetch()}>채널 다시 불러오기</Button>
+  if (!data) return <p role="status">연락 채널을 불러오는 중입니다.</p>
+  return <>
+    <SelectField label="연락 채널" name="channelId" value={current?.id} onChange={e => select(e.target.value)}>
+      {data.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+    </SelectField>
+    {current && <TextField label={current.label} type={current.kind} key={current.id} name="value" required maxLength={150} />}
+    <Button variant="secondary" onClick={() => set(true)}>채널 추가</Button>
+    {adding && createPortal(<ChannelDialog close={saved => { set(false); if (saved) select(saved.id) }} />,document.body)}
+  </>
+}
+
+export function ProfileDialog({buyer,contact,close}:{buyer:Buyer; contact:boolean; close:() => void}) {
+  const {save,error,busy} = useSave()
+  const [version] = useState(buyer.version)
+  async function submit(form:HTMLFormElement) {
+    const values = Object.fromEntries(new FormData(form))
+    if (await save(`/buyers/${buyer.id}/profile`,{version,...(contact ? {contact:values}:values)},'PATCH')) close()
+  }
+  return <Dialog title={contact ? '연락처 추가':'입금자명과 메모 수정'} close={close} busy={busy}>
+    <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
+      {contact ? <>
+        <ContactFields />
+        <p className={s.muted}>추가한 연락처는 직접 지정할 때만 기본 연락처로 바뀝니다.</p>
+      </> : <>
+        <TextField label="입금자명" name="payer" defaultValue={buyer.payer} maxLength={80} required
+          hint="이미 확인한 입금 내역의 이름은 유지됩니다." />
+        <label className={s.page}>메모<textarea name="memo" rows={4} maxLength={1000} defaultValue={buyer.memo} /></label>
+      </>}
+      {error && <p role="alert" className={s.error}>{error.message}</p>}
+      <Button type="submit" loading={busy}>{contact ? '연락처 저장':'변경 저장'}</Button>
+    </form>
+  </Dialog>
+}

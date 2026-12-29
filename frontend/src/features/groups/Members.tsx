@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { useSave } from '../../app/useSave'
 import { day, timestamp } from '../../shared/dates'
 import { Button } from '../../shared/ui/Button'
@@ -10,8 +11,8 @@ import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { planName } from '../subscriptions/model'
 import { type Group, invitations, type Member, occupied, shares } from './model'
 
-export function MemberDialog({ group, member, close }: { group:Group; member?:Member; close:() => void }) {
-  const [status,set] = useState(member?.status || 'ready')
+export function MemberDialog({ group, member, close, send }: { group:Group; member?:Member; close:() => void; send?:boolean }) {
+  const [status,set] = useState<Member['status']>(send ? 'sent' : member?.status || 'ready')
   const [email,change] = useState(member?.email || '')
   const [version] = useState(group.version)
   const { save, busy, error } = useSave()
@@ -22,7 +23,7 @@ export function MemberDialog({ group, member, close }: { group:Group; member?:Me
     const access = Object.fromEntries(individual.map(sub => [sub.id,data.get(`access-${sub.id}`)]))
     const result = await save(`/groups/${group.id}/members`, {
       version, id:member?.id, label:data.get('label'), status, email, access, sentOn:data.get('sentOn'),
-      returned:data.has('returned'), reason:data.get('reason'), confirmation:data.get('confirmation'),
+      returned:data.has('returned'), sent:data.has('sent'), reason:data.get('reason'), confirmation:data.get('confirmation'),
     })
     if (result) close()
   }
@@ -43,6 +44,9 @@ export function MemberDialog({ group, member, close }: { group:Group; member?:Me
       </SelectField>
       {status === 'sent' && <TextField label="실제 초대 발송일" name="sentOn" required type="date" max={day()}
         defaultValue={member?.status === 'sent' ? member.events.at(-1)?.sentOn || day() : day()} />}
+      {status === 'sent' && member?.buyerId && <label className={s.check}>
+        {group.email}에서 이 주소로 직접 발송했습니다.<input key={email} type="checkbox" required name="sent" />
+      </label>}
       {status === 'expired' && <p className={s.note}>초대가 만료돼도 자리는 유지됩니다.</p>}
       {status === 'released' && <label className={s.check}>외부에서 자리 반환을 확인했습니다.<input type="checkbox" name="returned" required /></label>}
       {individual.map(sub => <SelectField key={sub.id} label={planName(sub.plan)} name={`access-${sub.id}`}
@@ -77,7 +81,7 @@ export function Members({group}:{group:Group}) {
       </div>}
       columns={[
         {header:'자리',min:54,max:94,cell:m => m.slot},
-        {header:'구성원',min:100,max:280,cell:m => m.label},
+        {header:'구성원',min:100,max:280,cell:m => m.buyerId ? <Link to={`/buyers/${m.buyerId}`}>{m.label}</Link>:m.label},
         {header:'초대 이메일',min:200,max:440,cell:m => m.email || '미등록'},
         {header:'가입 상태',min:134,max:225,cell:m => <StatusBadge tone={m.status === 'joined' ? 'success' : 'neutral'}>{invitations[m.status]}</StatusBadge>},
         {header:'공유 확인',min:122,max:210,cell:m => group.subscriptions.filter(sub => sub.sharing)
