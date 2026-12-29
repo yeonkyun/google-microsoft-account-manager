@@ -13,6 +13,8 @@ import type { Enrollment } from '../features/buyers/model'
 import { enroll } from './enrollment'
 import { transactionLog } from './transactions'
 import { tasks } from './tasks'
+import { exportRows } from './export'
+import type { ExportRequest } from '../shared/spreadsheet'
 import { addReceipt, type ReceiptInput } from './receipts'
 import { createCharges,recordCharge } from './costs'
 import { estimate,type Rate } from '../features/cash/costs'
@@ -103,6 +105,15 @@ export function createDemo(example?:'send'|'accept'): Transport {
       return saveChannel(channels,url.pathname.split('/')[2],body as Channel)
     }
     const subscriptions = projectSubscriptions(contracts, accounts, plans)
+    if (path === '/exports' && body) {
+      const input = body as ExportRequest
+      const approved = confirmation
+      confirmation = ''
+      const result = exportRows(input,approved,accounts,subscriptions,
+        projectBuyers(buyers,families,channels,input.platformId),charges)
+      audit.record(input.platformId,`${input.ids.length}건`,input.kind,'내보내기')
+      return result
+    }
     if (url.pathname === '/tasks') {
       const id = url.searchParams.get('platformId')
       const matches = (item:{platformId:string}) => item.platformId === id
