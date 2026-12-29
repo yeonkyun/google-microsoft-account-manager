@@ -73,13 +73,13 @@ export function Dashboard() {
         <div className={d.flags}>{flags.filter(f => f.count || f.status === 'active').map(f =>
           <Link key={f.status} data-status={f.status} to={`/accounts?status=${f.status}`}>{f.name} {f.count}</Link>)}</div>
       </div>
-      <Link to="/buyers/expiring">{days ? `${days}일 내 만료 예정`:'오늘 만료 예정'}
+      <Link to="/buyers/expiring?show=all">{days ? `${days}일 내 만료 예정`:'오늘 만료 예정'}
         <strong>{people(due)}<small>명</small></strong><span>오늘 {todayCount}명 · 구독 {due.length}건</span>
       </Link>
       <Link to="/buyers?show=active">이용 중인 구매자<strong>{active.length}<small>명</small></strong>
         <span>이용 중인 구독 {active.flat().length}건</span>
       </Link>
-      <Link to="/quotes">신규 배정 후보<strong>{seats.count}<small>석</small></strong>
+      <Link to="/groups?show=open">신규 배정 후보<strong>{seats.count}<small>석</small></strong>
         <span>후보 {seats.groups}그룹 · 확인 필요 {seats.unknown}그룹</span>
       </Link>
     </section>

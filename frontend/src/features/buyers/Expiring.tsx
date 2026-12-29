@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import {useSearchParams} from 'react-router'
 import { Link } from '../../app/links'
 import {useView} from '../../app/Platform'
 import {useCollection} from '../../app/useCollection'
@@ -48,7 +49,7 @@ export function ExpiryTable({rows,groups,days,compact=false,filters,paging}:{
   return <>
     <DataTable title="만료 예정 구매자" heading={compact ? 'h2':'h1'} summary={compact}
       description={`${people(rows)}명 · 구독 ${rows.length}건${compact ? '':` · ${today} ~ ${shiftDay(today,days)}`}`}
-      actions={compact ? <Link to="/buyers/expiring">전체 보기 ›</Link>:<Link className={s.secondary} to="/settings/reminders">알림 설정</Link>}
+      actions={compact ? <Link to="/buyers/expiring?show=all">전체 보기 ›</Link>:<Link className={s.secondary} to="/settings/reminders">알림 설정</Link>}
       filters={filters} rows={compact ? rows.slice(0,4):rows.slice((page-1)*10,page*10)} columns={columns}
       emptyText="선택한 기간에 만료 예정인 구매자가 없습니다."
       footer={paging && <TablePagination page={page} size={10} totalElements={rows.length} onPageChange={paging.change} />} />
@@ -60,7 +61,8 @@ export function Expiring() {
   const buyers = useCollection<Buyer>('/buyers')
   const groups = useCollection<Group>('/groups')
   const reminders = useCollection<Reminder>('/reminders')
-  const [view,update] = useView('expiring',{date:'',name:'',order:'asc',page:1})
+  const [params] = useSearchParams()
+  const [view,update] = useView('expiring',{date:'',name:'',order:'asc',page:1},params.get('show') === 'all' ? {}:undefined)
   const set = (v:typeof view) => update({...v,page:1})
   const failed = [buyers,groups,reminders].find(q => q.error)
   if (failed) return <div role="alert">만료 내역을 불러오지 못했습니다. <Button onClick={() => failed.refetch()}>다시 시도</Button></div>

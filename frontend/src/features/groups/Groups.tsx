@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { Link, useNavigate } from '../../app/links'
 import { usePlatform, useView } from '../../app/Platform'
 import { useCollection } from '../../app/useCollection'
@@ -60,7 +60,8 @@ function GroupDialog({ group,close }: { group?:Group; close:() => void }) {
 export function Groups() {
   const { id } = useParams()
   const { data, error, isPending, refetch } = useCollection<Group>('/groups')
-  const [view,set] = useView('groups',{ search:'',state:'',plan:'' })
+  const [params] = useSearchParams()
+  const [view,set] = useView('groups',{ search:'',state:'',plan:'' },params.get('show') === 'open' ? {state:'open'}:undefined)
   const [editing,open] = useState(false)
   const group = data?.find(g => g.id === id)
   const all = data || []
