@@ -10,7 +10,8 @@ import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { planName, type Subscription } from '../subscriptions/model'
-import { type Group, invitations, occupied, vacancies } from './model'
+import { type Group, occupied, vacancies } from './model'
+import { Members } from './Members'
 
 function GroupDialog({ group,close }: { group?:Group; close:() => void }) {
   const accounts = useCollection<{ id:string;email:string }>('/account-options')
@@ -85,12 +86,7 @@ export function Groups() {
         {group.subscriptions.map(sub => <Link key={sub.id} to={`/subscriptions/${sub.id}`}>
           {planName(sub.plan)}<strong>{sub.sharing ? '공유 중':'공유 꺼짐'}</strong></Link>)}
       </div>
-      <DataTable title="구성원과 배정" rows={occupied(group)} columns={[
-        {header:'자리',min:54,max:94,cell:m => m.slot},
-        {header:'구성원',min:100,max:280,cell:m => m.label},
-        {header:'초대 이메일',min:200,max:540,cell:m => m.email || '미등록'},
-        {header:'가입 상태',min:134,max:260,cell:m => invitations[m.status]},
-      ]} footer="초대 만료와 이용 종료는 별도로 기록합니다. 반환을 확인한 자리만 다시 배정합니다." />
+      <Members group={group} key={group.id} />
     </> : <>
       <div className={s.heading}>
         <div><h1>가족 그룹</h1><p className={s.muted}>구독을 여러 개 연결해도 같은 자리는 한 번만 셉니다.</p></div>
