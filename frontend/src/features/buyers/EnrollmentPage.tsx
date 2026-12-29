@@ -14,12 +14,12 @@ import { type Group, vacancies } from '../groups/model'
 import { through } from '../subscriptions/calendar'
 import { type Plan, planName } from '../subscriptions/model'
 import { Identify } from './Identify'
-import type { Buyer, Enrollment } from './model'
+import {type Buyer, canLink, type Enrollment, existingSeat} from './model'
 import { Adjust, Duration, PriceSummary } from './Offer'
 import { PaymentFields, paymentFrom } from './PaymentFields'
 import { candidates, firstPlan, quote, type Quote } from './quote'
 
-type Options = {plan:string; id:string; months:number; date:string; basis:string; buyer?:string}
+type Options = {plan:string; id:string; months:number; date:string; basis:string; buyer?:string; choice?:string}
 
 export function EnrollmentPage() {
   const { state } = useLocation()
@@ -33,16 +33,24 @@ export function EnrollmentPage() {
   const [more,add] = useState<string[]>([])
   const [paid,pay] = useState(false)
   const [pending,confirm] = useState<Enrollment>()
-  const available = plans.data?.filter(p => !p.workspace && p.mode !== 'none') || []
-  const {date,months,id,basis} = draft
-  const plan = draft.plan || firstPlan(available,groups.data || [])
-  const rows = candidates(groups.data || [],plan,date,months).filter(r => r.count > 0)
+  const {date,months,id,basis,choice = ''} = draft
+  const buyer = buyers.data?.find(b => b.id === draft.buyer)
+  const memberId = choice && choice !== 'new' ? choice:undefined
+  const seat = buyer?.seats.find(m => m.id === memberId)
+  const reuse = seat && groups.data?.find(g => g.id === seat.groupId)
+  const existing = reuse && buyer && memberId ? existingSeat(reuse,buyer,memberId,date):undefined
+  const pool = existing ? [existing.group]:groups.data || []
+  const available = plans.data?.filter(p => !p.workspace && p.mode !== 'none' &&
+    (!existing || existing.group.subscriptions.some(s => s.planId === p.id))) || []
+  const plan = draft.plan || firstPlan(available,pool)
+  const rows = candidates(pool,plan,date,months).filter(r => r.count > 0)
   const selected = id ? rows.find(r => r.id === id):rows[0]
   const group = selected?.group
   const extras = group?.subscriptions.filter(s => s.id !== selected?.id && vacancies(group,s.id,date).count > 0) || []
   const lines = [selected && quote(selected.sub,date,months,basis || date),
     ...extras.filter(s => more.includes(s.id)).map(s => quote(s,date,months))].filter((q):q is Quote => !!q)
-  const invalid = !selected || lines.length !== 1+more.length
+  const needsSeat = buyer?.seats.some(m => m.status !== 'released') && !choice
+  const invalid = !selected || lines.length !== 1+more.length || needsSeat || (!!memberId && !existing) || (!!draft.buyer && !buyer)
   const total = lines.reduce((n,q) => n+q.amount,0)
 
   function update(change:Partial<Options>) {
@@ -55,6 +63,7 @@ export function EnrollmentPage() {
     const data = new FormData(form)
     const buyerId = String(data.get('buyerId') || '')
     confirm({platformId:platform.id,groupId:group.id,version:group.version,lines,
+      memberId,newSeat:choice === 'new',
       email:String(data.get('email')).trim(),payer:String(data.get('payer')).trim(),
       buyerId:buyerId || undefined,confirmed:data.has('confirmed'),
       contact:buyerId ? undefined:{channelId:String(data.get('channelId')),value:String(data.get('value'))},
@@ -82,19 +91,21 @@ export function EnrollmentPage() {
     </div>
     <form className={s.split} onSubmit={e => {e.preventDefault(); review(e.currentTarget)}} id="enroll">
       <div className={s.page}>
-        <Identify groups={groups.data || []} buyers={buyers.data || []} initial={buyers.data?.find(b => b.id === draft.buyer)} />
+        <Identify groups={groups.data || []} buyers={buyers.data || []} selected={buyer} choice={choice}
+          select={b => draft.choice ? update({buyer:b?.id,choice:'',plan:''}):set({...draft,buyer:b?.id})}
+          choose={choice => choice === 'new' && !draft.choice ? set({...draft,choice}):update({choice,plan:''})} />
         <section className={s.panel}>
           <h2>구독 및 자리 배정</h2>
           <div className={s.criteria}>
             <SelectField label="요금제" value={plan} onChange={e => update({plan:e.target.value})}>
               {available.map(p => <option value={p.id} key={p.id}>{planName(p)}</option>)}
             </SelectField>
-            <TextField label="초대 예정일" type="date" required value={date} onChange={e => update({date:e.target.value})} />
+            <TextField label={existing ? '이용 시작일':'초대 예정일'} type="date" required value={date} onChange={e => update({date:e.target.value})} />
             <Duration months={months} onChange={months => update({months})} />
           </div>
           <SelectField label="가족 그룹 관리 계정" value={selected?.id || ''} onChange={e => update({id:e.target.value})}>
             {!selected && <option value="">배정할 계정을 확인하세요</option>}
-            {rows.map(r => <option key={r.id} value={r.id}>{r.group.email} · {r.count}석 · 첫 종료 {r.price?.firstEnd}</option>)}
+            {rows.map(r => <option key={r.id} value={r.id}>{r.group.email} · {existing ? `기존 자리 ${existing.seat.slot}`:`${r.count}석`} · 첫 종료 {r.price?.firstEnd}</option>)}
           </SelectField>
           {selected?.price ? <>
             <p className={s.muted}>{group?.name} · 제공 가능 기한 {through(selected.sub)}</p>
@@ -103,13 +114,14 @@ export function EnrollmentPage() {
               <input type="checkbox" checked={more.includes(sub.id)}
                 onChange={e => add(e.target.checked ? [...more,sub.id] : more.filter(i => i !== sub.id))} />
             </label>)}
-          </> : <p className={s.note}>해당 기간에 배정 가능한 계정을 선택하세요. <Link to="/quotes">후보와 제외 사유 확인</Link></p>}
+          </> : existing && !available.length ? <p className={s.note}>이 자리에 추가할 수 있는 구독이 없습니다. 기존 구독은 상세에서 연장하세요.</p> :
+            <p className={s.note}>해당 기간에 배정 가능한 계정을 선택하세요. <Link to="/quotes">후보와 제외 사유 확인</Link></p>}
         </section>
       </div>
       <div className={s.page}>
         <section className={s.panel}>
           <h2>청구 내역</h2>
-          {invalid ? <p role="status">배정 후보와 차감 기준일을 확인하세요.</p> :
+          {invalid ? <p role="status">{needsSeat ? '구매자 정보에서 배정할 자리를 선택하세요.':'배정 후보와 차감 기준일을 확인하세요.'}</p> :
             lines.map(q => <div className={s.page} key={q.subscriptionId}>
               {q.months < months && <p className={s.note}>제공 기한에 따라 요청한 {months}개월 중 {q.months}개월만 청구합니다.</p>}
               <PriceSummary item={q} />
@@ -118,6 +130,7 @@ export function EnrollmentPage() {
         </section>
         <section className={s.panel}>
           <h2>입금 정보</h2>
+          {buyer?.payments.some(canLink) && <p className={s.note}>미배정 입금이 있습니다. 기존 입금을 쓰려면 입금 대기로 등록하고 구매자 상세에서 연결하세요.</p>}
           {total || paid ? <>
             <label className={s.check}>입금을 확인했습니다<input type="checkbox" checked={paid} onChange={e => pay(e.target.checked)} /></label>
             {paid && <PaymentFields total={total} />}
@@ -129,12 +142,12 @@ export function EnrollmentPage() {
     {pending && <Dialog title="금액과 배정 확인" busy={busy} recovery={unresolved}
       close={() => unresolved ? navigate('/buyers',{replace:true}) : confirm(undefined)}>
       <p>{pending.payer} · {pending.email || '초대 이메일 미등록'}</p>
-      <p>{groups.data?.find(g => g.id === pending.groupId)?.email} · 1자리</p>
+      <p>{groups.data?.find(g => g.id === pending.groupId)?.email} · {existing ? `기존 자리 ${existing.seat.slot} · 추가 점유 없음`:'1자리'}</p>
       {pending.lines.map(q => <PriceSummary key={q.subscriptionId} item={q} />)}
       <strong>청구 합계 {won(pending.lines.reduce((n,q) => n+q.amount,0))}</strong>
       <p>{pending.payment ? `실제 입금 ${won(pending.payment.amount)} · ${pending.payment.date}` :
         pending.lines.some(q => q.amount) ? '입금 대기':'입금 불필요'}</p>
-      <p className={s.muted}>초대는 상세에서 별도로 기록합니다. 자리나 금액이 바뀌면 확인한 입금은 미배정으로 남깁니다.</p>
+      <p className={s.muted}>{existing ? '기존 초대와 가입 상태를 유지합니다.':'초대는 상세에서 별도로 기록합니다.'} 자리나 금액이 바뀌면 확인한 입금은 미배정으로 남깁니다.</p>
       {error && <p role="alert" className={s.error}>{error.message}</p>}
       {error?.status === 409 ? <Button onClick={() => { void groups.refetch(); void buyers.refetch(); confirm(undefined) }}>다시 확인</Button> :
         <Button loading={busy} onClick={() => void submit(pending)}>등록 확정</Button>}

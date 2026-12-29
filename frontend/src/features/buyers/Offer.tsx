@@ -47,7 +47,7 @@ export function Adjust({price,basis,change}:{price:Quote; basis:string; change:(
         value={basis === 'full' ? price.start:basis} disabled={basis === 'full'} onChange={e => change(e.target.value)} />
       <label className={s.check}>차감 없이 전액<input type="checkbox" checked={basis === 'full'}
         onChange={e => change(e.target.checked ? 'full':price.start)} /></label>
-      <p className={s.muted}>{price.cycleStart}부터 기준일 전날까지 월 이용료의 1/30씩 뺍니다. 초대 예정일은 유지됩니다.</p>
+      <p className={s.muted}>{price.cycleStart}부터 기준일 전날까지 월 이용료의 1/30씩 뺍니다. 이용 시작일은 유지됩니다.</p>
     </div>
   </details>
 }
