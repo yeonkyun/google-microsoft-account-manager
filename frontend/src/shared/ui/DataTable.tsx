@@ -12,17 +12,18 @@ export type TableColumn<Row> = {
 
 type RowChoiceProps = {
   label: string
+  description?: string
   radioGroup?: string
   checked: boolean
   disabled?: boolean
   onChange: () => void
 }
 
-export function RowChoice({ label, radioGroup, ...input }: RowChoiceProps) {
+export function RowChoice({ label, description, radioGroup, ...input }: RowChoiceProps) {
   return (
     <label className={styles.choice}>
       <input type={radioGroup ? 'radio' : 'checkbox'} name={radioGroup} {...input} />
-      <span title={label}>{label}</span>
+      <span title={label}>{label}{description && <small>{description}</small>}</span>
     </label>
   )
 }
@@ -32,6 +33,7 @@ type TableProps<Row> = {
   description?: string
   actions?: ReactNode
   filters?: ReactNode
+  footer?: ReactNode
   columns: readonly TableColumn<Row>[]
   rows: readonly Row[]
   summary?: boolean
@@ -42,7 +44,7 @@ type TableProps<Row> = {
 }
 
 export function DataTable<Row extends { id: number | string }>({
-  title, description, actions, filters, columns, rows, summary, rowState,
+  title, description, actions, filters, footer, columns, rows, summary, rowState,
   loading, error, emptyText = '표시할 항목이 없습니다.',
 }: TableProps<Row>) {
   const heading = useId()
@@ -103,6 +105,7 @@ export function DataTable<Row extends { id: number | string }>({
           ))}
         </tbody>
       </table>
+      {ready && footer}
       {!ready && (
         !loading && error
           ? <div className={styles.notice} role="alert">
