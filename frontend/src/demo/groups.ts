@@ -11,7 +11,7 @@ export function createGroups(contracts:Contract[]):Family[] {
     const members:Member[] = Array.from({ length:i === 5 ? 5 : i%3+1 },(_,j) => {
       const n = number++
       return { id:String(n+1), slot:j+1, label:labels[n%labels.length], email:`member.${n+1}@example.invalid`,
-        status:n === 4 ? 'failed' : n === 8 ? 'expired' : n%5 === 2 ? 'sent':'joined' }
+        status:n === 4 ? 'failed' : n === 8 ? 'expired' : n%5 === 2 ? 'sent':'joined', events:[],access:{} }
     })
     return { id, version:0, platformId:'google', name:`그룹 ${id.padStart(2,'0')}`, accountId:id,
       capacity:5, extra:i === 6 ? null : i === 4 ? 1 : 0, members,

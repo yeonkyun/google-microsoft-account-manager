@@ -1,0 +1,88 @@
+import { useState } from 'react'
+import { useSave } from '../../app/useSave'
+import { day, timestamp } from '../../shared/dates'
+import { Button } from '../../shared/ui/Button'
+import { DataTable } from '../../shared/ui/DataTable'
+import { Dialog } from '../../shared/ui/Dialog'
+import { SelectField, TextField } from '../../shared/ui/Field'
+import s from '../../shared/ui/Page.module.css'
+import { StatusBadge } from '../../shared/ui/StatusBadge'
+import { planName } from '../subscriptions/model'
+import { type Group, invitations, type Member, occupied, shares } from './model'
+
+export function MemberDialog({ group, member, close }: { group:Group; member?:Member; close:() => void }) {
+  const [status,set] = useState(member?.status || 'ready')
+  const [email,change] = useState(member?.email || '')
+  const [version] = useState(group.version)
+  const { save, busy, error } = useSave()
+  const changed = member?.email && member.email !== email.trim()
+  const individual = group.subscriptions.filter(sub => sub.plan.mode === 'member')
+  async function submit(form:HTMLFormElement) {
+    const data = new FormData(form)
+    const access = Object.fromEntries(individual.map(sub => [sub.id,data.get(`access-${sub.id}`)]))
+    const result = await save(`/groups/${group.id}/members`, {
+      version, id:member?.id, label:data.get('label'), status, email, access, sentOn:data.get('sentOn'),
+      returned:data.has('returned'), reason:data.get('reason'), confirmation:data.get('confirmation'),
+    })
+    if (result) close()
+  }
+  return <Dialog title={member ? `${member.label} · 자리 ${member.slot}`:'구성원 기록'} busy={busy} close={close}>
+    <p className={s.muted}>외부에서 직접 처리한 결과를 기록합니다. 저장해도 초대 메일은 발송되지 않습니다.</p>
+    {member?.status !== 'released' && <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
+      <TextField label="표시 이름" name="label" required maxLength={80} defaultValue={member?.label} />
+      <TextField label="초대 이메일" type="email" value={email} onChange={e => change(e.target.value)}
+        required={!!member?.email || !['ready','released'].includes(status)} />
+      {changed && <>
+        <p className={s.note}>기존 주소 {member.email}의 외부 변경 결과와 중복 점유 여부를 확인하세요.</p>
+        <TextField label="변경 사유" name="reason" required />
+        <TextField label="확인 내용" name="confirmation" required />
+      </>}
+      <SelectField label="초대 상태" value={status} onChange={e => set(e.target.value as Member['status'])}>
+        {Object.entries(invitations).map(([key,name]) => (member || key !== 'released') &&
+          <option key={key} value={key}>{name}</option>)}
+      </SelectField>
+      {status === 'sent' && <TextField label="실제 초대 발송일" name="sentOn" required type="date" max={day()}
+        defaultValue={member?.status === 'sent' ? member.events.at(-1)?.sentOn || day() : day()} />}
+      {status === 'expired' && <p className={s.note}>초대가 만료돼도 자리는 유지됩니다.</p>}
+      {status === 'released' && <label className={s.check}>외부에서 자리 반환을 확인했습니다.<input type="checkbox" name="returned" required /></label>}
+      {individual.map(sub => <SelectField key={sub.id} label={planName(sub.plan)} name={`access-${sub.id}`}
+        defaultValue={member?.access[sub.id] || 'unknown'}>
+        {Object.entries(shares).map(([key,name]) => <option value={key} key={key}>{name}</option>)}
+      </SelectField>)}
+      {error && <p role="alert" className={s.error}>{error.message}</p>}
+      <Button type="submit" loading={busy}>기록 저장</Button>
+    </form>}
+    {!!member?.events.length && <>
+      <h2>변경 이력</h2>
+      {member.events.slice().reverse().map(event => <div key={event.time}>
+        <strong>{timestamp(event.time)} · {invitations[event.status]}</strong>
+        <p>{event.previous && `${event.previous} → `}{event.email || '이메일 미등록'}</p>
+        {event.sentOn && <p>발송일 · {event.sentOn}</p>}
+        {event.reason && <p className={s.muted}>{event.reason} · {event.confirmation}</p>}
+      </div>)}
+    </>}
+  </Dialog>
+}
+
+export function Members({group}:{group:Group}) {
+  const [selected,select] = useState<Member|'new'>()
+  const [history,view] = useState(false)
+  const rows = history ? group.members.filter(m => m.status === 'released') : occupied(group)
+  return <>
+    {selected && <MemberDialog group={group} member={selected === 'new' ? undefined:selected} close={() => select(undefined)} />}
+    <DataTable title={history ? '반환한 자리':'구성원과 배정'} rows={rows}
+      actions={<div className={s.actions}>
+        <Button variant="secondary" onClick={() => view(!history)}>{history ? '현재 명단':'반환 이력'}</Button>
+        {!history && <Button disabled={group.archived} onClick={() => select('new')}>구성원 기록</Button>}
+      </div>}
+      columns={[
+        {header:'자리',min:54,max:94,cell:m => m.slot},
+        {header:'구성원',min:100,max:280,cell:m => m.label},
+        {header:'초대 이메일',min:200,max:440,cell:m => m.email || '미등록'},
+        {header:'가입 상태',min:134,max:225,cell:m => <StatusBadge tone={m.status === 'joined' ? 'success' : 'neutral'}>{invitations[m.status]}</StatusBadge>},
+        {header:'공유 확인',min:122,max:210,cell:m => group.subscriptions.filter(sub => sub.sharing)
+          .map(sub => sub.plan.mode === 'member' ? shares[m.access[sub.id] || 'unknown']:'그룹 전체').join(', ') || '—'},
+        {header:'동작',min:84,max:116,cell:m => <Button aria-label={`${m.label} 관리`} variant="secondary" onClick={() => select(m)}>{history ? '이력':'관리'}</Button>},
+      ]} footer="초대 만료와 이용 종료는 별도로 기록합니다. 반환을 확인한 자리만 다시 배정합니다." />
+  </>
+}

@@ -4,8 +4,18 @@ import { active, through } from '../subscriptions/calendar'
 import type { Subscription } from '../subscriptions/model'
 
 export const invitations = { ready:'발송 전', sent:'수락 대기', joined:'가입 완료', expired:'초대 만료', failed:'가입 확인 필요', released:'반환 확인' }
+export const shares = { unknown:'미확인', active:'공유 중', off:'미공유' }
+export type MemberEvent = {
+  time:string; status:keyof typeof invitations; email:string; previous?:string; reason?:string; confirmation?:string
+  sentOn?:string
+}
+export type MemberChange = {
+  id?:string; version:number; label:string; email:string; status:keyof typeof invitations; returned?:boolean
+  access?:Record<string,keyof typeof shares>; reason?:string; confirmation?:string; sentOn?:string
+}
 export type Member = {
   id:string; slot:number; label:string; email:string; status:keyof typeof invitations
+  events:MemberEvent[]; access:Record<string,keyof typeof shares>
 }
 export type Family = {
   id:string; version:number; accountId:string; platformId:string; name:string

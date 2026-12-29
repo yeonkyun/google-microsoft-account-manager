@@ -7,7 +7,8 @@ import { archiveInfo, changeArchive } from './archive'
 import { fields } from '../features/accounts/model'
 import { createActivity } from './activity'
 import { createGroups, projectGroups, saveGroup } from './groups'
-import type { Family } from '../features/groups/model'
+import type { Family, MemberChange } from '../features/groups/model'
+import { saveMember } from './members'
 import { createFiles } from './files'
 import { createPlans, savePlan } from './plans'
 import { defaults, saveReminder } from './reminders'
@@ -49,6 +50,14 @@ export function createDemo(): Transport {
     const url = new URL(path, 'https://orbit.invalid')
     const subscriptions = projectSubscriptions(contracts, accounts, plans)
     const groups = projectGroups(families,accounts,subscriptions)
+    const member = /^\/groups\/([^/]+)\/members$/.exec(url.pathname)
+    if (member && body) {
+      const family = families.find(g => g.id === member[1])
+      if (!family) throw new ApiError('NOT_FOUND','그룹을 찾을 수 없습니다.',404)
+      const saved = saveMember(family,body as MemberChange)
+      audit.record(family.platformId,saved.id,'초대 상태',saved.status === 'released' ? '자리 반환':'기록')
+      return saved
+    }
     if (/^\/groups(\/[^/]+)?$/.test(url.pathname)) {
       if (!body) return structuredClone(groups.filter(g => g.platformId === url.searchParams.get('platformId')))
       const item = saveGroup(families,accounts,subscriptions,url.pathname.split('/')[2],body as Family)
