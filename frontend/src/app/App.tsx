@@ -4,6 +4,7 @@ import { useSession } from './Session'
 import { PlatformScope, PlatformSelect } from './Platform'
 import { Platforms } from '../features/settings/Platforms'
 import { AccountList } from '../features/accounts/AccountList'
+import { AccountImport } from '../features/accounts/AccountImport'
 import { AccountForm, AccountPage } from '../features/accounts/AccountPage'
 import accounts from '../shared/ui/icons/accounts.svg'
 import { type Destination, Menu, Navigation } from './Navigation'
@@ -32,6 +33,7 @@ export function App() {
         <Route path="/menu" element={<Menu items={items} />} />
         <Route path="/settings/platforms" element={<Platforms />} />
         <Route path="/accounts" element={<AccountList />} />
+        <Route path="/accounts/import" element={<AccountImport />} />
         <Route path="/accounts/new" element={<AccountForm />} />
         <Route path="/accounts/:id" element={<AccountPage />} />
         <Route path="/accounts/:id/edit" element={<AccountPage edit />} />

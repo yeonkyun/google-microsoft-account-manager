@@ -9,12 +9,7 @@ import { CopyValue } from '../../shared/ui/CopyValue'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import { AccountStatus } from '../../shared/ui/AccountStatus'
 import s from '../../shared/ui/Page.module.css'
-import { type Account, statuses } from './model'
-
-const fields = [
-  ['email', '계정 이메일', 'email'], ['name', '계정 이름', 'text'], ['country', '국가', 'text'],
-  ['recoveryEmail', '복구 이메일', 'email'], ['phone', '전화번호', 'tel'], ['memo', '메모', 'text'],
-] as const
+import { type Account, fields, statuses } from './model'
 
 export function AccountPage({ edit = false }: { edit?: boolean }) {
   const { id } = useParams()

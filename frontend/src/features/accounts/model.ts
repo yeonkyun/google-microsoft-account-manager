@@ -1,3 +1,8 @@
+export const fields = [
+  ['email', '계정 이메일', 'email'], ['name', '계정 이름', 'text'], ['country', '국가', 'text'],
+  ['recoveryEmail', '복구 이메일', 'email'], ['phone', '전화번호', 'tel'], ['memo', '메모', 'text'],
+] as const
+
 export const statuses = {
   unverified: '미확인', active: '정상', verification: '인증 필요', suspended: '정지',
 } as const
