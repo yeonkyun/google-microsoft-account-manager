@@ -5,6 +5,7 @@ import { PlatformScope, PlatformSelect } from './Platform'
 import { Platforms } from '../features/settings/Platforms'
 import { AccountList } from '../features/accounts/AccountList'
 import { AccountImport } from '../features/accounts/AccountImport'
+import { Archive } from '../features/accounts/Archive'
 import { AccountForm, AccountPage } from '../features/accounts/AccountPage'
 import accounts from '../shared/ui/icons/accounts.svg'
 import profiles from '../shared/ui/icons/profiles.svg'
@@ -37,6 +38,7 @@ export function App() {
         <Route path="/settings/platforms" element={<Platforms />} />
         <Route path="/profiles" element={<Profiles />} />
         <Route path="/accounts" element={<AccountList />} />
+        <Route path="/accounts/archive" element={<Archive />} />
         <Route path="/accounts/import" element={<AccountImport />} />
         <Route path="/accounts/new" element={<AccountForm />} />
         <Route path="/accounts/:id" element={<AccountPage />} />

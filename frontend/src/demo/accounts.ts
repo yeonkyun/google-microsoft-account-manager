@@ -3,6 +3,7 @@ import { ApiError } from '../shared/http/request'
 
 export function editAccount(rows: Account[], id: string | undefined, data: Partial<Account>) {
   const current = rows.find(row => row.id === id)
+  if (current?.archivedAt) throw new ApiError('ARCHIVED', '보관함에서 복원한 뒤 수정하세요.', 409)
   if (id && !current) throw new ApiError('ACCOUNT_NOT_FOUND', '계정을 찾을 수 없습니다.', 404)
   if (current && data.version !== current.version) {
     throw new ApiError('VERSION_CONFLICT', '다른 화면에서 변경했습니다. 최신 값과 비교하세요.', 409)

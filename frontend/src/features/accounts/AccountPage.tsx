@@ -9,6 +9,7 @@ import { CopyValue } from '../../shared/ui/CopyValue'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import { AccountStatus } from '../../shared/ui/AccountStatus'
 import s from '../../shared/ui/Page.module.css'
+import { ArchiveButton } from './Archive'
 import { type Account, fields, statuses } from './model'
 
 export function AccountPage({ edit = false }: { edit?: boolean }) {
@@ -27,6 +28,8 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
       <Link to="/accounts">목록으로</Link>
     </section>
   )
+  if (account.archivedAt) return <div className={s.panel}><h1>보관 중인 계정입니다</h1>
+    <Link to="/accounts/archive">보관함 보기</Link></div>
   if (edit) return <AccountForm key={account.id} account={account} refresh={() => void refetch()} />
   return (
     <div className={s.page}>
@@ -34,6 +37,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
         <div><h1>{account.email}</h1><span className={s.muted}>{platform.name}</span></div>
         <div className={s.actions}>
           <Link className={s.secondary} to={`/accounts${search}`}>목록으로</Link>
+          <ArchiveButton account={account} />
           <Link className={s.primary} to={`/accounts/${id}/edit${search}`}>계정 수정</Link>
         </div>
       </div>

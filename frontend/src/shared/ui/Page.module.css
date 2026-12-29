@@ -36,6 +36,7 @@
 .dialog::backdrop { background: rgb(17 21 46 / 42%); }
 .dialog .panel { box-shadow: none; }
 .panel h2 { font-size: 19px; line-height: 28px; letter-spacing: -0.5px; }
+.warning { color: var(--orbit-red); background: var(--orbit-rose); padding: 16px; border-radius: 8px; }
 .error { color: var(--orbit-red); }
 .success { color: var(--orbit-teal); }
 .page .primary, .page .secondary, a.primary, a.secondary, a.link {
