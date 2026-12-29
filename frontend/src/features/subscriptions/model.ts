@@ -7,6 +7,7 @@ export type Plan = {
   mode:keyof typeof modes
   workspace:boolean; perSeat:boolean; pendingSeats?: 'send' | 'accept'
   accountCount:number
+  reminderIds:string[]
 }
 
 export function planName(plan:Plan) {

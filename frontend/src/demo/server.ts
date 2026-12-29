@@ -7,6 +7,8 @@ import { archiveInfo, changeArchive } from './archive'
 import { fields } from '../features/accounts/model'
 import { createActivity } from './activity'
 import { createPlans, savePlan } from './plans'
+import { defaults, saveReminder } from './reminders'
+import type { Reminder } from '../features/settings/reminders'
 import type { Plan } from '../features/subscriptions/model'
 
 export function createDemo(): Transport {
@@ -25,6 +27,7 @@ export function createDemo(): Transport {
   const audit = createActivity(accounts)
   let confirmation = ''
   const platforms = [{ id: 'google', name: 'Google' }, { id: 'microsoft', name: 'Microsoft' }]
+  const rules = platforms.flatMap(p => defaults(p.id))
   return async (path, body, method) => {
     if (path === '/session/login') return { state: 'verify' }
     if (path === '/session/verify') signedIn = true
@@ -37,9 +40,18 @@ export function createDemo(): Transport {
     if (path.startsWith('/session')) return { state: signedIn ? 'active' : 'anonymous', name: '운영자' }
     if (!signedIn) throw new ApiError('AUTH_REQUIRED', '다시 로그인해 주세요.', 401)
     const url = new URL(path, 'https://orbit.invalid')
+    if (url.pathname.split('/')[1] === 'reminders') {
+      if (!body) return structuredClone(rules.filter(r => r.platformId === url.searchParams.get('platformId')))
+      const item = saveReminder(rules,url.pathname.split('/')[2],body as Reminder)
+      audit.record(item.platformId,item.id,'알림',method === 'PATCH' ? '수정':'등록')
+      return structuredClone(item)
+    }
     if (url.pathname.split('/')[1] === 'plans') {
       if (!body) return structuredClone(plans.filter(p => p.platformId === url.searchParams.get('platformId')))
       const input = body as Plan
+      if (input.reminderIds?.some(id => !rules.some(r => r.id === id && r.platformId === input.platformId && r.kind !== 'buyer'))) {
+        throw new ApiError('INVALID_REMINDER','연결할 구독 알림을 확인하세요.',400)
+      }
       if (!platforms.some(p => p.id === input.platformId)) throw new ApiError('NOT_FOUND','플랫폼을 확인하세요.',404)
       const item = savePlan(plans,url.pathname.split('/')[2],input)
       audit.record(item.platformId,item.id,'요금제',method === 'PATCH' ? '수정':'등록')
@@ -101,7 +113,10 @@ export function createDemo(): Transport {
         throw new ApiError('PLATFORM_DUPLICATE', '이미 등록한 플랫폼입니다.', 409)
       }
       const saved = current || { id: crypto.randomUUID(), name }
-      if (!current) platforms.push(saved)
+      if (!current) {
+        platforms.push(saved)
+        rules.push(...defaults(saved.id))
+      }
       saved.name = name
       audit.record(saved.id,saved.id,'플랫폼',current ? '수정':'등록')
       return { ...saved }

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { NavLink } from 'react-router'
+import { SettingsTabs } from './SettingsTabs'
 import { type Platform, usePlatform } from '../../app/Platform'
 import { useSession } from '../../app/Session'
 import { ApiError } from '../../shared/http/request'
@@ -49,7 +49,7 @@ export function Platforms() {
   return (
     <div className={s.page}>
       <div><h1>설정</h1><p className={s.muted}>플랫폼을 등록하고 관리할 서비스를 선택하세요.</p></div>
-      <nav className={s.tabs} aria-label="설정"><NavLink to="/settings/platforms">플랫폼</NavLink></nav>
+      <SettingsTabs />
       <div className={s.split}>
         <DataTable title={`등록한 플랫폼 ${options.length}개`} rows={options}
           rowState={item => item.id === platform.id ? 'selected' : undefined}

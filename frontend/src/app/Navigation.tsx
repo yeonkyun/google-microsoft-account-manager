@@ -17,7 +17,7 @@ export function Brand() {
 
 function Entry({ item }: { item: Destination }) {
   return (
-    <NavLink className={styles.entry} end to={item.path} aria-label={item.title}>
+    <NavLink className={styles.entry} end={item.path === '/' || item.path === '/buyers'} to={item.path} aria-label={item.title}>
       {item.icon ? <img alt="" src={item.icon} /> : <i aria-hidden="true" />}
       <span>{item.title}</span><small>{item.short || item.title}</small>
     </NavLink>
@@ -39,7 +39,7 @@ export function Navigation({ items, children, selector, tools, operator }: {
   return (
     <div className={styles.shell}>
       <a className={styles.skip} href="#content">본문 바로가기</a>
-      <aside className={styles.rail}>
+      <aside className={styles.rail} aria-label="운영 도구">
         <Brand />
         {selector}
         <nav aria-label="주 메뉴">

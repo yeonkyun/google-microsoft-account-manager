@@ -10,6 +10,7 @@ export function createPlans(): Plan[] {
     { name:'Google One 2TB', currency:'JPY', cost:'1000', monthlyWon:3000 },
     { name:'YouTube Premium', currency:'KRW', cost:'9500', monthlyWon:4800 },
   ].map((item,i) => ({ ...item, id: String(i+1), platformId:'google', cycle:1, accountCount:0,
+    reminderIds:i === 0 ? ['billing','benefit'] : ['billing','trial'],
     mode:'group', workspace:false, perSeat:false, version:0 }))
 }
 
@@ -35,6 +36,7 @@ export function savePlan(plans:Plan[], id:string|undefined, input:Plan) {
   }
   const saved: Plan = { id:id || crypto.randomUUID(), platformId, name, currency, cost, cycle, mode,
     monthlyWon, workspace, perSeat:!!perSeat, pendingSeats: workspace ? pendingSeats : undefined,
+    reminderIds:[...new Set(input.reminderIds || [])],
     version: current ? current.version+1 : 0, accountCount:current?.accountCount ?? 0 }
   if (current) Object.assign(current,saved)
   else plans.push(saved)

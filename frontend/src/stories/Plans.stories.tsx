@@ -2,6 +2,7 @@ import preview from '../../.storybook/preview'
 import { Demo } from './Demo'
 
 const meta = preview.meta({ title:'Orbit/Plans', parameters:{ layout:'fullscreen' } })
+export const Reminders = meta.story({ name:'결제·혜택·만료 알림', render:() => <Demo path="/settings/reminders" /> })
 export const Catalog = meta.story({ name:'통화별 요금제', render:() => <Demo path="/plans" /> })
 export const Editor = meta.story({ name:'요금제 수정', render:() => <Demo path="/plans/1/edit" /> })
 export const Workspace = meta.story({
