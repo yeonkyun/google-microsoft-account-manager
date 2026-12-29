@@ -4,13 +4,15 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { usePlatform } from '../../app/Platform'
 import { useSession } from '../../app/Session'
 import { useSave } from '../../app/useSave'
+import { timestamp } from '../../shared/dates'
+import { invitations } from '../groups/model'
 import { Button } from '../../shared/ui/Button'
 import { CopyValue } from '../../shared/ui/CopyValue'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import { AccountStatus } from '../../shared/ui/AccountStatus'
 import s from '../../shared/ui/Page.module.css'
 import { ArchiveButton } from './Archive'
-import { type Account, fields, statuses } from './model'
+import { type Account, type AccountDetail, fields, statuses } from './model'
 
 export function AccountPage({ edit = false }: { edit?: boolean }) {
   const { id } = useParams()
@@ -18,7 +20,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
   const { request } = useSession()
   const { platform } = usePlatform()
   const { data: account, error, isPending, refetch } = useQuery({
-    queryKey: ['account', id], queryFn: () => request<Account>(`/accounts/${id}`),
+    queryKey: ['account', id], queryFn: () => request<AccountDetail>(`/accounts/${id}`),
   })
   if (isPending) return <p role="status">계정을 불러오는 중입니다.</p>
   if (error || !account || account.platformId !== platform.id) return (
@@ -31,6 +33,8 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
   if (account.archivedAt) return <div className={s.panel}><h1>보관 중인 계정입니다</h1>
     <Link to="/accounts/archive">보관함 보기</Link></div>
   if (edit) return <AccountForm key={account.id} account={account} refresh={() => void refetch()} />
+  const {family,workspaces,checkedAt,checkedIn} = account
+  const issue = account.accountStatus === 'verification' || account.accountStatus === 'suspended'
   return (
     <div className={s.page}>
       <div className={s.heading}>
@@ -50,6 +54,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
                 onCopy={() => request(`/accounts/${account.id}/copy`,{ field:key })} /> : '미등록'}</dd>
             </div>)}
             <div><dt>신규 배정</dt><dd>{account.allowNew ? '허용' : '중지'}</dd></div>
+            <div><dt>상태 확인</dt><dd>{checkedAt ? `${timestamp(checkedAt)} · ${checkedIn || '프로필 미지정'}` : '확인 기록 없음'}</dd></div>
           </dl>
         </section>
         <div className={s.page}>
@@ -62,8 +67,27 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
               <Link key={subscriptionId} to={`/subscriptions/${subscriptionId}`}>{name}</Link>) : '등록된 구독이 없습니다.'}
             <Link className={s.secondary} to={`/subscriptions/new?account=${account.id}`}>구독 추가</Link>
           </section>
+          {workspaces.map(w => <Link key={w.id} className={s.panel} to={`/subscriptions/${w.id}`}>
+            {w.name} · 팀원과 초대 대기 {w.people}명</Link>)}
         </div>
       </div>
+      {family && <section className={s.panel}>
+        <div className={s.heading}>
+          <h2>{issue ? '영향을 확인할 구성원' : '가족 그룹 구성원'} {family.members.length}명</h2>
+          <Link className={s.secondary} to={`/groups/${family.id}`}>{family.name} 상세</Link>
+        </div>
+        {issue && <p className={s.note}>계정에 문제가 있습니다. 각 구성원의 실제 이용 상태를 확인하세요.</p>}
+        {family.extra !== 0 && <p className={s.muted}>{family.extra === null ? '명단 외 점유 수 미확인' : `명단 외 점유 ${family.extra}명 별도`}</p>}
+        <dl className={s.values}>
+          {family.members.map(m => <div key={m.id}>
+            <dt>자리 {m.slot}</dt>
+            <dd className={s.actions}>
+              {m.buyerId ? <Link className={s.link} to={`/buyers/${m.buyerId}`}>{m.label} · {m.number}</Link> : m.label}
+              <span className={s.muted}>{invitations[m.status]}</span>
+            </dd>
+          </div>)}
+        </dl>
+      </section>}
     </div>
   )
 }
@@ -75,6 +99,9 @@ export function AccountForm({ account, refresh }: { account?: Account; refresh?:
   const { save, error, busy, clear } = useSave()
   const [original, setOriginal] = useState(account)
   const [allowed, setAllowed] = useState(account?.allowNew ?? true)
+  const [status,setStatus] = useState(account?.accountStatus ?? 'unverified')
+  const [checked,setChecked] = useState(false)
+  const reconfirm = original && status === original.accountStatus && status !== 'unverified'
   async function submit(form: HTMLFormElement) {
     const data = new FormData(form)
     const changes: Record<string, unknown> = { allowNew: data.has('allowNew'), accountStatus: data.get('accountStatus') }
@@ -83,6 +110,8 @@ export function AccountForm({ account, refresh }: { account?: Account; refresh?:
       for (const [key, value] of Object.entries(changes)) {
         if ((original[key as keyof Account] ?? null) === value) delete changes[key]
       }
+      if (reconfirm && checked) changes.accountStatus = status
+      if (changes.accountStatus && data.get('profile')) changes.checkedProfileId = data.get('profile')
       changes.version = original.version
     } else changes.platformId = data.get('platformId')
     const saved = await save<Account>(original ? `/accounts/${original.id}` : '/accounts', changes, original ? 'PATCH' : 'POST')
@@ -129,9 +158,19 @@ export function AccountForm({ account, refresh }: { account?: Account; refresh?:
               checked={allowed} onChange={e => setAllowed(e.target.checked)} />
           </label>
           <p className={s.muted}>공유 설정, 남은 자리와 제공 기간을 함께 확인해 신규 후보로 표시합니다.</p>
-          <SelectField label="확인한 계정 상태" name="accountStatus" defaultValue={original?.accountStatus ?? 'unverified'}>
+          <SelectField label="확인한 계정 상태" name="accountStatus" value={status}
+            onChange={e => { setStatus(e.target.value as Account['accountStatus']); setChecked(false) }}>
             {Object.entries(statuses).map(([key, value]) => <option key={key} value={key}>{value}</option>)}
           </SelectField>
+          {reconfirm && <label className={s.check}>
+            <input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)} />
+            같은 상태를 다시 확인함
+          </label>}
+          {original && original.positions.length > 0 && status !== 'unverified' && (!reconfirm || checked) &&
+            <SelectField label="확인한 프로필" name="profile" defaultValue="">
+              <option value="">프로필 미지정</option>
+              {original.positions.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </SelectField>}
         </section>
       </div>
     </form>

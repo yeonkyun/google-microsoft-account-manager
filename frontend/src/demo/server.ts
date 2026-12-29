@@ -4,7 +4,7 @@ import { createAccounts, editAccount, searchAccounts } from './accounts'
 import { importAccounts, type ImportRequest } from './import'
 import { createProfiles, profilesRequest } from './profiles'
 import { archiveInfo, changeArchive } from './archive'
-import { fields } from '../features/accounts/model'
+import { type AccountDetail, fields, statuses } from '../features/accounts/model'
 import { createActivity } from './activity'
 import type { Channel } from '../features/settings/channels'
 import { createChannels, saveChannel } from './channels'
@@ -23,7 +23,7 @@ import { renew, type RenewalInput } from './renewals'
 import { type Correction, editTerm, stillInUse } from './terms'
 import { type ProfileInput, saveProfile } from './contacts'
 import { createGroups, projectGroups, saveGroup } from './groups'
-import type { Family, MemberChange } from '../features/groups/model'
+import { type Family, type MemberChange, occupied } from '../features/groups/model'
 import { saveMember } from './members'
 import { createFiles } from './files'
 import { createPlans, savePlan } from './plans'
@@ -262,12 +262,24 @@ export function createDemo(example?:'send'|'accept'): Transport {
       if (body) {
         const saved = editAccount(accounts, id, body as Partial<Account>)
         audit.record(saved.platformId, saved.id,'관리 계정', id ? '수정' : '등록')
+        if (Object.hasOwn(body,'accountStatus') && (id || saved.checkedAt)) {
+          audit.record(saved.platformId,saved.id,'계정 상태',statuses[saved.accountStatus])
+        }
         return saved
       }
       const found = accounts.find(row => row.id === id)
       if (!found) throw new ApiError('ACCOUNT_NOT_FOUND', '계정을 찾을 수 없습니다.', 404)
       audit.record(found.platformId,found.id,'관리 계정','조회')
-      return structuredClone(found)
+      const group = families.find(g => g.accountId === found.id)
+      const family = group ? {
+        id:group.id,name:group.name,extra:group.extra,
+        members:occupied(group).map(({id,slot,label,status,buyerId}) => ({
+          id,slot,label,status,buyerId,number:buyers.find(b => b.id === buyerId)?.number,
+        })),
+      } : null
+      const workspaces = subscriptions.filter(s => s.accountId === found.id && s.plan.workspace)
+        .map(s => ({id:s.id,name:s.workspaceName,people:s.team?.length ?? 0}))
+      return structuredClone({ ...found,family,workspaces } satisfies AccountDetail)
     }
     if (path === '/platforms' && !body) return structuredClone(platforms)
     if (path === '/platforms' || path.startsWith('/platforms/')) {
