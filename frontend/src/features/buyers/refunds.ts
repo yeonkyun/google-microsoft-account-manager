@@ -1,4 +1,5 @@
-import type { BuyerRecord, Payment } from './model'
+import { day } from '../../shared/dates'
+import type { BuyerRecord, Payment, Term } from './model'
 import { creditFor } from './invitation'
 
 export const reasons = {
@@ -19,4 +20,10 @@ export function balance(p:Payment) {
 
 export function refundable(b:BuyerRecord,p:Payment) {
   return balance(p)-b.terms.reduce((sum,t) => t.orderId === p.orderId ? sum+creditFor(t) : sum,0)
+}
+
+export function refundedBeforeUse(b:BuyerRecord,t:Term) {
+  const payment = b.payments.find(p => p.orderId === t.orderId)
+  return !!payment && balance(payment) === 0 && (t.start >= day() ||
+    !!payment.refunds?.some(r => r.status === 'sent' && r.reason === 'failure'))
 }

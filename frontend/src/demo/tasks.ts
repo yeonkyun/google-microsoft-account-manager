@@ -41,7 +41,9 @@ export function tasks(accounts:Account[],subs:Subscription[],buyers:Buyer[],rule
       const held = terms.filter(t => t.memberId === m.id)
       const last = held.map(t => t.end).sort().at(-1)
       const task = {id:`m${m.id}`,target,path,action:'구매자 보기',date:today}
-      if (last && last < today) {
+      if (!last) {
+        result.push({...task,rank:3,category:'이용 종료',detail:'남은 신청이 없습니다. 실제 자리 반환 여부를 확인하세요.'})
+      } else if (last < today) {
         result.push({...task,rank:3,category:'이용 종료',date:last,detail:'연장 또는 자리 반환 여부를 확인하세요.'})
       } else if (m.status === 'failed') {
         result.push({...task,rank:1,category:'가입 확인',detail:`${m.group} · 가입 문제를 확인하세요.`})

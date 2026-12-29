@@ -34,6 +34,7 @@ export function BuyerPage() {
   const back = <Link to="/buyers" className={s.secondary}>구매자 목록</Link>
   if (!b) return <p>구매자를 찾을 수 없습니다. {back}</p>
   const terms = latestTerms(b)
+  const withoutTerms = (memberId:string) => !terms.some(t => t.memberId === memberId)
   const events = [...b.events,...b.seats.flatMap(m => m.events.map(e => ({
       title:`${invitations[e.status]} · ${e.email || '이메일 미등록'}${e.sentOn ? ` · 발송일 ${e.sentOn}`:''}${e.previous ? ` · 이전 주소 ${e.previous} · ${e.reason} · ${e.confirmation}`:''}`,
     time:e.time,
@@ -42,7 +43,8 @@ export function BuyerPage() {
     {edit && <ProfileDialog buyer={b} contact={edit === 'add'} close={() => set(undefined)} />}
     {renew && <Renew buyer={b} groups={groups.data || []} close={() => open(false)} />}
     {correct && terms.length > 0 && <TermEditor buyer={b} close={() => manage(false)} />}
-    {invite && group && <MemberDialog group={group} member={invite} send={invite.status === 'ready' && !!invite.email} close={() => select(undefined)} />}
+    {invite && group && <MemberDialog group={group} member={invite} close={() => select(undefined)}
+      initial={withoutTerms(invite.id) ? 'released':invite.status === 'ready' && invite.email ? 'sent':invite.status} />}
     <div className={s.heading}><h1>{b.contacts[0].value} · {b.number}</h1>
       <div className={s.actions}>{back}<Link className={s.secondary} to="/buyers/new" state={{buyer:b.id}}>추가 신청</Link>
         {terms.length > 0 && <Button variant="secondary" onClick={() => manage(true)}>기간 관리</Button>}
@@ -67,7 +69,7 @@ export function BuyerPage() {
               <strong>{invitations[m.status]}</strong>
               {m.status !== 'released' && <Button variant="secondary" onClick={() => select(m)}
                 disabled={!groups.data?.some(g => g.id === m.groupId)}>
-                {!m.email ? '이메일 등록':m.status === 'ready' ? '직접 발송 기록':'초대 관리'}
+                {withoutTerms(m.id) ? '자리 반환 확인':!m.email ? '이메일 등록':m.status === 'ready' ? '직접 발송 기록':'초대 관리'}
               </Button>}
             </div>
           </div>)}
