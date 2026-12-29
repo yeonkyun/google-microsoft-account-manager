@@ -54,6 +54,10 @@ export function saveSubscription(records:Contract[],accounts:Account[],plans:Pla
       (current && (accountId !== current.accountId || planId !== current.planId))) throw invalid
   const tiers = plan.workspace ? input.tiers.map(t => ({id:t.id, name:t.name.trim(), count:t.count,cost:plan.perSeat ? t.cost:'0'})) : []
   const cost = plan.perSeat ? seatCost(tiers,plan.currency) : input.cost
+  if (current?.team?.some(m => m.tierId && !tiers.some(t => t.id === m.tierId)) ||
+      tiers.some(t => (current?.team?.filter(m => m.tierId === t.id).length || 0) > t.count)) {
+    throw new ApiError('SEATS_IN_USE','배정 중인 좌석을 먼저 변경하세요.',409)
+  }
   const workspaceName = plan.workspace ? input.workspaceName.trim() : ''
   const benefitEnd = deal === 'regular' ? '' : input.benefitEnd
   const dates = [start,paidThrough,nextBill,maintainUntil,endsOn,benefitEnd,...Object.values(custom)]

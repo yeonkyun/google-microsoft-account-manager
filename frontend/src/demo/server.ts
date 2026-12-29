@@ -16,13 +16,17 @@ import { createSubscriptions, projectSubscriptions, saveSubscription } from './s
 import type { Reminder } from '../features/settings/reminders'
 import type { Contract, Plan } from '../features/subscriptions/model'
 
-export function createDemo(): Transport {
+import { saveStaff, teamExample } from './seats'
+import type { StaffInput } from '../features/subscriptions/seats'
+
+export function createDemo(example?:'send'|'accept'): Transport {
   let signedIn = true
   const accounts = createAccounts(128)
   const profiles = createProfiles(accounts)
   const plans = createPlans()
   const contracts = createSubscriptions()
   const families = createGroups(contracts)
+  if (example) teamExample(plans,contracts,example)
   const archived = createAccounts(2)
   archived.forEach((a,i) => {
     a.id = `archive-${i}`
@@ -50,6 +54,14 @@ export function createDemo(): Transport {
     const url = new URL(path, 'https://orbit.invalid')
     const subscriptions = projectSubscriptions(contracts, accounts, plans)
     const groups = projectGroups(families,accounts,subscriptions)
+    const staff = /^\/subscriptions\/([^/]+)\/team$/.exec(url.pathname)
+    if (staff && body) {
+      const item = contracts.find(c => c.id === staff[1] && c.workspaceName)
+      if (!item) throw new ApiError('NOT_FOUND','워크스페이스를 찾을 수 없습니다.',404)
+      const saved = saveStaff(item,body as StaffInput)
+      audit.record(item.platformId,item.id,'팀 구성원','명단 변경')
+      return saved
+    }
     const member = /^\/groups\/([^/]+)\/members$/.exec(url.pathname)
     if (member && body) {
       const family = families.find(g => g.id === member[1])

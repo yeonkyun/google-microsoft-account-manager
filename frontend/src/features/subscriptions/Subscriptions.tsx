@@ -11,6 +11,7 @@ import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { TablePagination } from '../../shared/ui/TablePagination'
 import type { Reminder } from '../settings/reminders'
 import { Files } from './Files'
+import { Workspace } from './Workspace'
 import { active, deals, reminderDates, through } from './calendar'
 import { modes, planName, type Subscription } from './model'
 
@@ -38,7 +39,7 @@ export function Subscriptions() {
   ]
   const predicate = filters.find(f => f.key === focus)?.match || filters[0].match
   const items = all.filter(row => predicate(row) &&
-    (!share || row.sharing === (share === 'yes')) && (!plan || plan === row.planId) &&
+    (!share || share === (row.plan.workspace ? 'team':row.sharing ? 'yes':'no')) && (!plan || plan === row.planId) &&
     (!deal || deal === row.deal) && [row.email, row.plan.name,row.workspaceName].some(v => v.toLowerCase().includes(search.trim().toLowerCase())))
   const key = order === 'benefitEnd' ? 'benefitEnd' : 'nextBill'
   items.sort((a,b) => (a[key] || 'z').localeCompare(b[key] || 'z') || a.id.localeCompare(b.id))
@@ -69,6 +70,7 @@ export function Subscriptions() {
         </SelectField>
         <SelectField label="공유 여부" compact value={share} onChange={e => filter({share:e.target.value})}>
           <option value="">공유 여부</option><option value="yes">공유 중</option><option value="no">미공유</option>
+          <option value="team">워크스페이스</option>
         </SelectField>
         <SelectField label="혜택 구분" compact value={deal} onChange={e => filter({deal:e.target.value})}>
           <option value="">모든 혜택</option>
@@ -113,6 +115,7 @@ export function SubscriptionDetail() {
         <Link className={s.primary} to={`/subscriptions/${row.id}/edit`}>구독 수정</Link>
       </div>
     </div>
+    {plan.workspace && <Workspace key={row.id} row={row} />}
     {row.deal !== 'regular' && <p className={s.note}>혜택 기한 {row.benefitEnd || '미확인'} · 일반 요금 연장을 가정하지 않습니다. 실제 갱신 설정은 결제처에서 확인하세요.</p>}
     <div className={s.split}>
       <div className={s.page}>

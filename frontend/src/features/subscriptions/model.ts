@@ -1,3 +1,5 @@
+import type { Staff } from './seats'
+
 export const modes = {
   none:'공유 없음', group:'그룹 전체', member:'구성원별',
 }
@@ -21,6 +23,7 @@ export type Contract = {
   deal:'regular' | 'trial' | 'student'; benefitEnd:string; custom:Record<string,string>
   cycle:number; cost:string; sharing:boolean; verified:boolean
   workspaceName:string; tiers:SeatTier[]
+  team?:Staff[]
 }
 export type Subscription = Contract & {
   email:string; plan:Plan; archived:boolean
