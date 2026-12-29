@@ -21,6 +21,8 @@ npm run build-storybook
 
 ## 공통 컨트롤
 
+![입력 오류와 읽기 전용 필드, 버튼과 상태 표시를 비교하는 화면](previews/controls.png)
+
 | 컴포넌트 | 사용 기준 |
 | --- | --- |
 | [Button](src/shared/ui/Button.tsx) | 기본 동작은 일반 버튼이다. 제출할 때만 `type="submit"`을 지정한다. 요청 중에는 `loading`으로 재클릭을 막는다. |
