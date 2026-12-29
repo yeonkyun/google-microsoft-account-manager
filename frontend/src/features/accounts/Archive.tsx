@@ -1,0 +1,101 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { usePlatform } from '../../app/Platform'
+import { useCollection } from '../../app/useCollection'
+import { useSave } from '../../app/useSave'
+import { Button } from '../../shared/ui/Button'
+import { DataTable } from '../../shared/ui/DataTable'
+import { Dialog } from '../../shared/ui/Dialog'
+import { TextField } from '../../shared/ui/Field'
+import s from '../../shared/ui/Page.module.css'
+import { Reconfirm } from '../../shared/ui/Reconfirm'
+import type { Account } from './model'
+
+type Archived = Pick<Account, 'id' | 'email' | 'version'> & {
+  archivedAt: string; trades: number; blockers: string[]
+}
+type Choice = { account: Archived; action: 'erase' | 'restore' }
+
+export function ArchiveButton({ account }: { account: Account }) {
+  const [opened, open] = useState(false)
+  const { save, busy, error, clear } = useSave()
+  const navigate = useNavigate()
+  async function move() {
+    const saved = await save(`/accounts/${account.id}/archive`, { version: account.version })
+    if (saved) navigate(`/accounts/archive?platform=${account.platformId}`, { replace: true })
+  }
+  return <>
+    <Button variant="secondary" onClick={() => { clear(); open(true) }}>보관함으로 이동</Button>
+    {opened && <Dialog title="이 계정을 보관할까요?" busy={busy} close={() => open(false)}>
+      <strong>{account.email}</strong>
+      <p>일반 목록과 신규 배정에서 제외됩니다. 기존 약정과 외부 정기결제는 유지됩니다.</p>
+      {account.plans.length > 0 && <p>연결된 구독 · {account.plans.join(', ')}</p>}
+      {error && <p role="alert">{error.message}</p>}
+      <Button onClick={move} loading={busy}>보관하기</Button>
+    </Dialog>}
+  </>
+}
+
+export function Archive() {
+  const { platform, views } = usePlatform()
+  const { data, refetch, error, isPending } = useCollection<Archived>('/archive')
+  const cache = useQueryClient()
+  const { save, busy, error: failure, clear } = useSave()
+  const [search, filter] = useState('')
+  const [selection, select] = useState<Choice>()
+  const [message, show] = useState('')
+  const rows = data?.filter(a => a.email.toLowerCase().includes(search.trim().toLowerCase())) ?? []
+  const erase = selection?.action === 'erase'
+
+  async function apply(form: HTMLFormElement) {
+    if (!selection) return
+    const { account: { id, version }, action } = selection
+    if (erase) {
+      const password = new FormData(form).get('password')
+      form.reset()
+      const result = await save<{ confirmed:boolean }>('/session/confirm', { action, target:id, password })
+      if (!result?.confirmed) return
+    }
+    const saved = await save(`/accounts/${id}/${action}`, { version })
+    if (!saved) return void refetch()
+    select(undefined)
+    if (erase) {
+      views.clear()
+      cache.removeQueries({ type:'inactive' })
+    }
+    show(erase ? '계정 정보를 삭제했습니다. 거래 이력은 유지됩니다.' : '계정을 복원했습니다.')
+  }
+
+  return <div className={s.page}>
+    {message && <p role="status" className={s.success}>{message}</p>}
+    <DataTable title="보관함" description={`${platform.name} · 보관 중 ${data?.length ?? '…'}개`} summary
+      actions={<Link className={s.secondary} to={`/accounts?platform=${platform.id}`}>목록으로</Link>}
+      filters={<TextField label="보관 계정 검색" type="search" placeholder="이메일 검색" compact value={search} onChange={e => filter(e.target.value)} />}
+      rows={rows} loading={isPending} emptyText={search ? '일치하는 계정이 없습니다.' : '보관한 계정이 없습니다.'}
+      error={error ? { message:'보관함을 열지 못했습니다.', retry: () => void refetch() } : undefined}
+      columns={[
+        { header:'관리 계정', min:216, max:405, cell:a => a.email },
+        { header:'보관 날짜', min:141, max:216, cell:a => new Date(a.archivedAt).toLocaleDateString('ko-KR', { timeZone:'Asia/Seoul' }) },
+        { header:'연결된 거래', min:133, max:238, cell:a => `${a.trades}건` },
+        { header:'남은 업무', min:160, max:360, cell:a => a.blockers.join(', ') || '없음' },
+        { header:'동작', min:200, max:248, cell:a => <div className={s.actions}>
+          <Button variant="secondary" onClick={() => { clear(); select({account:a,action:'restore'}) }}>복원</Button>
+          <Button variant="soft" onClick={() => { clear(); select({account:a,action:'erase'}) }}>영구 삭제</Button>
+        </div> },
+      ]} />
+    {selection && <Dialog title={erase ? '저장한 계정 정보를 삭제할까요?' : '이 계정을 복원할까요?'} close={() => select(undefined)} busy={busy}>
+      <strong>{selection.account.email}</strong>
+      <form className={s.page} onSubmit={e => { e.preventDefault(); void apply(e.currentTarget) }}>
+        {erase ? <>
+          <p className={s.warning}>계정 정보와 프로필 연결을 삭제합니다. 되돌릴 수 없습니다.</p>
+          <p>연결된 거래 {selection.account.trades}건과 초대·이용 이력은 유지합니다. 외부 계정과 정기결제는 변경되지 않습니다.</p>
+          {selection.account.blockers.length ? <p role="alert">먼저 처리할 항목 · {selection.account.blockers.join(', ')}</p> : <Reconfirm />}
+        </> : <p>계정 목록과 기존 프로필에 다시 표시합니다. 신규 배정 설정은 유지됩니다.</p>}
+        {failure && <p role="alert" className={s.error}>{failure.message}</p>}
+        <Button type="submit" loading={busy} disabled={erase && !!selection.account.blockers.length}
+          variant={erase ? 'danger' : 'primary'}>{erase ? '계정 정보 영구 삭제' : '복원하기'}</Button>
+      </form>
+    </Dialog>}
+  </div>
+}

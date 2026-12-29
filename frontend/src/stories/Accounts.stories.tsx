@@ -4,6 +4,7 @@ import { Demo } from './Demo'
 const meta = preview.meta({ title: 'Orbit/Accounts', parameters: { layout: 'fullscreen' } })
 export const List = meta.story({ name: '전체 계정과 프로필 필터', render: () => <Demo path="/accounts" /> })
 export const Empty = meta.story({ name: '계정이 없는 플랫폼', render: () => <Demo path="/accounts?platform=microsoft" /> })
+export const Archive = meta.story({ name: '보관함과 복원', render: () => <Demo path="/accounts/archive" /> })
 export const Profiles = meta.story({ name: '서버와 로컬 프로필', render: () => <Demo path="/profiles" /> })
 export const Import = meta.story({ name: '표와 파일 가져오기', render: () => <Demo path="/accounts/import" /> })
 export const Preview = meta.story({

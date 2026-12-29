@@ -90,6 +90,7 @@ export function AccountList() {
         {selected.size > 0 && <Button variant="secondary" onClick={() => setSelected(new Set())}>
           {selected.size}개 선택 해제</Button>}
         {!!selected.size && <Button variant="soft" onClick={() => assign(true)}>프로필에 배치</Button>}
+        <Link className={s.secondary} to={`/accounts/archive?${params}`}>보관함</Link>
         <Link className={s.secondary} to={`/accounts/import?${params}`}>가져오기</Link>
         <Link className={s.primary} to={`/accounts/new?${params}`}>계정 등록</Link>
       </div>}
