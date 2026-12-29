@@ -31,8 +31,10 @@ function AddressCheck({buyerId,address}:{buyerId:string;address:string}) {
   </div>
 }
 
-export function MemberDialog({ group, member, close, send }: { group:Group; member?:Member; close:() => void; send?:boolean }) {
-  const [status,set] = useState<Member['status']>(send ? 'sent' : member?.status || 'ready')
+export function MemberDialog({ group, member, close, initial }: {
+  group:Group; member?:Member; close:() => void; initial?:Member['status']
+}) {
+  const [status,set] = useState<Member['status']>(initial || member?.status || 'ready')
   const [email,change] = useState(member?.email || '')
   const [version] = useState(group.version)
   const { save, busy, error,clear } = useSave()

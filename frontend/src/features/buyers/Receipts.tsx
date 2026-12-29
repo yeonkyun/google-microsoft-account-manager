@@ -7,7 +7,7 @@ import { Dialog } from '../../shared/ui/Dialog'
 import s from '../../shared/ui/Page.module.css'
 import { type Buyer, canLink, type Payment, unpaid } from './model'
 import { RefundDialog } from './RefundDialog'
-import { pendingRefund, reasons, refundable } from './refunds'
+import { balance, pendingRefund, reasons, refundable } from './refunds'
 import { ReceiptFields, receiptFrom } from './PaymentFields'
 
 function Recorder({b,orderId,close}:{b:Buyer;orderId:string;close:() => void}) {
@@ -54,7 +54,8 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
       </div>
     })}
     {b.payments.slice().sort((a,b) => b.date.localeCompare(a.date)).map(p => {
-      const lines = b.terms.filter(t => !t.canceled && t.orderId === p.orderId)
+      const returned = balance(p) === 0
+      const lines = b.terms.filter(t => t.orderId === p.orderId && (returned || !t.canceled))
       const diff = p.amount-lines.reduce((n,t) => n+t.amount,0)
       const status = pendingRefund(p)?.status
       return <div key={p.id}>
@@ -63,8 +64,8 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
             {status === 'confirmed' ? '송금 확인':status === 'requested' ? '환불 금액 확인':'환불 접수'}
           </Button>}
         </div>
-        <p>{p.orderId ? lines.map(t => t.name).join(' · '):'미배정 입금'}
-          {p.orderId && diff !== 0 && ` · ${won(Math.abs(diff))} ${diff > 0 ? '초과':'부족'}`}</p>
+        <p>{p.orderId ? lines.map(t => t.canceled ? `${t.name} (취소)`:t.name).join(' · '):'미배정 입금'}
+          {returned ? ' · 전액 환불' : p.orderId && diff !== 0 && ` · ${won(Math.abs(diff))} ${diff > 0 ? '초과':'부족'}`}</p>
         {p.memo && <p>{p.memo}</p>}
         {p.confirmedAt && <small className={s.muted}>{timestamp(p.confirmedAt)} 확인</small>}
         {p.refunds?.map(r => <details key={r.id}>

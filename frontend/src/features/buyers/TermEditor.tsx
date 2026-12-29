@@ -5,6 +5,7 @@ import { Dialog } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { type Buyer, latestTerms, unpaid } from './model'
+import { refundedBeforeUse } from './refunds'
 
 export function TermEditor({buyer,close}:{buyer:Buyer;close:() => void}) {
   const {save,busy,error,clear} = useSave()
@@ -13,6 +14,7 @@ export function TermEditor({buyer,close}:{buyer:Buyer;close:() => void}) {
   const [id,select] = useState(options[0].id)
   const [cancel,set] = useState(false)
   const t = options.find(t => t.id === id)
+  const refunded = t && refundedBeforeUse(buyer,t)
   async function submit(form:HTMLFormElement) {
     const data = new FormData(form)
     if (await save(`/buyers/${buyer.id}/terms`,{
@@ -27,14 +29,16 @@ export function TermEditor({buyer,close}:{buyer:Buyer;close:() => void}) {
     </SelectField>
     {t && <form key={t.id} className={s.page} onSubmit={e => {e.preventDefault(); void submit(e.currentTarget)}}>
       <p>이용 시작 {t.start} · 최초 만료일 {t.originalEnd || t.end}</p>
-      {unpaid(buyer).includes(t) && <label className={s.check}>입금 대기 신청 취소
+      {(refunded || unpaid(buyer).includes(t)) && <label className={s.check}>
+        {refunded ? '전액 환불한 신청 취소':'입금 대기 신청 취소'}
         <input type="checkbox" checked={cancel} onChange={e => set(e.target.checked)} /></label>}
       {!cancel && <>
         <TextField label="만료일" name="end" type="date" required defaultValue={t.end} min={t.start} />
         <label className={s.check}>연장하지 않음<input type="checkbox" name="declined" defaultChecked={t.declined} /></label>
       </>}
       <TextField label="변경 사유" name="reason" maxLength={300} required />
-      <p className={s.note}>이 작업으로 환불하거나 자리를 반환하지 않습니다. 같은 자리의 다른 구독을 확인하세요.</p>
+      <p className={s.note}>{cancel && refunded ? '이용을 시작하지 않은 구독만 취소하세요. 입금과 환불 이력은 남습니다. 자리 반환은 별도로 확인하세요.' :
+        '이 작업으로 환불하거나 자리를 반환하지 않습니다. 같은 자리의 다른 구독을 확인하세요.'}</p>
       {error && <p role="alert" className={s.error}>{error.message}</p>}
       <Button type="submit" loading={busy}>기간 변경 저장</Button>
     </form>}

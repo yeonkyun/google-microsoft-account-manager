@@ -54,6 +54,28 @@ export const Refund = meta.story({
     await userEvent.click(await canvas.findByRole('button',{name:'환불 접수'}))
   },
 })
+export const Returned = meta.story({
+  name:'이용 전 환불 후 신청 취소',render:() => <Demo path="/buyers/new" />,
+  play:async context => {
+    await Paid.play(context)
+    const {canvas,userEvent} = context
+    const amount = (canvas.getByLabelText(/실제 입금액/) as HTMLInputElement).value
+    await userEvent.click(canvas.getByRole('button',{name:'등록 확정'}))
+    await userEvent.click(await canvas.findByRole('button',{name:'환불 접수'}))
+    await userEvent.selectOptions(canvas.getByRole('combobox',{name:'환불 사유'}),'failure')
+    await userEvent.type(canvas.getByRole('textbox',{name:'접수 메모'}),'제공 불가')
+    await userEvent.click(canvas.getByRole('button',{name:'접수 저장'}))
+    await userEvent.click(await canvas.findByRole('button',{name:'환불 금액 확인'}))
+    await userEvent.type(canvas.getByRole('spinbutton',{name:'환불 예정액'}),amount)
+    await userEvent.click(canvas.getByRole('button',{name:'금액 확정'}))
+    await userEvent.click(await canvas.findByRole('button',{name:'송금 확인'}))
+    await userEvent.click(canvas.getByRole('checkbox',{name:/실제 송금/}))
+    await userEvent.click(canvas.getByRole('button',{name:'송금 완료 기록'}))
+    await canvas.findByText(/환불 합계/)
+    await userEvent.click(canvas.getByRole('button',{name:'기간 관리'}))
+    await userEvent.click(canvas.getByRole('checkbox',{name:'전액 환불한 신청 취소'}))
+  },
+})
 export const Correction = meta.story({
   name:'연장하지 않는 구독',render:() => <Demo path="/buyers/buyer-00127" />,
   play:async ({canvas,userEvent}) => {

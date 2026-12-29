@@ -24,6 +24,9 @@ const activeSeat = (b:Buyer) => b.seats.find(m => m.status !== 'released')
 
 export function Summary({buyer:b}:{buyer:Buyer}) {
   const due = unpaid(b)
+  const billed = b.terms.reduce((n,t) => t.canceled ? n:n+t.amount,0)
+  const paid = b.payments.reduce((n,p) => n+p.amount,0)
+  const returned = b.payments.reduce((n,p) => n+p.amount-balance(p),0)
   return <DataTable title={`입금자 ${b.payer}`} rows={b.terms} summary
     columns={[
       { header:'구독',min:145,max:340,cell:t => t.name },
@@ -32,7 +35,7 @@ export function Summary({buyer:b}:{buyer:Buyer}) {
       { header:'상태',min:100,max:152,cell:t => t.canceled ? '신청 취소':due.includes(t) ? '입금 대기'
         :t.declined ? '연장 안 함':!t.amount ? '무료':t.end < day() ? '만료':'입금 완료' },
       { header:'이용료',min:100,max:150,align:'right',cell:t => won(t.amount) },
-    ]} footer={`청구 합계 ${won(b.terms.reduce((n,t) => t.canceled ? n:n+t.amount,0))} · 입금 합계 ${won(b.payments.reduce((n,p) => n+p.amount,0))}`} />
+    ]} footer={`청구 합계 ${won(billed)} · 입금 합계 ${won(paid)}${returned ? ` · 환불 합계 ${won(returned)}`:''}`} />
 }
 
 export const buyerColumns:TableColumn<Buyer>[] = [
