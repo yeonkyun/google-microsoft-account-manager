@@ -8,7 +8,10 @@ import styles from './Navigation.module.css'
 import { useSession } from './Session'
 
 export type Platform = { id: string; name: string }
-type Selection = { platform: Platform; options: Platform[]; choose: (id: string) => void }
+type Selection = {
+  platform: Platform; options: Platform[]; choose: (id: string, path?: string) => void
+  views: Map<string, unknown>
+}
 const Context = createContext<Selection | null>(null)
 
 export function usePlatform() {
@@ -23,6 +26,7 @@ export function PlatformScope({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const [params] = useSearchParams()
   const [id, setId] = useState(() => params.get('platform') || 'google')
+  const [views] = useState(() => new Map<string, unknown>())
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['platforms'], queryFn: () => request<Platform[]>('/platforms'),
   })
@@ -35,12 +39,20 @@ export function PlatformScope({ children }: { children: ReactNode }) {
       <Button variant="secondary" onClick={logout}>로그아웃</Button>
     </main>
   )
-  function choose(next: string) {
+  function choose(next: string, target?: string) {
+    views.clear()
     setId(next)
     const path = pathname.startsWith('/settings/') ? pathname : `/${pathname.split('/')[1]}`
-    navigate(`${path}?platform=${encodeURIComponent(next)}`)
+    navigate(`${target || path}?platform=${encodeURIComponent(next)}`)
   }
-  return <Context value={{ platform, options: data, choose }} key={platform.id}>{children}</Context>
+  return <Context value={{ platform, options: data, choose, views }} key={platform.id}>{children}</Context>
+}
+
+export function useView<T>(name: string, initial: T): [T, (next: T) => void] {
+  const { views, platform } = usePlatform()
+  const key = `${platform.id}:${name}`
+  const [value, set] = useState(() => views.get(key) as T ?? initial)
+  return [value, next => { views.set(key, next); set(next) }]
 }
 
 export function PlatformSelect() {

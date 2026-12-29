@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useViewport } from '../../shared/ui/useViewport'
-import { useSearchParams } from 'react-router'
-import { usePlatform } from '../../app/Platform'
+import { Link, useSearchParams } from 'react-router'
+import { usePlatform, useView } from '../../app/Platform'
 import { useSession } from '../../app/Session'
 import { AccountStatus } from '../../shared/ui/AccountStatus'
 import { Button } from '../../shared/ui/Button'
@@ -19,7 +19,7 @@ export function AccountList() {
   const { platform } = usePlatform()
   const tablet = useViewport() === 'tablet'
   const [params, setParams] = useSearchParams()
-  const [filters, setFilters] = useState(initial)
+  const [filters, setFilters] = useView('accounts', initial)
   const [selected, setSelected] = useState(new Set<string>())
   const size = 10
   const number = Number(params.get('page'))
@@ -75,6 +75,8 @@ export function AccountList() {
     { header: '구독 요금제', min: 145, max: 244, cell: row => row.plans.join(', ') || '구독 없음' },
     { header: '자리 사용', min: 74, max: 110, cell: row => row.capacity ? `${row.used} / ${row.capacity}` : '—' },
     { header: '신규 배정', min: 72, max: 104, cell: row => row.allowNew ? '허용' : '중지' },
+    { header: '관리', min: 50, max: 74, align: 'right', cell: row =>
+      <Link className={s.link} aria-label={`${row.email} 상세`} to={`/accounts/${row.id}?${params}`}>상세</Link> },
   ]
   return (
     <DataTable title="계정 관리" summary rows={rows}
@@ -83,6 +85,7 @@ export function AccountList() {
       actions={<div className={s.actions}>
         {selected.size > 0 && <Button variant="secondary" onClick={() => setSelected(new Set())}>
           {selected.size}개 선택 해제</Button>}
+        <Link className={s.primary} to={`/accounts/new?${params}`}>계정 등록</Link>
       </div>}
       filters={<>
         <TextField type="search" compact label="계정 검색" placeholder="이메일, 계정 이름, 메모 검색"
