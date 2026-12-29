@@ -30,7 +30,7 @@ export function ArchiveButton({ account }: { account: Account }) {
     {opened && <Dialog title="이 계정을 보관할까요?" busy={busy} close={() => open(false)}>
       <strong>{account.email}</strong>
       <p>일반 목록과 신규 배정에서 제외됩니다. 기존 약정과 외부 정기결제는 유지됩니다.</p>
-      {account.plans.length > 0 && <p>연결된 구독 · {account.plans.join(', ')}</p>}
+      {account.plans.length > 0 && <p>연결된 구독 · {account.plans.map(p => p.name).join(', ')}</p>}
       {error && <p role="alert">{error.message}</p>}
       <Button onClick={move} loading={busy}>보관하기</Button>
     </Dialog>}

@@ -14,11 +14,14 @@ export function planName(plan:Plan) {
   return `${plan.name} (${plan.currency})`
 }
 
-export type Subscription = {
+export type SeatTier = { id:string; name:string; count:number; cost:string }
+export type Contract = {
   id:string; version:number; platformId:string; accountId:string; planId:string
   start:string; paidThrough:string; nextBill:string; maintainUntil:string; endsOn:string
   deal:'regular' | 'trial' | 'student'; benefitEnd:string; custom:Record<string,string>
   cycle:number; cost:string; sharing:boolean; verified:boolean
-  workspaceName:string
+  workspaceName:string; tiers:SeatTier[]
+}
+export type Subscription = Contract & {
   email:string; plan:Plan; archived:boolean
 }

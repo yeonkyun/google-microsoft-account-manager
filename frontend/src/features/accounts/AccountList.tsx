@@ -74,7 +74,7 @@ export function AccountList() {
       sort: sort === 'accountStatus' ? 'ascending' : undefined,
       cell: row => <AccountStatus status={row.accountStatus} />,
     },
-    { header: '구독 요금제', min: 145, max: 244, cell: row => row.plans.join(', ') || '구독 없음' },
+    { header: '구독 요금제', min: 145, max: 244, cell: row => row.plans.map(p => p.name).join(', ') || '구독 없음' },
     { header: '자리 사용', min: 74, max: 110, cell: row => row.capacity ? `${row.used} / ${row.capacity}` : '—' },
     { header: '신규 배정', min: 72, max: 104, cell: row => row.allowNew ? '허용' : '중지' },
     { header: '관리', min: 50, max: 74, align: 'right', cell: row =>

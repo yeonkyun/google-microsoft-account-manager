@@ -8,9 +8,9 @@ import { fields } from '../features/accounts/model'
 import { createActivity } from './activity'
 import { createPlans, savePlan } from './plans'
 import { defaults, saveReminder } from './reminders'
-import { createSubscriptions, projectSubscriptions } from './subscriptions'
+import { createSubscriptions, projectSubscriptions, saveSubscription } from './subscriptions'
 import type { Reminder } from '../features/settings/reminders'
-import type { Plan } from '../features/subscriptions/model'
+import type { Contract, Plan } from '../features/subscriptions/model'
 
 export function createDemo(): Transport {
   let signedIn = true
@@ -43,6 +43,14 @@ export function createDemo(): Transport {
     if (!signedIn) throw new ApiError('AUTH_REQUIRED', '다시 로그인해 주세요.', 401)
     const url = new URL(path, 'https://orbit.invalid')
     const subscriptions = projectSubscriptions(contracts, accounts, plans)
+    if (url.pathname === '/account-options') return accounts
+      .filter(a => a.platformId === url.searchParams.get('platformId') && !a.archivedAt)
+      .map(({ id,email }) => ({ id,email }))
+    if (body && /^\/subscriptions(\/[^/]+)?$/.test(url.pathname)) {
+      const item = saveSubscription(contracts,accounts,plans,url.pathname.split('/')[2],body as Contract)
+      audit.record(item.platformId,item.id,'계정 구독',method === 'PATCH' ? '수정':'등록')
+      return item
+    }
     if (url.pathname === '/subscriptions' && !body) {
       return structuredClone(subscriptions.filter(row => row.platformId === url.searchParams.get('platformId')))
     }

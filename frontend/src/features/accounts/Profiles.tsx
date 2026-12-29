@@ -68,7 +68,7 @@ function Members({ profile, draft, edit }: { profile: Profile; draft?: Profile; 
       { header:'순서', min:52, max:84, cell:m => members.indexOf(m)+1 },
       { header:'계정 이메일', min:206, max:461, cell:m =>
         draft ? m.email : <Link to={`/accounts/${m.id}`}>{m.email}</Link> },
-      { header:'구독', min:138, max:322, cell:m => m.plans.join(', ') || '구독 없음' },
+      { header:'구독', min:138, max:322, cell:m => m.plans.map(p => p.name).join(', ') || '구독 없음' },
       { header:'상태', min:94, max:206, cell:m => <AccountStatus status={m.accountStatus} /> },
   ]
   if (draft) columns.push({ header:'순서 변경 · 해제', min:203, max:216, cell:m => {

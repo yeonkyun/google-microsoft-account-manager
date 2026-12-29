@@ -21,7 +21,7 @@ export type Account = {
   archivedAt: string | null
   version: number
   positions: { id: string; name: string; slot: number }[]
-  plans: string[]
+  plans: { subscriptionId:string; name:string }[]
   used?: number
   capacity?: number
 }
