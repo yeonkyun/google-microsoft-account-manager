@@ -21,6 +21,7 @@ import plans from '../shared/ui/icons/plans.svg'
 import { Groups } from '../features/groups/Groups'
 import { Buyers } from '../features/buyers/Buyers'
 import { BuyerPage } from '../features/buyers/BuyerPage'
+import { Offer } from '../features/buyers/Offer'
 import buyers from '../shared/ui/icons/buyers.svg'
 import groups from '../shared/ui/icons/groups.svg'
 import { Profiles } from '../features/accounts/Profiles'
@@ -55,6 +56,7 @@ export function App() {
         <Route path="/" element={<Menu items={items} />} />
         <Route path="/menu" element={<Menu items={items} />} />
         <Route path="/buyers" element={<Buyers />} />
+        <Route path="/quotes" element={<Offer />} />
         <Route path="/buyers/:id" element={<BuyerPage />} />
         <Route path="/settings" element={<Navigate to="/settings/platforms" replace />} />
         <Route path="/settings/reminders" element={<ReminderSettings />} />

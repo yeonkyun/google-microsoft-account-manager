@@ -6,6 +6,7 @@
   box-sizing: border-box; width: 100%; padding: 12px; resize: vertical; font: inherit;
   color: inherit; background: white; border: 1px solid var(--orbit-line); border-radius: 8px;
 }
+.page summary { padding-block: 8px; cursor: pointer; font-weight: 600; color: var(--orbit-dark); }
 .tabs a { padding: 8px 14px; border-radius: 8px; color: var(--orbit-body); font-weight: 500; }
 .tabs a[aria-current] { color: var(--orbit-dark); background: white; box-shadow: 0 0 0 1px var(--orbit-line); }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); gap: 20px; align-items: start; }
@@ -78,6 +79,7 @@ a.link { padding: 0 6px; }
 a.primary:hover { background: var(--orbit-dark); }
 a.secondary:hover, a.link:hover { background: var(--orbit-lav); }
 .fields { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.criteria { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%,185px),1fr)); }
 .paste, .file { box-sizing: border-box; display: block; width: 100%; max-width: 100%; margin-top: 8px; font: inherit; }
 .paste { min-height: 160px; padding: 12px; resize: vertical; border: 1px solid var(--orbit-edge); border-radius: 8px; }
 .viewer { width: 100%; object-fit: contain; max-height: 60dvh; }
