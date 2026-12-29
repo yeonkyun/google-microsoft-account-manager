@@ -8,6 +8,24 @@
   letter-spacing: -0.25px;
 }
 .content { max-width: 1080px; margin: 0 auto; }
+.content a { color: var(--orbit-dark); text-decoration: none; }
+.shortcut { padding-block: 10px; font-weight: 600; }
+.shortcut:hover { text-decoration: underline; }
+.intro, .topics a { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.intro { background: var(--orbit-lav); border-radius: 14px; padding: 20px 24px; flex-wrap: wrap; gap: 16px; }
+.intro strong { font-size: 19px; line-height: 26px; }
+.intro p { margin: 4px 0 0; color: var(--orbit-body); overflow-wrap: anywhere; }
+.intro a { padding: 12px 16px; background: var(--orbit-main); color: white; border-radius: 8px; font-weight: 600; }
+.intro span { padding-left: 8px; }
+.topics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); gap: 16px; margin-top: 20px; }
+.topics section { padding: 20px 24px 12px; background: white; border: 1px solid var(--orbit-line); border-radius: 14px; }
+.topics small { color: var(--orbit-dark); font-size: 13px; font-weight: 600; }
+.topics h2 { margin: 4px 0 12px; font-size: 20px; line-height: 28px; letter-spacing: -0.5px; }
+.topics a { color: var(--orbit-body); min-height: 44px; border-top: 1px solid var(--orbit-line); }
+.topics a:hover { color: var(--orbit-dark); background: var(--orbit-lav); }
+.intro a:hover { background: var(--orbit-dark); }
+.content a:focus-visible { outline: 3px solid var(--orbit-main); outline-offset: 2px; }
+.topics span { color: var(--orbit-muted); font: 20px/1 sans-serif; }
 .seats { font-weight: 500; color: var(--orbit-teal); }
 .reason { font-weight: 500; color: var(--orbit-gold); }
 .receipt {
