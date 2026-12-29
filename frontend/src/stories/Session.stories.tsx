@@ -18,3 +18,4 @@ function Example({ verify = false }) {
 export const Login = meta.story({ name: '운영자 로그인과 입력 오류', render: () => <Example /> })
 export const Verify = meta.story({ name: '추가 인증', render: () => <Example verify /> })
 export const Expired = meta.story({ name:'세션 만료와 다시 로그인', render:() => <Demo failure={401} /> })
+export const Denied = meta.story({ name:'접근 거부와 권한 재확인', render:() => <Demo failure={403} /> })
