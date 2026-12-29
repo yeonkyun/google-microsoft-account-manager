@@ -4,6 +4,15 @@ import { Demo } from './Demo'
 const meta = preview.meta({ title: 'Orbit/Accounts', parameters: { layout: 'fullscreen' } })
 export const List = meta.story({ name: '전체 계정과 프로필 필터', render: () => <Demo path="/accounts" /> })
 export const Empty = meta.story({ name: '계정이 없는 플랫폼', render: () => <Demo path="/accounts?platform=microsoft" /> })
+export const Export = meta.story({
+  name:'페이지를 넘겨 선택한 계정 내보내기',render:() => <Demo path="/accounts" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('checkbox',{name:/orbit.001/}))
+    await userEvent.click(canvas.getByRole('button',{name:'다음 페이지'}))
+    await userEvent.click(await canvas.findByRole('checkbox',{name:/orbit.011/}))
+    await userEvent.click(canvas.getByRole('button',{name:'내보내기'}))
+  },
+})
 export const Archive = meta.story({ name: '보관함과 복원', render: () => <Demo path="/accounts/archive" /> })
 export const Profiles = meta.story({ name: '서버와 로컬 프로필', render: () => <Demo path="/profiles" /> })
 export const Import = meta.story({ name: '표와 파일 가져오기', render: () => <Demo path="/accounts/import" /> })

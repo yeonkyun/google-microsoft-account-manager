@@ -6,6 +6,7 @@ import { usePlatform, useView } from '../../app/Platform'
 import { useSession } from '../../app/Session'
 import { AccountStatus } from '../../shared/ui/AccountStatus'
 import { Button } from '../../shared/ui/Button'
+import { ExportButton } from '../../shared/ui/Export'
 import { DataTable, RowChoice, type TableColumn } from '../../shared/ui/DataTable'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
@@ -92,6 +93,7 @@ export function AccountList() {
         {selected.size > 0 && <Button variant="secondary" onClick={() => setSelected(new Set())}>
           {selected.size}개 선택 해제</Button>}
         {!!selected.size && <Button variant="soft" onClick={() => assign(true)}>프로필에 배치</Button>}
+        <ExportButton kind="accounts" rows={(data?.matchingIds || []).map(id => ({id}))} selection={[...selected]} />
         <Link className={s.secondary} to={`/accounts/archive?${params}`}>보관함</Link>
         <Link className={s.secondary} to={`/accounts/import?${params}`}>가져오기</Link>
         <Link className={s.primary} to={`/accounts/new?${params}`}>계정 등록</Link>
