@@ -5,6 +5,13 @@ const meta = preview.meta({ title:'Orbit/Plans', parameters:{ layout:'fullscreen
 export const AddSubscription = meta.story({ name:'계정에서 구독 추가', render:() => <Demo path="/subscriptions/new?account=25" /> })
 export const EditSubscription = meta.story({ name:'학생 혜택과 유지 계획', render:() => <Demo path="/subscriptions/1/edit" /> })
 export const Subscriptions = meta.story({ name:'계정별 구독 일정', render:() => <Demo path="/subscriptions" /> })
+export const Files = meta.story({
+  name:'증빙 파일 첨부',
+  render:() => <Demo path="/subscriptions/1" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('button',{name:'파일 업로드'}))
+  },
+})
 export const Benefit = meta.story({ name:'혜택 기한과 결제 일정', render:() => <Demo path="/subscriptions/1" /> })
 export const Reminders = meta.story({ name:'결제·혜택·만료 알림', render:() => <Demo path="/settings/reminders" /> })
 export const Catalog = meta.story({ name:'통화별 요금제', render:() => <Demo path="/plans" /> })

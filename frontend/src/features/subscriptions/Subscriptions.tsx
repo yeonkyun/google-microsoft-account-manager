@@ -10,6 +10,7 @@ import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { TablePagination } from '../../shared/ui/TablePagination'
 import type { Reminder } from '../settings/reminders'
+import { Files } from './Files'
 import { active, deals, reminderDates, through } from './calendar'
 import { modes, planName, type Subscription } from './model'
 
@@ -114,7 +115,8 @@ export function SubscriptionDetail() {
     </div>
     {row.deal !== 'regular' && <p className={s.note}>혜택 기한 {row.benefitEnd || '미확인'} · 일반 요금 연장을 가정하지 않습니다. 실제 갱신 설정은 결제처에서 확인하세요.</p>}
     <div className={s.split}>
-      <section className={s.panel}>
+      <div className={s.page}>
+        <section className={s.panel}>
         <div className={s.heading}><h2>결제와 제공 기간</h2><StatusBadge>{shareLabel(row)}</StatusBadge></div>
         <dl className={s.values}>
           {plan.workspace && <div><dt>워크스페이스</dt><dd>{row.workspaceName}</dd></div>}
@@ -128,7 +130,9 @@ export function SubscriptionDetail() {
           <div><dt>실제 종료일</dt><dd>{row.endsOn || '미정'}</dd></div>
           {!plan.workspace && plan.mode !== 'none' && <div><dt>구매자 월 이용료</dt><dd>{won(plan.monthlyWon)}</dd></div>}
         </dl>
-      </section>
+        </section>
+        <Files key={row.id} id={row.id} />
+      </div>
       <div className={s.page}>
         <section className={s.panel}>
           <h2>제공 가능 기한</h2><strong>{through(row) || '확인 필요'}</strong>

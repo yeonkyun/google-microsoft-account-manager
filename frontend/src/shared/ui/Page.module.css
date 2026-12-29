@@ -73,6 +73,15 @@ a.secondary:hover, a.link:hover { background: var(--orbit-lav); }
 .fields { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .paste, .file { box-sizing: border-box; display: block; width: 100%; max-width: 100%; margin-top: 8px; font: inherit; }
 .paste { min-height: 160px; padding: 12px; resize: vertical; border: 1px solid var(--orbit-edge); border-radius: 8px; }
+.viewer { width: 100%; object-fit: contain; max-height: 60dvh; }
+object.viewer { height: 60dvh; }
+.drop {
+  position: relative; display: grid; gap: 12px; justify-items: center; text-align: center; padding: 24px;
+  border: 1px dashed var(--orbit-main); border-radius: 12px; background: var(--orbit-mist);
+}
+.drop span { padding: 10px 16px; border-radius: 8px; background: white; border: 1px solid var(--orbit-edge); }
+.drop .file { position: absolute; inset: 0; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.drop:focus-within { outline: 2px solid var(--orbit-main); outline-offset: 3px; }
 .file::file-selector-button { padding: 10px 12px; background: var(--orbit-lav); color: var(--orbit-dark); border: 0; border-radius: 8px; cursor: pointer; }
 .values { margin: 0; min-width: 0; }
 .values > div { display: grid; grid-template-columns: minmax(90px, 25%) minmax(0, 1fr); align-items: center; min-height: 46px; }
