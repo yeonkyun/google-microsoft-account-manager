@@ -12,6 +12,8 @@ import { Archive } from '../features/accounts/Archive'
 import { AccountForm, AccountPage } from '../features/accounts/AccountPage'
 import accounts from '../shared/ui/icons/accounts.svg'
 import profiles from '../shared/ui/icons/profiles.svg'
+import { SubscriptionDetail, Subscriptions } from '../features/subscriptions/Subscriptions'
+import subscriptions from '../shared/ui/icons/subscriptions.svg'
 import { PlanEditor, Plans } from '../features/subscriptions/Plans'
 import plans from '../shared/ui/icons/plans.svg'
 import { Profiles } from '../features/accounts/Profiles'
@@ -22,6 +24,7 @@ const items: Destination[] = [
   { path: '/', title: '홈', group: '홈' },
   { path: '/accounts', title: '계정 관리', short: '계정', icon: accounts, group: '계정 및 구독' },
   { path: '/profiles', title: '브라우저 프로필', icon: profiles, group: '계정 및 구독' },
+  { path: '/subscriptions', title: '구독 관리', icon: subscriptions, group: '계정 및 구독' },
   { path: '/plans', title: '요금제', icon: plans, group: '계정 및 구독' },
   { path: '/settings', title: '설정', group: '운영 설정' },
   { path: '/activity', title: '열람 기록', icon: activity, group: '운영 설정' },
@@ -46,6 +49,8 @@ export function App() {
         <Route path="/settings/reminders" element={<ReminderSettings />} />
         <Route path="/settings/platforms" element={<Platforms />} />
         <Route path="/activity" element={<ActivityLog />} />
+        <Route path="/subscriptions" element={<Subscriptions />} />
+        <Route path="/subscriptions/:id" element={<SubscriptionDetail />} />
         <Route path="/plans" element={<Plans />} />
         <Route path="/plans/new" element={<PlanEditor />} />
         <Route path="/plans/:id/edit" element={<PlanEditor />} />

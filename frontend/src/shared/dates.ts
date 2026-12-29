@@ -9,3 +9,16 @@ export function timestamp(iso: string) {
   const date = new Date(iso)
   return `${day(date)} ${koreanTime.format(date)}`
 }
+
+export function shiftDay(date:string, days:number) {
+  const value = new Date(date)
+  value.setUTCDate(value.getUTCDate() + days)
+  return value.toISOString().slice(0,10)
+}
+
+export function shiftMonth(date:string, months:number) {
+  const value = new Date(date)
+  const end = new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth()+months+1, 0))
+  end.setUTCDate(Math.min(value.getUTCDate(), end.getUTCDate()))
+  return end.toISOString().slice(0,10)
+}

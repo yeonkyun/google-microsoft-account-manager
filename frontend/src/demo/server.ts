@@ -8,6 +8,7 @@ import { fields } from '../features/accounts/model'
 import { createActivity } from './activity'
 import { createPlans, savePlan } from './plans'
 import { defaults, saveReminder } from './reminders'
+import { createSubscriptions, projectSubscriptions } from './subscriptions'
 import type { Reminder } from '../features/settings/reminders'
 import type { Plan } from '../features/subscriptions/model'
 
@@ -16,6 +17,7 @@ export function createDemo(): Transport {
   const accounts = createAccounts(128)
   const profiles = createProfiles(accounts)
   const plans = createPlans()
+  const contracts = createSubscriptions()
   const archived = createAccounts(2)
   archived.forEach((a,i) => {
     a.id = `archive-${i}`
@@ -40,6 +42,10 @@ export function createDemo(): Transport {
     if (path.startsWith('/session')) return { state: signedIn ? 'active' : 'anonymous', name: '운영자' }
     if (!signedIn) throw new ApiError('AUTH_REQUIRED', '다시 로그인해 주세요.', 401)
     const url = new URL(path, 'https://orbit.invalid')
+    const subscriptions = projectSubscriptions(contracts, accounts, plans)
+    if (url.pathname === '/subscriptions' && !body) {
+      return structuredClone(subscriptions.filter(row => row.platformId === url.searchParams.get('platformId')))
+    }
     if (url.pathname.split('/')[1] === 'reminders') {
       if (!body) return structuredClone(rules.filter(r => r.platformId === url.searchParams.get('platformId')))
       const item = saveReminder(rules,url.pathname.split('/')[2],body as Reminder)

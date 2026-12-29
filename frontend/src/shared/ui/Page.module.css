@@ -36,6 +36,21 @@
 .dialog::backdrop { background: rgb(17 21 46 / 42%); }
 .dialog .panel { box-shadow: none; }
 .panel h2 { font-size: 19px; line-height: 28px; letter-spacing: -0.5px; }
+.note { padding: 16px; border-radius: 10px; color: var(--orbit-gold); background: #fff3dc; overflow-wrap: anywhere; }
+.tiles { display: grid; gap: 12px; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.tiles > * {
+  display: grid; text-align: left; gap: 8px; align-content: space-between; border: 1px solid var(--orbit-line);
+  background: white; color: var(--orbit-body); font: inherit; padding: 16px 20px; border-radius: 12px; overflow-wrap: anywhere;
+}
+.tiles > :is(button,a) { cursor: pointer; }
+.tiles button:hover, .tiles button[aria-pressed="true"], .tiles a:hover {
+  border-color: var(--orbit-main); background: var(--orbit-mist); color: var(--orbit-dark);
+}
+.tiles strong { font-size: clamp(18px,1.4vw,24px); line-height: 1.3; font-variant-numeric: tabular-nums; }
+@media (max-width: 899px) {
+  .tiles { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .tiles > * { padding: 12px; font-size: 13px; }
+}
 .warning { color: var(--orbit-red); background: var(--orbit-rose); padding: 16px; border-radius: 8px; }
 .error { color: var(--orbit-red); }
 .success { color: var(--orbit-teal); }

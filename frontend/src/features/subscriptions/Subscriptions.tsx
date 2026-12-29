@@ -1,0 +1,142 @@
+import { Link, useParams } from 'react-router'
+import { useView } from '../../app/Platform'
+import { useCollection } from '../../app/useCollection'
+import { day, shiftDay } from '../../shared/dates'
+import { money, won } from '../../shared/money'
+import { Button } from '../../shared/ui/Button'
+import { DataTable } from '../../shared/ui/DataTable'
+import { SelectField, TextField } from '../../shared/ui/Field'
+import s from '../../shared/ui/Page.module.css'
+import { StatusBadge } from '../../shared/ui/StatusBadge'
+import { TablePagination } from '../../shared/ui/TablePagination'
+import type { Reminder } from '../settings/reminders'
+import { active, deals, reminderDates, through } from './calendar'
+import { modes, planName, type Subscription } from './model'
+
+const initial = { search:'', plan:'', deal:'', share:'', focus:'', page:1, order:'nextBill' }
+
+function shareLabel(row:Subscription) {
+  if (!active(row)) return row.start > day() ? '시작 전':'종료'
+  if (row.archived) return '보관'
+  if (row.plan.workspace) return '워크스페이스'
+  return row.sharing ? '공유 중':'개인'
+}
+
+export function Subscriptions() {
+  const { data, error, refetch, isPending } = useCollection<Subscription>('/subscriptions')
+  const [view,set] = useView('subscriptions',initial)
+  const { search, plan, deal, share, focus, order } = view
+  const all = data || []
+  const today = day()
+  const within = (date:string, days:number) => date >= today && date <= shiftDay(today,days)
+  const filters = [
+    { key:'', name:'전체 구독', match:() => true },
+    { key:'shared', name:'가족 공유 중', match:(r:Subscription) => shareLabel(r) === '공유 중' },
+    { key:'bill', name:'3일 내 결제 예정', match:(r:Subscription) => within(r.nextBill,3) && (!r.endsOn || r.nextBill <= r.endsOn) },
+    { key:'benefit', name:'30일 내 혜택 종료', match:(r:Subscription) => within(r.benefitEnd,30) && active(r) },
+  ]
+  const predicate = filters.find(f => f.key === focus)?.match || filters[0].match
+  const items = all.filter(row => predicate(row) &&
+    (!share || row.sharing === (share === 'yes')) && (!plan || plan === row.planId) &&
+    (!deal || deal === row.deal) && [row.email, row.plan.name,row.workspaceName].some(v => v.toLowerCase().includes(search.trim().toLowerCase())))
+  const key = order === 'benefitEnd' ? 'benefitEnd' : 'nextBill'
+  items.sort((a,b) => (a[key] || 'z').localeCompare(b[key] || 'z') || a.id.localeCompare(b.id))
+  const size = 10
+  const page = Math.max(1, Math.min(view.page,Math.ceil(items.length/size)))
+  function filter(change:Partial<typeof view>) { set({ ...view, ...change, page:1 }) }
+  return <div className={s.page}>
+    <div className={s.heading}>
+      <div><h1>구독 관리</h1><p className={s.muted}>계정별 결제 일정과 혜택 종료일을 확인합니다.</p></div>
+      <div className={s.actions}><Link className={s.secondary} to="/plans">요금제 목록</Link></div>
+    </div>
+    {data && <div className={s.tiles}>
+      {filters.map(f => <button key={f.key} type="button" aria-pressed={focus === f.key}
+        onClick={() => set({ ...initial,focus:f.key })}>
+        {f.name}<strong>{all.filter(f.match).length}건</strong>
+      </button>)}
+    </div>}
+    <DataTable title="계정별 구독" summary rows={items.slice((page-1)*size,page*size)}
+      description={`${new Set(items.map(r => r.accountId)).size}개 계정 · ${items.length}건`}
+      loading={isPending} error={error ? {message:'구독을 불러오지 못했습니다.',retry:() => void refetch()}:undefined}
+      emptyText={all.length ? '일치하는 구독이 없습니다.':'등록한 구독이 없습니다.'}
+      filters={<>
+        <TextField label="구독 검색" type="search" compact value={search} placeholder="계정, 요금제, 워크스페이스 검색" onChange={e => filter({search:e.target.value})} />
+        <SelectField label="요금제" compact value={plan} onChange={e => filter({plan:e.target.value})}>
+          <option value="">전체 요금제</option>
+          {Array.from(new Map(all.map(r => [r.planId,planName(r.plan)])),([id,label]) => <option key={id} value={id}>{label}</option>)}
+        </SelectField>
+        <SelectField label="공유 여부" compact value={share} onChange={e => filter({share:e.target.value})}>
+          <option value="">공유 여부</option><option value="yes">공유 중</option><option value="no">미공유</option>
+        </SelectField>
+        <SelectField label="혜택 구분" compact value={deal} onChange={e => filter({deal:e.target.value})}>
+          <option value="">모든 혜택</option>
+          {Object.entries(deals).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+        </SelectField>
+        <SelectField label="정렬" compact value={order} onChange={e => filter({order:e.target.value})}>
+          <option value="nextBill">가까운 결제순</option><option value="benefitEnd">혜택 종료순</option>
+        </SelectField>
+        <Button variant="secondary" onClick={() => set(initial)}>초기화</Button>
+      </>}
+      columns={[
+        { header:'관리 계정',min:199,max:325,cell:r => r.email },
+        { header:'요금제',min:167,max:289,cell:r => <strong title={planName(r.plan)}>{planName(r.plan)}</strong> },
+        { header:'결제 주기',min:95,max:160,cell:r => r.cycle === 12 ? '매년':'매월' },
+        { header:'공급사 비용',min:116,max:187,align:'right',cell:r => money(r.cost,r.plan.currency) },
+        { header:'공유',min:120,max:169,cell:r => <StatusBadge tone={shareLabel(r) === '공유 중' ? 'success':'neutral'}>{shareLabel(r)}</StatusBadge> },
+        { header:'다음 결제일',min:110,max:211,cell:r => r.nextBill || '—' },
+        { header:'혜택 종료일',min:110,max:188,cell:r => r.benefitEnd || (r.deal === 'regular' ? '—':'미확인') },
+        { header:'동작',min:60,max:72,cell:r => <Link className={s.link} to={`/subscriptions/${r.id}`}>상세</Link> },
+      ]}
+      footer={<TablePagination page={page} size={size} totalElements={items.length} onPageChange={next => set({ ...view,page:next })} />} />
+  </div>
+}
+
+export function SubscriptionDetail() {
+  const { id } = useParams()
+  const { data, isPending, error, refetch } = useCollection<Subscription>('/subscriptions')
+  const rules = useCollection<Reminder>('/reminders')
+  if (isPending) return <p role="status">구독을 불러오는 중입니다.</p>
+  if (error) return <Button onClick={() => void refetch()}>다시 시도</Button>
+  const row = data?.find(r => r.id === id)
+  if (!row) return <Link to="/subscriptions">구독 목록으로 돌아가기</Link>
+  const { plan } = row
+  const dates = reminderDates(row,rules.data || [])
+  return <div className={s.page}>
+    <div className={s.heading}>
+      <div><h1>{planName(plan)}</h1><p className={s.muted}>{row.email} · {deals[row.deal]}</p></div>
+      <div className={s.actions}>
+        <Link className={s.secondary} to="/subscriptions">구독 목록</Link>
+        <Link className={s.secondary} to={`/plans/${row.planId}/edit`}>요금제 보기</Link>
+      </div>
+    </div>
+    {row.deal !== 'regular' && <p className={s.note}>혜택 기한 {row.benefitEnd || '미확인'} · 일반 요금 연장을 가정하지 않습니다. 실제 갱신 설정은 결제처에서 확인하세요.</p>}
+    <div className={s.split}>
+      <section className={s.panel}>
+        <div className={s.heading}><h2>결제와 제공 기간</h2><StatusBadge>{shareLabel(row)}</StatusBadge></div>
+        <dl className={s.values}>
+          <div><dt>공유 방식</dt><dd>{modes[plan.mode]} · {shareLabel(row)}</dd></div>
+          <div><dt>구독 시작일</dt><dd>{row.start}</dd></div>
+          <div><dt>확보한 이용일</dt><dd>{row.paidThrough}까지</dd></div>
+          <div><dt>다음 결제일</dt><dd>{row.nextBill || '미정'} · {row.cycle === 12 ? '매년':'매월'}</dd></div>
+          <div><dt>공급사 비용</dt><dd>{money(row.cost,plan.currency)}</dd></div>
+          <div><dt>유지 계획</dt><dd>{row.maintainUntil || '미정'}</dd></div>
+          <div><dt>실제 종료일</dt><dd>{row.endsOn || '미정'}</dd></div>
+          {!plan.workspace && plan.mode !== 'none' && <div><dt>구매자 월 이용료</dt><dd>{won(plan.monthlyWon)}</dd></div>}
+        </dl>
+      </section>
+      <div className={s.page}>
+        <section className={s.panel}>
+          <h2>제공 가능 기한</h2><strong>{through(row) || '확인 필요'}</strong>
+          <p className={s.muted}>확보한 기간과 유지 계획에 혜택 종료일과 실제 종료일을 반영합니다.</p>
+        </section>
+        <section className={s.panel}>
+          <h2>구독 일정</h2>
+          {dates.map(d => <div key={d.id}><strong>{d.name} · {d.date}</strong><p className={s.muted}>{d.from}부터 표시</p></div>)}
+          {rules.error ? <Button onClick={() => rules.refetch()}>알림 다시 불러오기</Button> :
+            !dates.length && <p>표시할 알림이 없습니다.</p>}
+          <Link className={s.secondary} to="/settings/reminders">알림 설정</Link>
+        </section>
+      </div>
+    </div>
+  </div>
+}
