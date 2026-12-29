@@ -3,11 +3,14 @@ import logout from '../shared/ui/icons/logout.svg'
 import { useSession } from './Session'
 import { PlatformScope, PlatformSelect } from './Platform'
 import { Platforms } from '../features/settings/Platforms'
+import { AccountList } from '../features/accounts/AccountList'
+import accounts from '../shared/ui/icons/accounts.svg'
 import { type Destination, Menu, Navigation } from './Navigation'
 import styles from './Navigation.module.css'
 
 const items: Destination[] = [
   { path: '/', title: '홈', group: '홈' },
+  { path: '/accounts', title: '계정 관리', short: '계정', icon: accounts, group: '계정 및 구독' },
   { path: '/settings/platforms', title: '설정', group: '운영 설정' },
   { path: '/guide', title: '이용 안내', group: '운영 설정' },
 ]
@@ -27,6 +30,7 @@ export function App() {
         <Route path="/" element={<Menu items={items} />} />
         <Route path="/menu" element={<Menu items={items} />} />
         <Route path="/settings/platforms" element={<Platforms />} />
+        <Route path="/accounts" element={<AccountList />} />
         <Route path="/guide" element={
           <section className={styles.sheet}>
             <h1>이용 안내</h1>

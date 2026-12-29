@@ -22,7 +22,7 @@ export function PlatformScope({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [params] = useSearchParams()
-  const [id, setId] = useState('google')
+  const [id, setId] = useState(() => params.get('platform') || 'google')
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['platforms'], queryFn: () => request<Platform[]>('/platforms'),
   })
