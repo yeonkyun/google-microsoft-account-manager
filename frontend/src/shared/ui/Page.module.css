@@ -51,6 +51,8 @@
   .tiles { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
   .tiles > * { padding: 12px; font-size: 13px; }
 }
+.page meter { width: 64px; height: 14px; margin-right: 4px; accent-color: var(--orbit-main); }
+.page meter::-webkit-meter-optimum-value { background: var(--orbit-main); }
 .warning { color: var(--orbit-red); background: var(--orbit-rose); padding: 16px; border-radius: 8px; }
 .error { color: var(--orbit-red); }
 .success { color: var(--orbit-teal); }

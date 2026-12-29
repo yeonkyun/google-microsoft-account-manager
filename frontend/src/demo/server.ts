@@ -6,6 +6,8 @@ import { createProfiles, profilesRequest } from './profiles'
 import { archiveInfo, changeArchive } from './archive'
 import { fields } from '../features/accounts/model'
 import { createActivity } from './activity'
+import { createGroups, projectGroups, saveGroup } from './groups'
+import type { Family } from '../features/groups/model'
 import { createFiles } from './files'
 import { createPlans, savePlan } from './plans'
 import { defaults, saveReminder } from './reminders'
@@ -19,6 +21,7 @@ export function createDemo(): Transport {
   const profiles = createProfiles(accounts)
   const plans = createPlans()
   const contracts = createSubscriptions()
+  const families = createGroups(contracts)
   const archived = createAccounts(2)
   archived.forEach((a,i) => {
     a.id = `archive-${i}`
@@ -45,6 +48,13 @@ export function createDemo(): Transport {
     if (!signedIn) throw new ApiError('AUTH_REQUIRED', '다시 로그인해 주세요.', 401)
     const url = new URL(path, 'https://orbit.invalid')
     const subscriptions = projectSubscriptions(contracts, accounts, plans)
+    const groups = projectGroups(families,accounts,subscriptions)
+    if (/^\/groups(\/[^/]+)?$/.test(url.pathname)) {
+      if (!body) return structuredClone(groups.filter(g => g.platformId === url.searchParams.get('platformId')))
+      const item = saveGroup(families,accounts,subscriptions,url.pathname.split('/')[2],body as Family)
+      audit.record(item.platformId,item.id,'가족 그룹',method === 'PATCH' ? '수정':'등록')
+      return item
+    }
     const file = /^\/subscriptions\/([^/]+)\/files(?:\/([^/]+)\/(preview|download))?$/.exec(path)
     if (file) {
       const sub = subscriptions.find(s => s.id === file[1])

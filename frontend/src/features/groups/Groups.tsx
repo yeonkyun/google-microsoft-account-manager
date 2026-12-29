@@ -1,0 +1,129 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { usePlatform, useView } from '../../app/Platform'
+import { useCollection } from '../../app/useCollection'
+import { useSave } from '../../app/useSave'
+import { Button } from '../../shared/ui/Button'
+import { DataTable } from '../../shared/ui/DataTable'
+import { Dialog } from '../../shared/ui/Dialog'
+import { SelectField, TextField } from '../../shared/ui/Field'
+import s from '../../shared/ui/Page.module.css'
+import { StatusBadge } from '../../shared/ui/StatusBadge'
+import { planName, type Subscription } from '../subscriptions/model'
+import { type Group, invitations, occupied, vacancies } from './model'
+
+function GroupDialog({ group,close }: { group?:Group; close:() => void }) {
+  const accounts = useCollection<{ id:string;email:string }>('/account-options')
+  const subs = useCollection<Subscription>('/subscriptions')
+  const { platform } = usePlatform()
+  const [owner,pick] = useState(group?.accountId || '')
+  const { save,error,busy } = useSave()
+  const navigate = useNavigate()
+  const available = subs.data?.filter(s => s.accountId === owner && !s.plan.workspace && s.plan.mode !== 'none')
+  async function submit(form:HTMLFormElement) {
+    const data = new FormData(form)
+    const result = await save<Group>(group ? `/groups/${group.id}`:'/groups',{
+      name:data.get('name'), accountId:owner, platformId:platform.id, version:group?.version,
+      capacity:Number(data.get('capacity')), extra:data.get('extra') ? Number(data.get('extra')):null,
+      subscriptionIds:data.getAll('subscriptions'),
+    },group ? 'PATCH':'POST')
+    if (result) { close(); navigate(`/groups/${result.id}`) }
+  }
+  return <Dialog title={group ? '그룹 수정':'그룹 추가'} close={close} busy={busy}>
+    {accounts.error || subs.error ? <Button onClick={() => { void accounts.refetch(); void subs.refetch() }}>다시 시도</Button> :
+      <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
+        <SelectField label="관리 계정" required value={owner} disabled={!!group} onChange={e => pick(e.target.value)}>
+          <option value="">계정 선택</option>
+          {group?.archived && <option value={owner}>{group.email}</option>}
+          {accounts.data?.map(a => <option key={a.id} value={a.id}>{a.email}</option>)}
+        </SelectField>
+        <TextField label="그룹 이름" name="name" maxLength={80} required defaultValue={group?.name} />
+        <div className={s.fields}>
+          <TextField label="관리자 제외 정원" name="capacity" type="number" min={1} required defaultValue={group?.capacity ?? 5} />
+          <TextField label="외부 점유 수" name="extra" type="number" min={0} defaultValue={group?.extra ?? ''} placeholder="미확인" />
+        </div>
+        <p className={s.muted}>등록한 자리와 겹치지 않는 외부 구성원과 초대 수를 입력하세요. 없으면 0, 모르면 비워 두세요.</p>
+        <h2>연결할 구독</h2>
+        {available?.map(row => <label className={s.check} key={row.id}>
+          {planName(row.plan)} · {row.sharing ? '공유 중':'공유 꺼짐'}
+          <input type="checkbox" name="subscriptions" value={row.id} defaultChecked={group?.subscriptionIds.includes(row.id)} />
+        </label>)}
+        {!available?.length && <p className={s.muted}>선택한 계정에 공유 가능한 구독이 없습니다.</p>}
+        {error && <p role="alert" className={s.error}>{error.message}</p>}
+        <Button type="submit" disabled={!available || accounts.isPending} loading={busy}>{group ? '변경 저장':'그룹 저장'}</Button>
+      </form>}
+  </Dialog>
+}
+
+export function Groups() {
+  const { id } = useParams()
+  const { data, error, isPending, refetch } = useCollection<Group>('/groups')
+  const [view,set] = useView('groups',{ search:'',state:'',plan:'' })
+  const [editing,open] = useState(false)
+  const group = data?.find(g => g.id === id)
+  const all = data || []
+  const items = all.filter(g => [g.name,g.email,...g.members.map(m => m.email)].some(value => value.toLowerCase().includes(view.search.trim().toLowerCase()))
+    && (!view.state || (view.state === 'open' ? vacancies(g).count : !vacancies(g).count))
+    && (!view.plan || g.subscriptions.some(s => s.planId === view.plan)))
+  if (error) return <Button onClick={() => refetch()}>그룹 다시 불러오기</Button>
+  if (isPending) return <p role="status">그룹을 불러오는 중입니다.</p>
+  if (id && !group) return <Link to="/groups">그룹 목록으로 돌아가기</Link>
+  return <div className={s.page}>
+    {editing && <GroupDialog group={group} close={() => open(false)} />}
+    {group ? <>
+      <div className={s.heading}>
+        <div><h1>{group.name}</h1><p className={s.muted}>{group.email} · {vacancies(group).reason}</p></div>
+        <div className={s.actions}>
+          <Link className={s.secondary} to="/groups">그룹 목록</Link>
+          {!group.archived && <Link className={s.secondary} to={`/accounts/${group.accountId}`}>계정 상세</Link>}
+          <Button onClick={() => open(true)}>그룹 수정</Button>
+        </div>
+      </div>
+      <div className={s.tiles}>
+        <div>자리 사용<strong>{occupied(group).length} / {group.capacity}</strong></div>
+        <div>외부 점유<strong>{group.extra ?? '미확인'}</strong></div>
+        {group.subscriptions.map(sub => <Link key={sub.id} to={`/subscriptions/${sub.id}`}>
+          {planName(sub.plan)}<strong>{sub.sharing ? '공유 중':'공유 꺼짐'}</strong></Link>)}
+      </div>
+      <DataTable title="구성원과 배정" rows={occupied(group)} columns={[
+        {header:'자리',min:54,max:94,cell:m => m.slot},
+        {header:'구성원',min:100,max:280,cell:m => m.label},
+        {header:'초대 이메일',min:200,max:540,cell:m => m.email || '미등록'},
+        {header:'가입 상태',min:134,max:260,cell:m => invitations[m.status]},
+      ]} footer="초대 만료와 이용 종료는 별도로 기록합니다. 반환을 확인한 자리만 다시 배정합니다." />
+    </> : <>
+      <div className={s.heading}>
+        <div><h1>가족 그룹</h1><p className={s.muted}>구독을 여러 개 연결해도 같은 자리는 한 번만 셉니다.</p></div>
+        <Button onClick={() => open(true)}>그룹 추가</Button>
+      </div>
+      <div className={s.tiles}>
+        <div>전체 그룹<strong>{all.length}개</strong></div>
+        <div>신규 배정 후보<strong>{all.reduce((n,g) => n+vacancies(g).count,0)}석</strong></div>
+        <div>초대 수락 대기<strong>{all.flatMap(occupied).filter(m => m.status === 'sent').length}명</strong></div>
+        <div>가입 확인 필요<strong>{all.flatMap(occupied).filter(m => m.status === 'failed').length}명</strong></div>
+      </div>
+      <DataTable title="그룹별 자리 현황" rows={items} emptyText={data?.length ? '일치하는 그룹이 없습니다.':'등록한 그룹이 없습니다.'}
+        filters={<>
+          <TextField type="search" label="그룹 검색" compact placeholder="그룹, 관리 계정, 초대 이메일 검색" value={view.search} onChange={e => set({...view,search:e.target.value})} />
+          <SelectField label="요금제" compact value={view.plan} onChange={e => set({...view,plan:e.target.value})}>
+            <option value="">모든 요금제</option>
+            {Array.from(new Map(all.flatMap(g => g.subscriptions).map(s => [s.planId,planName(s.plan)])),([id,name]) => <option key={id} value={id}>{name}</option>)}
+          </SelectField>
+          <SelectField compact label="배정 상태" value={view.state} onChange={e => set({...view,state:e.target.value})}>
+            <option value="">배정 상태</option><option value="open">배정 후보</option><option value="blocked">배정 제외</option>
+          </SelectField>
+        </>}
+        columns={[
+          {header:'가족 그룹',min:114,max:200,cell:g => <strong>{g.name}</strong>},
+          {header:'관리 계정',min:206,max:310,cell:g => g.email},
+          {header:'공유 요금제',min:174,max:354,cell:g => g.subscriptions.filter(r => r.sharing).map(s => planName(s.plan)).join(', ') || '없음'},
+          {header:'자리 사용',min:130,max:190,cell:g => <><meter value={occupied(g).length} max={g.capacity} aria-label="내부 자리 사용" /> {occupied(g).length} / {g.capacity}</>},
+          {header:'신규 배정',min:140,max:220,cell:g => {
+            const v = vacancies(g)
+            return <StatusBadge tone={v.count ? 'success':'neutral'}>{v.count ? `후보 ${v.count}석` : v.reason}</StatusBadge>
+          }},
+          {header:'동작',min:58,max:72,cell:g => <Link className={s.link} to={`/groups/${g.id}`}>상세</Link>},
+        ]} />
+    </>}
+  </div>
+}
