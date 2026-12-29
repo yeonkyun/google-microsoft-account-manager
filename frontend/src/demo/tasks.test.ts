@@ -1,0 +1,41 @@
+import {expect,test} from 'vitest'
+import type {Buyer} from '../features/buyers/model'
+import type {Subscription} from '../features/subscriptions/model'
+import type {Task} from '../features/dashboard/tasks'
+import {createDemo} from './server'
+import {tasks} from './tasks'
+import {defaults} from './reminders'
+import {day,shiftDay} from '../shared/dates'
+
+test('주소 대기와 초대 만료를 구분하고 미배정과 환불 송금 기한을 먼저 보여준다',async () => {
+  const send = createDemo()
+  const b = (await send('/buyers?platformId=google') as Buyer[])[0]
+  const first = b.seats[0]
+  const list = () => tasks([],[],[b],[],[])
+  first.status = 'expired'
+  expect(list()).toEqual([])
+  first.status = 'ready'
+  first.email = ''
+  expect(list().map(t => t.category)).toEqual(['초대 이메일'])
+  const payment = b.payments[0]
+  b.payments.push({...payment,id:'new',orderId:undefined})
+  expect(list()[0].category).toBe('미배정 입금')
+  payment.refunds = [{id:'r',status:'confirmed',due:day(),amount:1000,memo:'',used:0,fee:0,reason:'delay',requestedAt:new Date().toISOString()}]
+  expect(list()[0].category).toBe('환불 송금')
+  payment.refunds[0].status = 'sent'
+  expect(list().map(t => t.category)).not.toContain('환불 송금')
+})
+
+test('플랫폼과 알림별 일수에 맞춰 표시하고 미확인 비용을 유지한다',async () => {
+  const send = createDemo()
+  const s = (await send('/subscriptions?platformId=google') as Subscription[])[1]
+  const rules = defaults('google')
+  s.nextBill = shiftDay(day(),3)
+  expect(tasks([],[s],[],rules,[])).toHaveLength(1)
+  rules[1].active = false
+  expect(tasks([],[s],[],rules,[])).toHaveLength(0)
+  const queue = await send('/tasks?platformId=google') as Task[]
+  expect(queue.some(t => t.category === '청구 미확정')).toBe(true)
+  expect(new Set(queue.map(t => t.id)).size).toBe(queue.length)
+  expect(await send('/tasks?platformId=microsoft')).toEqual([])
+})

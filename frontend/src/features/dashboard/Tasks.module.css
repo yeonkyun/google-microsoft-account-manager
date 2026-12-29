@@ -1,0 +1,23 @@
+.bell {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  margin-left: auto;
+  border-radius: 9px;
+}
+.bell svg { color: var(--orbit-body); }
+.bell:hover { background: var(--orbit-mist); }
+.bell[data-unread="true"]::after {
+  position: absolute;
+  content: "";
+  background: var(--orbit-red);
+  border: 2px solid white;
+  width: 7px;
+  height: 7px;
+  top: 7px;
+  right: 7px;
+  border-radius: 100%;
+}

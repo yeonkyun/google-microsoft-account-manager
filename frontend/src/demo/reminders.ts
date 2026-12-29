@@ -14,8 +14,9 @@ export function saveReminder(rules:Reminder[], id:string|undefined, input: Remin
   const name = input.name.trim()
   if (id && (!item || item.version !== input.version)) throw new ApiError('VERSION_CONFLICT','다른 화면에서 알림이 변경됐습니다.',409)
   if (!name || !Number.isSafeInteger(input.days) || input.days < 0 ||
+    Date.now() + input.days*86400000 > Date.parse('9999-12-31') ||
     rules.some(r => r !== item && r.platformId === input.platformId && r.name === name)) {
-    throw new ApiError('INVALID_REMINDER','다른 알림과 겹치지 않는 이름과 0 이상의 일수를 입력하세요.',400)
+    throw new ApiError('INVALID_REMINDER','다른 알림과 겹치지 않는 이름과 달력 범위 안의 일수를 입력하세요.',400)
   }
   const saved:Reminder = { id:item?.id || crypto.randomUUID(), name, platformId:input.platformId,
     kind:item?.kind || 'custom', active:input.active, days:input.days, version:item ? item.version+1 : 0 }

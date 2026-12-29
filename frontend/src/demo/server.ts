@@ -12,6 +12,7 @@ import { createBuyers, projectBuyers } from './buyers'
 import type { Enrollment } from '../features/buyers/model'
 import { enroll } from './enrollment'
 import { transactionLog } from './transactions'
+import { tasks } from './tasks'
 import { addReceipt, type ReceiptInput } from './receipts'
 import { createCharges,recordCharge } from './costs'
 import { estimate,type Rate } from '../features/cash/costs'
@@ -102,6 +103,12 @@ export function createDemo(example?:'send'|'accept'): Transport {
       return saveChannel(channels,url.pathname.split('/')[2],body as Channel)
     }
     const subscriptions = projectSubscriptions(contracts, accounts, plans)
+    if (url.pathname === '/tasks') {
+      const id = url.searchParams.get('platformId')
+      const matches = (item:{platformId:string}) => item.platformId === id
+      return tasks(accounts.filter(matches),subscriptions.filter(matches),
+        projectBuyers(buyers,families,channels,id),rules.filter(matches),charges.filter(matches))
+    }
     if (url.pathname === '/rates') {
       if (!body) return structuredClone([...rates.values()].filter(r => r.platformId === url.searchParams.get('platformId')))
       const rate = body as Rate & {platformId:string}
