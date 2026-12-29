@@ -9,6 +9,9 @@ import { createActivity } from './activity'
 import type { Channel } from '../features/settings/channels'
 import { createChannels, saveChannel } from './channels'
 import { createBuyers, projectBuyers } from './buyers'
+import type { Enrollment } from '../features/buyers/model'
+import { enroll } from './enrollment'
+import { transactionLog } from './transactions'
 import { type ProfileInput, saveProfile } from './contacts'
 import { createGroups, projectGroups, saveGroup } from './groups'
 import type { Family, MemberChange } from '../features/groups/model'
@@ -43,10 +46,11 @@ export function createDemo(example?:'send'|'accept'): Transport {
   const channels = createChannels()
   const buyers = createBuyers(families,projectSubscriptions(contracts,accounts,plans))
   const files = createFiles(audit)
+  const once = transactionLog()
   let confirmation = ''
   const platforms = [{ id: 'google', name: 'Google' }, { id: 'microsoft', name: 'Microsoft' }]
   const rules = platforms.flatMap(p => defaults(p.id))
-  return async (path, body, method) => {
+  return async (path, body, method,key) => {
     if (path === '/session/login') return { state: 'verify' }
     if (path === '/session/verify') signedIn = true
     if (path === '/session/logout') { signedIn = false; confirmation = '' }
@@ -75,6 +79,12 @@ export function createDemo(example?:'send'|'accept'): Transport {
     }
     const subscriptions = projectSubscriptions(contracts, accounts, plans)
     const groups = projectGroups(families,accounts,subscriptions)
+    if (path === '/enrollments' && body) return once(path,key,body,() => {
+      const input = body as Enrollment
+      const saved = enroll(buyers,channels,families,groups,input)
+      audit.record(input.platformId,saved.id,'구매자',saved.unassigned ? '미배정 입금':'신청 등록')
+      return saved
+    })
     const staff = /^\/subscriptions\/([^/]+)\/team$/.exec(url.pathname)
     if (staff && body) {
       const item = contracts.find(c => c.id === staff[1] && c.workspaceName)
