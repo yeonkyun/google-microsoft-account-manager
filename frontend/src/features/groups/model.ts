@@ -41,6 +41,18 @@ export function occupied(group:Family) {
   return group.members.filter(m => m.status !== 'released')
 }
 
+export function matchingGroups(groups:Group[],{search,plan,state}:{search:string;plan:string;state:string}) {
+  const query = search.trim().toLowerCase()
+  return groups.flatMap(g => {
+    if (![g.name,g.email,...g.members.map(m => m.email)].some(v => v.toLowerCase().includes(query))) return []
+    const subscriptions = plan ? g.subscriptions.filter(s => s.planId === plan):g.subscriptions
+    if (plan && !subscriptions.length) return []
+    const vacancy = vacancies({...g,subscriptions})
+    if (state && (state === 'open') !== (vacancy.count > 0)) return []
+    return [{...g,vacancy}]
+  })
+}
+
 export function vacancies(group:Group, subscriptionId?:string, date = day()) {
   function excluded(reason:string) { return { count:0, reason } }
   if (group.archived) return excluded('보관 계정')

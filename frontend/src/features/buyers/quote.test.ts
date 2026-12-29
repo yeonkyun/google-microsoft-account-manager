@@ -21,6 +21,13 @@ test('초대 전 하루만 차감하고 기준일 변경·차감 없음과 제�
   expect(quote(s,'2026-07-11',3,'2026-08-10')).toBeNull()
 })
 
+test('중간에 혜택이 끝나면 온전히 제공할 수 있는 회차를 모두 제안한다',async () => {
+  const s = {...await example(),start:'2026-07-01',nextBill:'2026-08-01',deal:'student' as const,benefitEnd:'2026-09-10'}
+  expect(quote(s,'2026-07-01',3)).toMatchObject({months:2,end:'2026-08-31',amount:9600})
+  expect(quote(s,'2026-07-02',12)).toMatchObject({months:2,amount:9440})
+  expect(quote({...s,benefitEnd:'2026-09-30'},'2026-07-01',3)?.months).toBe(3)
+})
+
 test('연간 결제도 월 기준으로 계산하고 마지막에 한 번만 반올림한다',async () => {
   const s = {...await example(),start:'2026-01-01',cycle:12,nextBill:'2027-01-01',paidThrough:'2026-12-31'}
   expect(quote(s,'2026-07-11',1)).toMatchObject({amount:3200,end:'2026-07-31'})

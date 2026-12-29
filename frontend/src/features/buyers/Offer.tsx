@@ -120,7 +120,7 @@ export function Offer() {
         <h2>예상 이용료</h2>
         {selected?.price ? <>
           <strong>{selected.group.email}</strong>
-          {selected.price.months !== months && <p className={s.note}>제공 기한 {through(selected.sub)} · 첫 회차만 안내할 수 있습니다.</p>}
+          {selected.price.months !== months && <p className={s.note}>제공 기한 {through(selected.sub)} · {months}개월 중 {selected.price.months}개월까지 안내할 수 있습니다.</p>}
           {q ? <PriceSummary item={q} />:<p role="alert">첫 회차 안에서 기준일을 선택하세요.</p>}
           <Adjust price={selected.price} basis={basis} change={basis => set({...view,basis})} />
           {q && <Link className={s.primary} to="/buyers/new"
