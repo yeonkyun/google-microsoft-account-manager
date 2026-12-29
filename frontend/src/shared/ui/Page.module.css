@@ -1,0 +1,26 @@
+.page { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.heading, .actions, .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.heading { justify-content: space-between; gap: 16px; }
+.muted { color: var(--orbit-muted); font-size: 13px; }
+.tabs a { padding: 8px 14px; border-radius: 8px; color: var(--orbit-body); font-weight: 500; }
+.tabs a[aria-current] { color: var(--orbit-dark); background: white; box-shadow: 0 0 0 1px var(--orbit-line); }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); gap: 20px; align-items: start; }
+.panel {
+  display: grid;
+  gap: var(--space-16);
+  min-width: 0;
+  padding: 24px;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 0 0 1px var(--orbit-line);
+}
+.panel h2 { font-size: 19px; line-height: 28px; letter-spacing: -0.5px; }
+.error { color: var(--orbit-red); }
+.success { color: var(--orbit-teal); }
+@media (max-width: 1099px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .page { gap: 14px; }
+  .panel { padding: 16px; }
+}

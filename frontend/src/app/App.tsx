@@ -1,18 +1,22 @@
 import { Link, Navigate, Route, Routes } from 'react-router'
 import logout from '../shared/ui/icons/logout.svg'
 import { useSession } from './Session'
+import { PlatformScope, PlatformSelect } from './Platform'
+import { Platforms } from '../features/settings/Platforms'
 import { type Destination, Menu, Navigation } from './Navigation'
 import styles from './Navigation.module.css'
 
 const items: Destination[] = [
   { path: '/', title: '홈', group: '홈' },
+  { path: '/settings/platforms', title: '설정', group: '운영 설정' },
   { path: '/guide', title: '이용 안내', group: '운영 설정' },
 ]
 
 export function App() {
   const session = useSession()
   return (
-    <Navigation items={items}
+    <PlatformScope>
+    <Navigation items={items} selector={<PlatformSelect />}
       tools={session.demo && <span className={styles.demo}>체험용</span>}
       operator={<div className={styles.operator}>
         <strong>{session.name}</strong>
@@ -22,6 +26,7 @@ export function App() {
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/" element={<Menu items={items} />} />
         <Route path="/menu" element={<Menu items={items} />} />
+        <Route path="/settings/platforms" element={<Platforms />} />
         <Route path="/guide" element={
           <section className={styles.sheet}>
             <h1>이용 안내</h1>
@@ -41,5 +46,6 @@ export function App() {
         } />
       </Routes>
     </Navigation>
+    </PlatformScope>
   )
 }

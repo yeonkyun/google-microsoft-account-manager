@@ -37,6 +37,7 @@
 .rail nav div + div { margin-top: 24px; }
 .shell .brand {
   display: inline-flex;
+  white-space: nowrap;
   gap: 10px;
   align-items: center;
   font: 700 23px/30px var(--orbit-brand);
@@ -56,7 +57,8 @@
   font-weight: 500;
 }
 .entry img { margin-inline: 1px; }
-.entry i { width: 13px; height: 13px; border: 1.6px solid currentColor; border-radius: 4px; }
+.entry i { width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid currentColor; box-sizing: border-box; }
+.entry i::before { content: ''; display: block; height: 4px; border-bottom: 1px solid currentColor; }
 .entry small, .compact, .dock { display: none; }
 .entry:hover { background: var(--orbit-subtle); }
 .entry[aria-current] { color: var(--orbit-dark); background: var(--orbit-lav); font-weight: 600; }
@@ -70,6 +72,12 @@
   border-bottom: 1px solid var(--orbit-line);
 }
 .menu { font-weight: 600; margin-left: auto; padding-block: 12px; }
+.platform { position: relative; min-width: 0; }
+.platform img { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); pointer-events: none; }
+.compact .platform img { display: none; }
+.compact .platform { max-width: 178px; }
+.compact .platform select { min-width: 0; text-overflow: ellipsis; }
+.rail .platform img + div select { padding-left: 38px; }
 .operator { display: flex; justify-content: space-between; align-items: center; padding-left: 8px; }
 .operator button { border: 0; background: transparent; width: 44px; height: 44px; cursor: pointer; }
 .compact .operator { padding: 0; }
@@ -110,6 +118,21 @@
 @media (max-width: 767px) {
   .shell { --rail: 0px; --top: 64px; padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
   .top, .compact { gap: 8px; }
+  .top { padding-inline: 12px; }
+  .compact { min-width: 0; }
+  .compact:first-child { flex: 1; justify-content: space-between; }
+  .compact .platform { max-width: 130px; }
+  .menu { white-space: nowrap; }
+  .demo { position: absolute; left: 52px; top: 45px; font-size: 10px; padding: 0 4px; }
+}
+@media (max-width: 379px) {
+  .top, .compact { gap: 4px; }
+  .top { padding-inline: 6px; }
+  .compact .brand { font-size: 17px; gap: 4px; }
+  .demo { left: 44px; }
+  .compact .platform div select { padding-inline: 6px 24px; background-position: right 8px center; }
+}
+@media (max-width: 767px) {
   .rail, .dock span { display: none; }
   .dock {
     display: flex;
