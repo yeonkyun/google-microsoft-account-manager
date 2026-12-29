@@ -1,0 +1,139 @@
+import { useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { usePlatform } from '../../app/Platform'
+import { useCollection } from '../../app/useCollection'
+import { useSave } from '../../app/useSave'
+import { AccountStatus } from '../../shared/ui/AccountStatus'
+import { Button } from '../../shared/ui/Button'
+import { DataTable, type TableColumn } from '../../shared/ui/DataTable'
+import { Dialog } from '../../shared/ui/Dialog'
+import { SelectField, TextField } from '../../shared/ui/Field'
+import s from '../../shared/ui/Page.module.css'
+import type { Profile } from './profileModel'
+
+const kinds = { server:'서버', local:'로컬' }
+
+export function Assign({ ids, close }: { ids: Set<string>; close: () => void }) {
+  const [params] = useSearchParams()
+  const [id, setId] = useState(params.get('target'))
+  const navigate = useNavigate()
+  const { platform } = usePlatform()
+  const { data, error, refetch } = useCollection<Profile>('/profiles')
+  const { busy, save, error: failure } = useSave()
+  const profile = data?.find(p => p.id === id) || data?.[0]
+  const current = new Set(profile?.members.map(m => m.id))
+  const added = Array.from(ids).filter(id => !current.has(id))
+
+  async function assign() {
+    if (!profile) return
+    const saved = await save(`/profiles/${profile.id}`, { version:profile.version, ids:[...current,...added] }, 'PUT')
+    if (saved) navigate(`/profiles?platform=${platform.id}&profile=${profile.id}`)
+    else void refetch()
+  }
+
+  return <Dialog title="프로필에 배치" close={close} busy={busy}>
+    {error ? <Button onClick={() => refetch()}>다시 시도</Button>
+      : !data ? <p role="status">프로필을 불러오는 중입니다.</p>
+      : !profile ? <Link className={s.link} to="/profiles">먼저 프로필을 추가하세요</Link>
+      : <>
+        <SelectField label="대상 프로필" value={profile.id} onChange={e => setId(e.target.value)} disabled={busy}>
+          {data.map(p => <option key={p.id} value={p.id}>{kinds[p.kind]} · {p.name}</option>)}
+        </SelectField>
+        <p>선택 {ids.size}개 · 기존 배치 {ids.size-added.length}개 제외 · 추가 {added.length}개</p>
+        <details><summary>추가할 계정 번호 확인</summary><p>{added.join(', ') || '모두 배치되어 있습니다.'}</p></details>
+        {failure && <p role="alert" className={s.error}>{failure.message}</p>}
+        <Button disabled={!added.length} loading={busy} onClick={assign}>{added.length}개 배치</Button>
+      </>}
+  </Dialog>
+}
+
+function Members({ profile, draft, edit }: { profile: Profile; draft?: Profile; edit: (value?:Profile) => void }) {
+  const { busy, save, error, clear } = useSave()
+  const [saved, show] = useState(false)
+  const { members, id, version } = draft || profile
+  function change(index: number, step: number) {
+    const next = members.slice()
+    const [item] = next.splice(index, 1)
+    if (step) next.splice(index + step, 0, item)
+    edit({ ...(draft || profile), members:next })
+    show(false)
+  }
+  async function submit() {
+    if (await save(`/profiles/${id}`, { version, ids:members.map(m => m.id) }, 'PUT')) {
+      edit(undefined)
+      show(true)
+    }
+  }
+  const columns: TableColumn<Profile['members'][number]>[] = [
+      { header:'순서', min:52, max:84, cell:m => members.indexOf(m)+1 },
+      { header:'계정 이메일', min:206, max:461, cell:m =>
+        draft ? m.email : <Link to={`/accounts/${m.id}`}>{m.email}</Link> },
+      { header:'구독', min:138, max:322, cell:m => m.plans.join(', ') || '구독 없음' },
+      { header:'상태', min:94, max:206, cell:m => <AccountStatus status={m.accountStatus} /> },
+  ]
+  if (draft) columns.push({ header:'순서 변경 · 해제', min:203, max:216, cell:m => {
+        const i = members.indexOf(m)
+        return <div className={s.actions}>
+          <Button variant="secondary" aria-label={`${m.email} 위로`} disabled={busy || !i} onClick={() => change(i,-1)}>↑</Button>
+          <Button variant="secondary" aria-label={`${m.email} 아래로`} disabled={busy || i === members.length-1} onClick={() => change(i,1)}>↓</Button>
+          <Button variant="soft" aria-label={`${m.email} 배치 해제`} disabled={busy} onClick={() => change(i,0)}>해제</Button>
+        </div>
+      } })
+  return <DataTable title={profile.name} description={`${kinds[profile.kind]} · 계정 ${members.length}개`}
+    columns={columns} rows={members} emptyText="배치한 계정이 없습니다."
+    actions={<div className={s.actions}>{draft ? <>
+      <Button disabled={busy} variant="secondary" onClick={() => { edit(); clear() }}>취소</Button>
+      <Button loading={busy} onClick={submit}>순서 저장</Button></> : <>
+      <Button disabled={!members.length} variant="secondary" onClick={() => edit(profile)}>순서 편집</Button>
+      <Link className={s.primary} to={`/accounts?platform=${profile.platformId}&target=${id}`}>계정 배치</Link>
+    </>}</div>}
+    filters={error ? <p role="alert" className={s.error}>{error.message}</p>
+      : draft ? <p>저장하면 변경한 순서와 배치 해제를 적용합니다.</p> : saved && <p role="status">저장했습니다.</p>} />
+}
+
+export function Profiles() {
+  const { platform } = usePlatform()
+  const { data, refetch, error } = useCollection<Profile>('/profiles')
+  const { busy, save, error: failure, clear } = useSave()
+  const [params, setParams] = useSearchParams()
+  const [kind, filter] = useState('')
+  const [adding, open] = useState(false)
+  const [draft, edit] = useState<Profile>()
+  const profiles = data?.filter(p => !kind || p.kind === kind)
+  const current = profiles?.find(p => p.id === params.get('profile')) || profiles?.[0]
+  function select(profile: string) { setParams({ platform:platform.id, profile }, { replace: true }) }
+  async function add(form: HTMLFormElement) {
+    const item = await save<Profile>('/profiles', { ...Object.fromEntries(new FormData(form)), platformId:platform.id })
+    if (item) { select(item.id); filter(''); open(false) }
+  }
+  return <div className={s.page}>
+    <div className={s.heading}>
+      <div><h1>브라우저 프로필</h1><p className={s.muted}>계정의 배치와 순서만 관리합니다. 한 계정을 여러 프로필에 담을 수 있습니다.</p></div>
+      <Button disabled={!!draft} onClick={() => { clear(); open(true) }}>프로필 추가</Button>
+    </div>
+    {adding && <Dialog title="프로필 추가" close={() => open(false)} busy={busy}>
+      <form className={s.page} onSubmit={e => { e.preventDefault(); void add(e.currentTarget) }}>
+        <SelectField label="구분" name="kind">{Object.entries(kinds).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</SelectField>
+        <TextField required label="프로필 이름" name="name" maxLength={80} />
+        {failure && <p role="alert">{failure.message}</p>}
+        <Button type="submit" loading={busy}>저장</Button>
+      </form>
+    </Dialog>}
+    <div className={s.master}>
+      <section className={s.panel}>
+        <div className={s.actions}>
+          {['','server','local'].map((key,i) => <Button key={key} aria-pressed={kind === key} variant={kind === key ? 'primary':'secondary'}
+            disabled={!!draft} onClick={() => filter(key)}>{['전체','서버','로컬'][i]}</Button>)}
+        </div>
+        {error ? <Button onClick={() => refetch()}>다시 시도</Button> : !data ? <p role="status">불러오는 중입니다.</p>
+          : <div className={s.pickList}>
+            {profiles?.map(p => <button key={p.id} type="button" aria-pressed={p === current} disabled={!!draft}
+              onClick={() => select(p.id)}><span>{p.name}</span><small>{kinds[p.kind]} · {p.members.length}개</small></button>)}
+          </div>}
+        <Link className={s.link} to="/accounts">전체 계정 보기</Link>
+      </section>
+      {current ? <Members profile={current} key={current.id} draft={draft} edit={edit} /> :
+        !error && data && <p className={s.panel}>이 구분에 등록한 프로필이 없습니다.</p>}
+    </div>
+  </div>
+}
