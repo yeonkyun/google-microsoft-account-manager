@@ -13,6 +13,7 @@ import type { Enrollment } from '../features/buyers/model'
 import { enroll } from './enrollment'
 import { transactionLog } from './transactions'
 import { addReceipt, type ReceiptInput } from './receipts'
+import { renew, type RenewalInput } from './renewals'
 import { type ProfileInput, saveProfile } from './contacts'
 import { createGroups, projectGroups, saveGroup } from './groups'
 import type { Family, MemberChange } from '../features/groups/model'
@@ -88,6 +89,14 @@ export function createDemo(example?:'send'|'accept'): Transport {
     }
     const subscriptions = projectSubscriptions(contracts, accounts, plans)
     const groups = projectGroups(families,accounts,subscriptions)
+    const renewal = /^\/buyers\/([^/]+)\/renewals$/.exec(url.pathname)
+    if (renewal && body) return once(path,key,body,() => {
+      const buyer = buyers.find(b => b.id === renewal[1])
+      if (!buyer) throw new ApiError('NOT_FOUND','구매자를 찾을 수 없습니다.',404)
+      const saved = renew(buyer,groups,body as RenewalInput)
+      audit.record(buyer.platformId,saved.orderId,'구매자 연장','확정')
+      return saved
+    })
     if (path === '/enrollments' && body) return once(path,key,body,() => {
       const input = body as Enrollment
       const saved = enroll(buyers,channels,families,groups,input)

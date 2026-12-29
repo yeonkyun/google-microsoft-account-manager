@@ -37,8 +37,17 @@ export function matches(b:Buyer,query:string) {
   })].some(text => terms.every(token => lower(text).includes(token)))
 }
 
+export function latestTerms(b:BuyerRecord) {
+  const bySeat = new Map<string,Term>()
+  for (const t of b.terms) {
+    const key = `${t.memberId}/${t.subscriptionId}`
+    if ((bySeat.get(key)?.end || '') < t.end) bySeat.set(key,t)
+  }
+  return [...bySeat.values()].sort((a,b) => a.end.localeCompare(b.end))
+}
+
 export function currentTerms(b:BuyerRecord,today=day()) {
-  return b.terms.filter(t => t.end >= today).sort((a,b) => a.end.localeCompare(b.end))
+  return latestTerms(b).filter(t => t.end >= today)
 }
 
 export function unpaid(b:BuyerRecord) {
