@@ -111,7 +111,7 @@ export function EnrollmentPage() {
           <h2>청구 내역</h2>
           {invalid ? <p role="status">배정 후보와 차감 기준일을 확인하세요.</p> :
             lines.map(q => <div className={s.page} key={q.subscriptionId}>
-              {q.months < months && <p className={s.note}>제공 기한에 따라 첫 회차만 청구합니다.</p>}
+              {q.months < months && <p className={s.note}>제공 기한에 따라 요청한 {months}개월 중 {q.months}개월만 청구합니다.</p>}
               <PriceSummary item={q} />
             </div>)}
           {!invalid && <div className={s.heading}>합계<strong>{won(total)}</strong></div>}

@@ -18,7 +18,8 @@ export function quote(s:Subscription,date:string,months:number,basis=date) {
   if (basis !== 'full' && (!validDay(basis) || basis < period.start || basis > firstEnd)) return null
   const limit = through(s)
   if (limit < firstEnd) return null
-  const count = limit < period.end(months) ? 1:months
+  let count = months
+  while (count > 1 && limit < period.end(count)) count--
   const days = basis === 'full' ? 0 : (Date.parse(basis)-Date.parse(period.start))/86400000
   const monthlyWon = s.plan.monthlyWon
   const base = monthlyWon*count
@@ -51,7 +52,7 @@ export function candidates(groups:Group[],planId:string,date:string,months:numbe
     }
     const since = [...released.values()].sort()[0] || 'z'
     const reason = !vacancy.count ? vacancy.reason: !price ? '제공 기한 확인'
-      : partial ? '첫 회차만 가능':covered ? '결제 확보':'갱신 필요'
+      : partial ? `${price.months}개월 가능`:covered ? '결제 확보':'갱신 필요'
     return { id:sub.id, group, sub, count, price, reason, rank, since }
   })).sort((a,b) => a.rank-b.rank || (b.price?.firstEnd || '').localeCompare(a.price?.firstEnd || '') || a.since.localeCompare(b.since))
 }

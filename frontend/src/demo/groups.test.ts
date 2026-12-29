@@ -1,8 +1,18 @@
 import { expect, test } from 'vitest'
 import { createDemo } from './server'
-import { type Group, vacancies } from '../features/groups/model'
+import { type Group, matchingGroups, vacancies } from '../features/groups/model'
 import { candidates } from '../features/buyers/quote'
 import { day,shiftDay } from '../shared/dates'
+
+test('같은 그룹의 다른 상품이 가능해도 선택한 상품이 미확인이면 후보에서 제외한다',async () => {
+  const [group] = await createDemo()('/groups?platformId=google') as Group[]
+  expect(vacancies(group).count).toBeGreaterThan(0)
+  const filter = {search:'',plan:'1',state:'open'}
+  expect(matchingGroups([group],filter)).toEqual([])
+  const [blocked] = matchingGroups([group],{...filter,state:'blocked'})
+  expect(blocked.vacancy).toEqual({count:0,reason:'제공 조건 확인'})
+  expect(candidates([group],filter.plan,day(),1)[0].count).toBe(blocked.vacancy.count)
+})
 
 test('혜택이 첫 회차 중간에 끝나면 그룹과 배정 후보의 남은 자리 수가 일치한다',async () => {
   const api = createDemo()

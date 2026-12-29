@@ -3,6 +3,14 @@ import { Demo } from './Demo'
 
 const meta = preview.meta({ title:'Orbit/Groups', parameters:{ layout:'fullscreen' } })
 export const List = meta.story({ name:'가족 그룹과 정원', render:() => <Demo path="/groups" /> })
+export const PerPlan = meta.story({
+  name:'상품별 배정 제외 사유',render:() => <Demo path="/groups" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.selectOptions(await canvas.findByRole('combobox',{name:'요금제'}),'1')
+    await userEvent.selectOptions(canvas.getByRole('combobox',{name:'배정 상태'}),'blocked')
+    await canvas.findByText('제공 조건 확인')
+  },
+})
 export const AddressCheck = meta.story({
   name:'초대 주소 변경과 기존 구매자 대조',render:() => <Demo path="/buyers/buyer-00127" />,
   play:async ({canvas,userEvent}) => {

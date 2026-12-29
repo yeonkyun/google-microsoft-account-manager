@@ -11,7 +11,7 @@ import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { planName, type Subscription } from '../subscriptions/model'
-import { type Group, occupied, vacancies } from './model'
+import { type Group, matchingGroups, occupied, vacancies } from './model'
 import { Members } from './Members'
 
 function GroupDialog({ group,close }: { group?:Group; close:() => void }) {
@@ -64,9 +64,7 @@ export function Groups() {
   const [editing,open] = useState(false)
   const group = data?.find(g => g.id === id)
   const all = data || []
-  const items = all.filter(g => [g.name,g.email,...g.members.map(m => m.email)].some(value => value.toLowerCase().includes(view.search.trim().toLowerCase()))
-    && (!view.state || (view.state === 'open' ? vacancies(g).count : !vacancies(g).count))
-    && (!view.plan || g.subscriptions.some(s => s.planId === view.plan)))
+  const items = matchingGroups(all,view)
   if (error) return <Button onClick={() => refetch()}>그룹 다시 불러오기</Button>
   if (isPending) return <p role="status">그룹을 불러오는 중입니다.</p>
   if (id && !group) return <Link to="/groups">그룹 목록으로 돌아가기</Link>
@@ -94,10 +92,10 @@ export function Groups() {
         <Button onClick={() => open(true)}>그룹 추가</Button>
       </div>
       <div className={s.tiles}>
-        <div>전체 그룹<strong>{all.length}개</strong></div>
-        <div>신규 배정 후보<strong>{all.reduce((n,g) => n+vacancies(g).count,0)}석</strong></div>
-        <div>초대 수락 대기<strong>{all.flatMap(occupied).filter(m => m.status === 'sent').length}명</strong></div>
-        <div>가입 확인 필요<strong>{all.flatMap(occupied).filter(m => m.status === 'failed').length}명</strong></div>
+        <div>{view.plan || view.state || view.search ? '조회 그룹':'전체 그룹'}<strong>{items.length}개</strong></div>
+        <div>신규 배정 후보<strong>{items.reduce((n,g) => n+g.vacancy.count,0)}석</strong></div>
+        <div>초대 수락 대기<strong>{items.flatMap(occupied).filter(m => m.status === 'sent').length}명</strong></div>
+        <div>가입 확인 필요<strong>{items.flatMap(occupied).filter(m => m.status === 'failed').length}명</strong></div>
       </div>
       <DataTable title="그룹별 자리 현황" rows={items} emptyText={data?.length ? '일치하는 그룹이 없습니다.':'등록한 그룹이 없습니다.'}
         filters={<>
@@ -116,7 +114,7 @@ export function Groups() {
           {header:'공유 요금제',min:174,max:354,cell:g => g.subscriptions.filter(r => r.sharing).map(s => planName(s.plan)).join(', ') || '없음'},
           {header:'자리 사용',min:130,max:190,cell:g => <><meter value={occupied(g).length} max={g.capacity} aria-label="내부 자리 사용" /> {occupied(g).length} / {g.capacity}</>},
           {header:'신규 배정',min:140,max:220,cell:g => {
-            const v = vacancies(g)
+            const v = g.vacancy
             return <StatusBadge tone={v.count ? 'success':'neutral'}>{v.count ? `후보 ${v.count}석` : v.reason}</StatusBadge>
           }},
           {header:'동작',min:58,max:72,cell:g => <Link className={s.link} to={`/groups/${g.id}`}>상세</Link>},
