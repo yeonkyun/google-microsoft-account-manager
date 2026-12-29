@@ -3,12 +3,14 @@ import { won } from '../../shared/money'
 import type { Member } from '../groups/model'
 import type { Quote } from './quote'
 import type { Refund } from './refunds'
+import type { Adjustment } from './invitation'
 
 export type Contact = { id:string; channelId:string; value:string }
 export type Term = {
   id:string; orderId:string; memberId:string; subscriptionId:string; name:string
   start:string; end:string; monthlyWon:number; amount:number
   quote?:Quote
+  adjustment?:Adjustment
   originalEnd?:string; declined?:boolean; canceled?:boolean
 }
 export type PaymentInput = { amount:number; date:string; memo:string }

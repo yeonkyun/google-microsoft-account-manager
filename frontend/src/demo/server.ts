@@ -25,6 +25,7 @@ import { type ProfileInput, saveProfile } from './contacts'
 import { createGroups, projectGroups, saveGroup } from './groups'
 import { type Family, type MemberChange, occupied } from '../features/groups/model'
 import { saveMember } from './members'
+import { invitationPrice } from '../features/buyers/invitation'
 import { createFiles } from './files'
 import { createPlans, savePlan } from './plans'
 import { defaults, saveReminder } from './reminders'
@@ -180,6 +181,16 @@ export function createDemo(example?:'send'|'accept'): Transport {
         throw new ApiError('LIVE_TERM','남은 이용 기간이 있습니다. 이 자리의 구독을 모두 확인하세요.',409)
       }
       const saved = saveMember(family,input)
+      if (saved.buyerId && input.status === 'sent' && input.sentOn && saved.events.filter(e => e.sentOn).length === 1) {
+        const buyer = buyers.find(b => b.id === saved.buyerId)
+        if (buyer) {
+          for (const term of buyer.terms) {
+            if (term.memberId !== saved.id || !term.quote || term.canceled) continue
+            term.adjustment = invitationPrice(term.quote,input.sentOn,subscriptions.find(s => s.id === term.subscriptionId))
+          }
+          buyer.version++
+        }
+      }
       audit.record(family.platformId,saved.id,'초대 상태',saved.status === 'released' ? '자리 반환':'기록')
       return saved
     }

@@ -1,5 +1,6 @@
 import { expect } from 'storybook/test'
 import preview from '../../.storybook/preview'
+import { day, shiftDay } from '../shared/dates'
 import { Demo } from './Demo'
 
 const meta = preview.meta({ title:'Orbit/Buyers',parameters:{layout:'fullscreen'} })
@@ -16,6 +17,25 @@ export const Paid = meta.story({
   },
 })
 export const List = meta.story({ name:'구매자 목록',render:() => <Demo path="/buyers" /> })
+export const Delayed = meta.story({
+  name:'선입금 후 초대가 하루 늦은 경우',render:() => <Demo path="/buyers/new" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.selectOptions(await canvas.findByRole('combobox',{name:'요금제'}),'2')
+    const date = canvas.getByLabelText(/초대 예정일/)
+    await userEvent.clear(date)
+    await userEvent.type(date,shiftDay(day(),-1))
+    await userEvent.type(canvas.getByRole('textbox',{name:'카카오톡 닉네임'}),'바다')
+    await userEvent.type(canvas.getByRole('textbox',{name:'입금자명'}),'예시 입금자')
+    await userEvent.type(canvas.getByLabelText('초대 이메일'),'late@example.invalid')
+    await userEvent.click(canvas.getByRole('checkbox',{name:'입금을 확인했습니다'}))
+    await userEvent.click(canvas.getByRole('button',{name:'금액 확인'}))
+    await userEvent.click(await canvas.findByRole('button',{name:'등록 확정'}))
+    await userEvent.click(await canvas.findByRole('button',{name:'직접 발송 기록'}))
+    await userEvent.click(canvas.getByRole('checkbox',{name:/직접 발송/}))
+    await userEvent.click(canvas.getByRole('button',{name:'기록 저장'}))
+    await expect(await canvas.findByText(/안내액보다 160원 적음/)).toBeVisible()
+  },
+})
 export const Expiring = meta.story({name:'기간별 만료와 연장 예상액',render:() => <Demo path="/buyers/expiring" />})
 export const Tasks = meta.story({name:'오늘 할 일과 기한',render:() => <Demo path="/tasks" />})
 export const Active = meta.story({name:'이용이 확인된 구매자',render:() => <Demo path="/buyers?show=active" />})
