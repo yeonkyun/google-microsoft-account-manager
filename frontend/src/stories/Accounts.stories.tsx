@@ -3,6 +3,15 @@ import { Demo } from './Demo'
 
 const meta = preview.meta({ title: 'Orbit/Accounts', parameters: { layout: 'fullscreen' } })
 export const List = meta.story({ name: '전체 계정과 프로필 필터', render: () => <Demo path="/accounts" /> })
+export const Benefits = meta.story({
+  name:'프로필별 학생 혜택 계정',render:() => <Demo path="/accounts" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.selectOptions(await canvas.findByRole('combobox',{name:'구독 여부'}),'student')
+    await canvas.findByRole('option',{name:'로컬 01'})
+    await userEvent.selectOptions(canvas.getByRole('combobox',{name:'프로필별 보기'}),'local')
+    await canvas.findByText('1개 중 1–1개')
+  },
+})
 export const Empty = meta.story({ name: '계정이 없는 플랫폼', render: () => <Demo path="/accounts?platform=microsoft" /> })
 export const Export = meta.story({
   name:'페이지를 넘겨 선택한 계정 내보내기',render:() => <Demo path="/accounts" />,

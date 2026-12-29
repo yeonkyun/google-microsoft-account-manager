@@ -34,7 +34,7 @@ export function projectSubscriptions(contracts:Contract[], accounts:Account[], p
     if (!plan) throw new Error('연결된 요금제가 없습니다.')
     const row = { ...item, plan, email:account?.email || '삭제된 계정', archived:!account || !!account.archivedAt,deleted:!account }
     if (account && active(row,today)) {
-      account.plans.push({ subscriptionId:row.id, name:planName(plan) })
+      account.plans.push({ subscriptionId:row.id, name:planName(plan), deal:row.deal })
       usage.get(plan.id)?.add(account.id)
     }
     return row

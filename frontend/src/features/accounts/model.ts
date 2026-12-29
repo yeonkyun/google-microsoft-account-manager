@@ -1,4 +1,5 @@
 import type { Member } from '../groups/model'
+import type { Contract } from '../subscriptions/model'
 
 export const fields = [
   ['email', '계정 이메일', 'email'], ['name', '계정 이름', 'text'], ['country', '국가', 'text'],
@@ -25,7 +26,7 @@ export type Account = {
   archivedAt: string | null
   version: number
   positions: { id: string; name: string; slot: number }[]
-  plans: { subscriptionId:string; name:string }[]
+  plans: { subscriptionId:string; name:string; deal:Contract['deal'] }[]
   used?: number
   capacity?: number
 }
