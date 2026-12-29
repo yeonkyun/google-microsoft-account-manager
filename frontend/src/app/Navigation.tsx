@@ -58,6 +58,7 @@ export function Navigation({ items, children, selector, tools, operator }: {
         <div className={styles.compact}><Brand />{selector}</div>
         {tools}
         <Link className={styles.menu} to="/menu">전체 메뉴</Link>
+        <div className={styles.compact}>{operator}</div>
       </header>
       <main id="content" className={styles.content}>{children}</main>
       <nav className={styles.dock} aria-label="빠른 이동">
