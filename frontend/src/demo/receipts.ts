@@ -7,7 +7,7 @@ export type ReceiptInput = PaymentInput & {version:number; orderId?:string; paye
 export function addReceipt(b:BuyerRecord,input:ReceiptInput) {
   const {orderId,paymentId,version} = input
   if (version !== b.version) throw new ApiError('VERSION_CONFLICT','입금 상태가 변경되었습니다. 내역을 다시 확인하세요.',409)
-  const total = b.terms.filter(t => t.orderId === orderId).reduce((n,t) => n+t.amount,0)
+  const total = b.terms.filter(t => !t.canceled && t.orderId === orderId).reduce((n,t) => n+t.amount,0)
   if (orderId && (!total || b.payments.some(p => p.orderId === orderId))) {
     throw new ApiError('BILL_CLOSED','입금 대기 중인 청구만 선택하세요.',409)
   }

@@ -13,7 +13,7 @@ function Recorder({b,orderId,close}:{b:Buyer;orderId:string;close:() => void}) {
   const {saveOnce,error,busy} = useSave()
   const [version] = useState(b.version)
   const [id,set] = useState('')
-  const amounts = b.terms.filter(t => t.orderId === orderId)
+  const amounts = b.terms.filter(t => !t.canceled && t.orderId === orderId)
   const total = amounts.reduce((n,t) => n+t.amount,0)
   const options = b.payments.filter(p => !p.orderId)
   const saved = options.find(p => p.id === id)
@@ -57,7 +57,7 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
     </div>
     {id !== undefined && <Recorder b={b} orderId={id} close={() => set(undefined)} />}
     {orders.map(key => {
-      const terms = b.terms.filter(t => t.orderId === key)
+      const terms = b.terms.filter(t => !t.canceled && t.orderId === key)
       return <div className={s.heading} key={key}>
         <div><strong>입금 대기 · {won(terms.reduce((n,t) => n+t.amount,0))}</strong>
           <p>{terms.map(t => t.name).join(' · ')} · {terms[0].start} 시작</p></div>
@@ -65,7 +65,7 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
       </div>
     })}
     {b.payments.slice().sort((a,b) => b.date.localeCompare(a.date)).map(p => {
-      const lines = b.terms.filter(t => t.orderId === p.orderId)
+      const lines = b.terms.filter(t => !t.canceled && t.orderId === p.orderId)
       const diff = p.amount-lines.reduce((n,t) => n+t.amount,0)
       return <div key={p.id}>
         <div className={s.heading}>{p.date} · {p.payer}<strong>{won(p.amount)}</strong></div>

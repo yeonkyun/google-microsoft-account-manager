@@ -15,6 +15,13 @@ export const Paid = meta.story({
   },
 })
 export const List = meta.story({ name:'구매자 목록',render:() => <Demo path="/buyers" /> })
+export const Correction = meta.story({
+  name:'연장하지 않는 구독',render:() => <Demo path="/buyers/buyer-00127" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('button',{name:'기간 관리'}))
+    await userEvent.click(canvas.getByRole('checkbox',{name:'연장하지 않음'}))
+  },
+})
 export const Transfer = meta.story({
   name:'실제 입금과 청구액의 차이',render:() => <Demo path="/buyers/buyer-00416" />,
   play:async ({canvas,userEvent}) => {
