@@ -8,6 +8,8 @@
   letter-spacing: -0.25px;
 }
 .content { max-width: 1080px; margin: 0 auto; }
+.seats { font-weight: 500; color: var(--orbit-teal); }
+.reason { font-weight: 500; color: var(--orbit-gold); }
 .content header, .brand, .row { display: flex; align-items: center; }
 .content header { gap: var(--space-20); margin-bottom: var(--space-24); }
 .brand { gap: 10px; font: 700 23px/30px var(--orbit-brand); letter-spacing: -0.9px; }

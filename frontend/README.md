@@ -28,6 +28,7 @@ npm run build-storybook
 | [Button](src/shared/ui/Button.tsx) | 기본 동작은 일반 버튼이다. 제출할 때만 `type="submit"`을 지정한다. 요청 중에는 `loading`으로 재클릭을 막는다. |
 | [TextField와 SelectField](src/shared/ui/Field.tsx) | 항상 `label`을 제공한다. 목록 필터는 `compact`로 이름을 화면에서만 숨긴다. `error`가 있으면 `hint` 대신 오류를 연결한다. |
 | [StatusBadge](src/shared/ui/StatusBadge.tsx) | `tone`과 함께 상태를 설명하는 문구를 넣는다. 클릭이 필요한 동작에는 버튼을 사용한다. |
+| [DataTable과 RowChoice](src/shared/ui/DataTable.tsx) | 열마다 `min`과 `max`를 지정하고, 행은 변경되지 않는 `id`로 식별한다. 목록에 표시할 값과 배정 제외 사유는 호출하는 화면에서 결정한다. |
 
 [공통 색상·글꼴·간격](src/shared/styles/tokens.css)은 컨트롤에서 함께 불러온다. 글꼴 파일은 npm 의존성으로 제공한다.
 
@@ -38,3 +39,9 @@ npm run build-storybook
 - 복구 이메일을 `contact@example.invalid`로 바꾸면 오류가 사라진다. 창 폭을 줄였을 때 입력값과 선택이 남는지 확인한다.
 - 업무 구분에서 ‘계정’을 선택하고 ‘정상’을 검색한다. ‘필터 초기화’는 검색 조건만 지우고, ‘예시 초기화’는 모든 값을 처음 상태로 돌린다.
 - 왼쪽에서 각 컴포넌트를 열면 기본·비활성·오류 등의 상태를 개별적으로 확인할 수 있다.
+
+## 공통 표
+
+![배정 후보에서 선택한 행과 제외한 행의 비교](previews/data-table.png)
+
+[배정 후보 예시](http://127.0.0.1:6006/?path=/story/orbit-datatable--candidates)에서 한 행을 선택한 뒤 창을 줄여 본다. 열의 최소 너비 합계가 실제 표 안쪽보다 크거나 창이 767px 이하이면 카드로 전환한다. 같은 행과 입력 요소를 계속 사용해 선택을 유지한다.
