@@ -8,7 +8,7 @@ import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { type Buyer, type Payment, unpaid } from './model'
 import { RefundDialog } from './RefundDialog'
-import { balance, pendingRefund, reasons } from './refunds'
+import { pendingRefund, reasons, refundable } from './refunds'
 import { PaymentFields, paymentFrom } from './PaymentFields'
 
 function Recorder({b,orderId,close}:{b:Buyer;orderId:string;close:() => void}) {
@@ -74,7 +74,7 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
       const status = pendingRefund(p)?.status
       return <div key={p.id}>
         <div className={s.heading}>{p.date} · {p.payer}<strong>{won(p.amount)}</strong>
-          {balance(p) > 0 && <Button variant="secondary" onClick={() => open(p)}>
+          {refundable(b,p) > 0 && <Button variant="secondary" onClick={() => open(p)}>
             {status === 'confirmed' ? '송금 확인':status === 'requested' ? '환불 금액 확인':'환불 접수'}
           </Button>}
         </div>

@@ -11,7 +11,7 @@ export type Term = {
   start:string; end:string; monthlyWon:number; amount:number
   quote?:Quote
   adjustment?:Adjustment
-  originalEnd?:string; declined?:boolean; canceled?:boolean
+  originalEnd?:string; declined?:boolean; canceled?:boolean; previous?:string
 }
 export type PaymentInput = { amount:number; date:string; memo:string }
 export type Enrollment = {

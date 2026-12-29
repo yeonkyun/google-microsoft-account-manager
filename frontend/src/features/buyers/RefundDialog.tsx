@@ -6,10 +6,11 @@ import { Button } from '../../shared/ui/Button'
 import { Dialog } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
-import type { Buyer, Payment } from './model'
-import { balance,pendingRefund,reasons } from './refunds'
+import type { Buyer, Payment, Term } from './model'
+import { balance,pendingRefund,reasons,refundable } from './refunds'
+import { difference } from './invitation'
 
-export function RefundDialog({buyer,payment:p,close}:{buyer:Buyer;payment:Payment;close:() => void}) {
+export function RefundDialog({buyer,payment:p,term,close}:{buyer:Buyer;payment:Payment;term?:Term;close:() => void}) {
   const { saveOnce,busy,error } = useSave()
   const [version] = useState(buyer.version)
   const [cancel,set] = useState(false)
@@ -19,7 +20,8 @@ export function RefundDialog({buyer,payment:p,close}:{buyer:Buyer;payment:Paymen
   const r = pendingRefund(p)
   const action = cancel ? 'withdraw':!r ? 'request':r.status === 'requested' ? 'confirm':'send'
   const submitLabel = {withdraw:'철회 기록',request:'접수 저장',confirm:'금액 확정',send:'송금 완료 기록'}[action]
-  const remaining = balance(p)
+  const remaining = refundable(buyer,p)
+  const adjusted = buyer.terms.some(t => t.orderId === p.orderId && t.adjustment && !t.canceled)
   const limit = Math.max(0,Math.min(loss,Math.floor((remaining-used)/10)))
   async function submit(form:HTMLFormElement) {
     const data = new FormData(form)
@@ -32,17 +34,21 @@ export function RefundDialog({buyer,payment:p,close}:{buyer:Buyer;payment:Paymen
     <p>{p.payer} · {p.date} · 입금 {won(p.amount)}</p>
     {buyer.terms.filter(t => t.orderId === p.orderId && !t.canceled).map(t =>
       <small key={t.id}>{t.name} · {t.start} ~ {t.end} · {won(t.amount)}</small>)}
-    <strong>남은 입금액 {won(remaining)}</strong>
+    <strong>남은 입금액 {won(remaining)}{balance(p) > remaining && ` · 연장 차감 ${won(balance(p)-remaining)} 제외`}</strong>
     {r && <>
       <p>{reasons[r.reason]} · {r.memo}</p>
       <small className={s.muted}>{timestamp(r.requestedAt)} 접수 · {r.due} 처리 기한</small>
     </>}
     <form className={s.page} onSubmit={e => {e.preventDefault();void submit(e.currentTarget)}}>
       {action === 'request' && <>
-        <SelectField label="환불 사유" name="reason" required defaultValue="">
+        {term ? <>
+          <input type="hidden" name="reason" value="delay" />
+          <input type="hidden" name="termId" value={term.id} />
+          <strong>{term.name} 초대 지연 · {won(difference(term))}</strong>
+        </> : <SelectField label="환불 사유" name="reason" required defaultValue="">
           <option value="" disabled>사유를 선택하세요</option>
-          {Object.entries(reasons).map(([v,k]) => <option key={v} value={v}>{k}</option>)}
-        </SelectField>
+          {Object.entries(reasons).map(([v,k]) => !(adjusted && v === 'delay') && <option key={v} value={v}>{k}</option>)}
+        </SelectField>}
         <TextField label="처리 기한" name="due" type="date" required defaultValue={day()} />
         <TextField label="접수 메모" name="memo" required maxLength={300} />
       </>}
@@ -57,7 +63,8 @@ export function RefundDialog({buyer,payment:p,close}:{buyer:Buyer;payment:Paymen
             <input name="verified" type="checkbox" required /></label>}
         </>}
         <TextField label="환불 예정액" name="amount" type="number" min={1} max={remaining-used-fee}
-          hint={`입금 잔액에서 제공분과 공제액을 뺀 금액 ${won(Math.max(0,remaining-used-fee))}`} required />
+          readOnly={!!r?.termId} defaultValue={r?.termId ? r.amount:undefined}
+          hint={r?.termId ? '접수한 초대 지연 차액으로 고정됩니다.' : `입금 잔액에서 제공분과 공제액을 뺀 금액 ${won(Math.max(0,remaining-used-fee))}`} required />
         <TextField label="산정 근거" name="basis" required={!!fee} maxLength={300} placeholder="대상 구독, 제공 기간과 공제 내역" />
       </>}
       {r && action === 'send' && <>

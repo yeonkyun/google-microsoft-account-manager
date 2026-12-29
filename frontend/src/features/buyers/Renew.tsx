@@ -29,7 +29,8 @@ export function Renew({buyer,groups,initialId,close}:{
   const total = lines.reduce((n,q) => n+q.amount,0)
   const message = lines.map(q => {
     const t = terms.find(t => t.id === q.previous)
-    return `${q.name} · ${t?.end} 만료\n${q.start} ~ ${q.end} · ${won(q.amount)}`
+    return `${q.name} · ${t?.end} 만료\n${q.start} ~ ${q.end} · ${won(q.amount)}` +
+      (q.credit ? ` (초대 차액 ${won(q.credit)} 차감)`:'')
   }).join('\n')
   async function submit(form:HTMLFormElement) {
     if (invalid || (total && !paid)) return
@@ -52,7 +53,8 @@ export function Renew({buyer,groups,initialId,close}:{
           {checked && <>
             <TextField label={`${t.name} 연장 시작일`} type="date" min={shiftDay(t.end,1)} required
               value={starts[t.id] ?? shiftDay(t.end,1)} onChange={e => change({...starts,[t.id]:e.target.value})} />
-            {line ? <p>{line.end}까지 · 월 {won(line.monthlyWon)} × {line.months}개월 · {won(line.amount)}</p>
+            {line ? <p>{line.end}까지 · 월 {won(line.monthlyWon)} × {line.months}개월
+              {line.credit > 0 && ` − 초대 차액 ${won(line.credit)}`} · {won(line.amount)}</p>
               : <p className={s.note}>공유 상태와 제공 기한, 기간 중복 여부를 확인하세요.</p>}
           </>}
         </div>
