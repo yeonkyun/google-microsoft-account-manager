@@ -1,6 +1,7 @@
 import {expect,test} from 'vitest'
 import {day,shiftDay} from '../shared/dates'
-import {type Charge,estimate,following} from '../features/cash/costs'
+import {type Charge,estimate,following,previousBill} from '../features/cash/costs'
+import {quote} from '../features/buyers/quote'
 import type {Subscription} from '../features/subscriptions/model'
 import {createDemo} from './server'
 
@@ -39,4 +40,40 @@ test('월말 보정으로 원래 결제일을 잃지 않고 결제한 회차만 
   await send('/subscriptions/2',input,'PATCH')
   await send('/charges',{subscriptionId:'2',version:1,due:input.nextBill,date:'2025-03-01',cost:'29000',won:29000},'POST','pay')
   expect(await read()).toMatchObject({paidThrough:'2025-03-30',nextBill:'2025-03-31'})
+})
+
+async function paid(start:string,nextBill:string) {
+  const send = createDemo()
+  const read = async () => (await send('/subscriptions?platformId=google') as Subscription[])[1]
+  const input = {...await read(),start,nextBill,paidThrough:shiftDay(nextBill,-1),maintainUntil:'2026-12-31'}
+  await send('/subscriptions/2',input,'PATCH')
+  const charge = (due:string,version:number) => send('/charges',{
+    subscriptionId:'2',version,due,date:due,cost:'29000',won:29000,
+  },'POST',String(version))
+  const before = await read()
+  await charge(nextBill,before.version)
+  return {read,charge,before,send}
+}
+
+test('2월 말 다음 결제일에서 1월 31일 회차를 복원하고 그 안의 중복 비용을 막는다',async () => {
+  const {read,charge} = await paid('2024-12-31','2025-01-31')
+  const row = await read()
+  expect(row.nextBill).toBe('2025-02-28')
+  await expect(charge('2025-02-01',row.version)).rejects.toThrow()
+  expect(previousBill(row)).toBe('2025-01-31')
+  await charge('2025-02-28',row.version)
+  expect((await read()).nextBill).toBe('2025-03-31')
+  const annual = {...row,cycle:12,start:'2024-02-29',nextBill:'2025-02-28',billingAnchor:undefined}
+  expect(previousBill(annual)).toBe(annual.start)
+  expect(following({...annual,nextBill:'2027-02-28'})).toBe('2028-02-29')
+})
+
+test('결제일을 바꾼 회차는 비용 확정과 구독 수정 뒤에도 같은 견적을 낸다',async () => {
+  const {read,send,before} = await paid('2025-07-01','2025-08-05')
+  const price = quote(before,'2025-08-05',1)
+  expect(price).toMatchObject({amount:4800,end:'2025-09-04'})
+  const row = await read()
+  expect(quote(row,'2025-08-05',1)).toEqual(price)
+  await send('/subscriptions/2',{...row,cost:'29500'},'PATCH')
+  expect(quote(await read(),'2025-08-05',1)).toEqual(price)
 })

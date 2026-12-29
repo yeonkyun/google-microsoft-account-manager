@@ -9,18 +9,24 @@ function difference(a:string,b:string) {
   return (Number(b.slice(0,4))-Number(a.slice(0,4)))*12 + Number(b.slice(5,7))-Number(a.slice(5,7))
 }
 
-export function cycleAt(s:Subscription,date:string) {
-  // 결제처의 다음 갱신일이 계산값과 다르면 그 날짜부터 새 기준을 적용한다.
-  const next = s.cycle === 1 && s.nextBill > s.start ? s.nextBill : ''
-  const gap = next ? difference(s.start,next) : 0
-  const adjusted = next && shiftMonth(s.start,gap) !== next
+export function billingAnchor(s:Contract) {
+  const anchor = s.billingAnchor || s.start
+  if (!s.nextBill) return anchor
+  return shiftMonth(anchor,difference(anchor,s.nextBill)) === s.nextBill ? anchor:s.nextBill
+}
+
+export function cycleAt(s:Subscription,date:string,step=1) {
+  // 연간 구독의 구매자 이용료는 월 단위로 계산한다.
+  const next = step === s.cycle ? billingAnchor(s) : s.start
+  const adjusted = next > s.start
+  const gap = Math.max(1,Math.round(difference(s.start,next)/step))
   const anchor = adjusted && date >= next ? next:s.start
-  let index = difference(anchor,date)
-  if (shiftMonth(anchor,index) > date) index--
-  if (adjusted && date < next && index >= gap) index = Math.max(0,gap-1)
+  let index = Math.floor(difference(anchor,date)/step)
+  if (shiftMonth(anchor,index*step) > date) index--
+  if (adjusted && date < next && index >= gap) index = gap-1
   function boundary(n:number) {
-    return adjusted && date < next && index+n >= Math.max(1,gap)
-      ? shiftMonth(next,index+n-Math.max(1,gap)) : shiftMonth(anchor,index+n)
+    return adjusted && date < next && index+n >= gap
+      ? shiftMonth(next,(index+n-gap)*step) : shiftMonth(anchor,(index+n)*step)
   }
   return { start:boundary(0), end:(months:number) => shiftDay(boundary(months),-1) }
 }
