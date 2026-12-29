@@ -13,6 +13,7 @@ import type { Enrollment } from '../features/buyers/model'
 import { enroll } from './enrollment'
 import { transactionLog } from './transactions'
 import { addReceipt, type ReceiptInput } from './receipts'
+import { createCharges,recordCharge } from './costs'
 import { refund, type RefundInput } from './refund'
 import { renew, type RenewalInput } from './renewals'
 import { type Correction, editTerm, stillInUse } from './terms'
@@ -50,6 +51,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
   const channels = createChannels()
   const buyers = createBuyers(families,projectSubscriptions(contracts,accounts,plans))
   const files = createFiles(audit)
+  const charges = createCharges(projectSubscriptions(contracts,accounts,plans))
   const once = transactionLog()
   let confirmation = ''
   const platforms = [{ id: 'google', name: 'Google' }, { id: 'microsoft', name: 'Microsoft' }]
@@ -98,6 +100,14 @@ export function createDemo(example?:'send'|'accept'): Transport {
       return saveChannel(channels,url.pathname.split('/')[2],body as Channel)
     }
     const subscriptions = projectSubscriptions(contracts, accounts, plans)
+    if (url.pathname === '/charges') {
+      if (!body) return structuredClone(charges.filter(c => c.platformId === url.searchParams.get('platformId')))
+      return once(path,key,body,() => {
+        const saved = recordCharge(charges,subscriptions,contracts,body)
+        audit.record(saved.platformId,saved.id,'구독비',saved.won === null ? '결제 기록':'확정')
+        return saved
+      })
+    }
     const groups = projectGroups(families,accounts,subscriptions)
     const correction = /^\/buyers\/([^/]+)\/terms$/.exec(url.pathname)
     if (correction && body) {

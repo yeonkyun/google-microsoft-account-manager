@@ -11,6 +11,7 @@ import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { TablePagination } from '../../shared/ui/TablePagination'
 import type { Reminder } from '../settings/reminders'
 import { Files } from './Files'
+import { Costs } from '../cash/CostDialog'
 import { Workspace } from './Workspace'
 import { active, deals, reminderDates, through } from './calendar'
 import { modes, planName, type Subscription } from './model'
@@ -134,6 +135,7 @@ export function SubscriptionDetail() {
           {!plan.workspace && plan.mode !== 'none' && <div><dt>구매자 월 이용료</dt><dd>{won(plan.monthlyWon)}</dd></div>}
         </dl>
         </section>
+        <Costs key={`costs-${row.id}`} row={row} />
         <Files key={row.id} id={row.id} />
       </div>
       <div className={s.page}>
