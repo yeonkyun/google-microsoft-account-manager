@@ -4,9 +4,9 @@ import { won } from '../../shared/money'
 import { TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 
-export function PaymentFields({total}:{total:number}) {
-  const [actual,set] = useState(String(total))
-  const diff = Number(actual)-total
+export function PaymentFields({total}:{total?:number}) {
+  const [actual,set] = useState(String(total ?? ''))
+  const diff = total === undefined ? 0:Number(actual)-total
   return <>
     <TextField type="number" label="실제 입금액" min={1} name="amount" required value={actual}
       onChange={e => set(e.target.value)} />

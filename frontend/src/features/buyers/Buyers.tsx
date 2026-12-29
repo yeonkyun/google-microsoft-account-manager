@@ -25,7 +25,7 @@ export function Summary({buyer:b}:{buyer:Buyer}) {
       { header:'구독',min:145,max:340,cell:t => t.name },
       { header:'초대 이메일',min:195,max:350,cell:t => b.seats.find(m => m.id === t.memberId)?.email || '미등록' },
       { header:'이용 기간',min:206,max:345,cell:t => `${t.start} ~ ${t.end}` },
-      { header:'입금',min:70,max:115,cell:t => due.includes(t) ? '대기':'완료' },
+      { header:'입금',min:80,max:115,cell:t => !t.amount ? '무료':due.includes(t) ? '대기':'완료' },
       { header:'이용료',min:100,max:150,align:'right',cell:t => won(t.amount) },
     ]} footer={`청구 합계 ${won(b.terms.reduce((n,t) => n+t.amount,0))} · 입금 합계 ${won(b.payments.reduce((n,p) => n+p.amount,0))}`} />
 }
@@ -35,7 +35,8 @@ export const buyerColumns:TableColumn<Buyer>[] = [
   { header:'기본 연락처',min:140,max:225,cell:b => b.contacts[0].channel },
   { header:'초대 이메일',min:205,max:357,cell:b => activeSeat(b)?.email || '미등록' },
   { header:'가까운 만료일',min:120,max:185,cell:b => closest(b) || '이용 종료' },
-  { header:'입금',min:88,max:144,cell:b => unpaid(b).length ? <StatusBadge tone="warning">대기</StatusBadge>:<StatusBadge tone="success">완료</StatusBadge> },
+  { header:'입금',min:88,max:144,cell:b => b.payments.some(p => !p.orderId) ? <StatusBadge tone="warning">미배정</StatusBadge>
+    :unpaid(b).length ? <StatusBadge tone="warning">대기</StatusBadge>:<StatusBadge tone="success">{b.payments.length ? '완료':'무료'}</StatusBadge> },
   { header:'초대 및 가입',min:120,max:194,cell:b => {
     const seat = activeSeat(b)
     return seat ? seat.email ? invitations[seat.status]:'이메일 미등록':'배정 없음'
