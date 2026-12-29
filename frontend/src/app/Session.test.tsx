@@ -8,9 +8,12 @@ import { useSave } from './useSave'
 afterEach(cleanup)
 
 function Pay() {
-  const {saveOnce,busy,error} = useSave()
+  const {saveOnce,busy,error,recovery} = useSave()
+  const pending = recovery(() => {})
   return <>
     <button type="button" disabled={busy} onClick={() => saveOnce('/payments',{amount:1000})}>입금 기록</button>
+    <button type="button" disabled={busy} onClick={() => saveOnce('/payments',{amount:2000})}>금액 변경</button>
+    {pending && <button type="button" disabled={busy} onClick={pending.repeat}>원래 입금 재시도</button>}
     {error && <p role="alert">{error.message}</p>}
   </>
 }
@@ -21,7 +24,7 @@ test('저장 응답 유실 후 재시도는 같은 키로, 성공 후 새 작업
   render(<MemoryRouter><Session send={send} demo><Pay /></Session></MemoryRouter>)
   const record = await screen.findByText('입금 기록')
   fireEvent.click(record)
-  await screen.findByRole('alert')
+  await screen.findByText('원래 입금 재시도')
   fireEvent.click(record)
   await screen.findByRole('button',{name:'입금 기록'})
   fireEvent.click(record)
@@ -31,6 +34,20 @@ test('저장 응답 유실 후 재시도는 같은 키로, 성공 후 새 작업
   expect(retry).toEqual(first)
   expect(next).toBeTruthy()
   expect(next).not.toEqual(first)
+})
+
+test('응답이 끊긴 뒤 바뀐 금액 전송을 막고 최초 요청 내용과 키로 복구한다',async () => {
+  const send = vi.fn().mockResolvedValueOnce({state:'active',name:'운영자'})
+    .mockRejectedValueOnce(new ApiError('UNAVAILABLE','저장 응답 없음',503)).mockResolvedValue({saved:true})
+  render(<MemoryRouter><Session send={send} demo><Pay /></Session></MemoryRouter>)
+  fireEvent.click(await screen.findByText('입금 기록'))
+  const repeat = await screen.findByText('원래 입금 재시도')
+  fireEvent.click(screen.getByText('금액 변경'))
+  expect(send).toHaveBeenCalledTimes(2)
+  fireEvent.click(repeat)
+  await screen.findByRole('button',{name:'입금 기록'})
+  expect(send.mock.calls[2]).toEqual(send.mock.calls[1])
+  expect(screen.queryByText('원래 입금 재시도')).toBeNull()
 })
 
 function Protected() {

@@ -11,7 +11,7 @@ import { balance,pendingRefund,reasons,refundable } from './refunds'
 import { difference } from './invitation'
 
 export function RefundDialog({buyer,payment:p,term,close}:{buyer:Buyer;payment:Payment;term?:Term;close:() => void}) {
-  const { saveOnce,busy,error } = useSave()
+  const { saveOnce,busy,error,recovery } = useSave()
   const [version] = useState(buyer.version)
   const [cancel,set] = useState(false)
   const [used,change] = useState(0)
@@ -30,7 +30,7 @@ export function RefundDialog({buyer,payment:p,term,close}:{buyer:Buyer;payment:P
       amount:Number(data.get('amount')),used,fee,loss,
     })) close()
   }
-  return <Dialog title={`${buyer.number} · 환불 처리`} busy={busy} close={close}>
+  return <Dialog title={`${buyer.number} · 환불 처리`} busy={busy} close={close} recovery={recovery(close)}>
     <p>{p.payer} · {p.date} · 입금 {won(p.amount)}</p>
     {buyer.terms.filter(t => t.orderId === p.orderId && !t.canceled).map(t =>
       <small key={t.id}>{t.name} · {t.start} ~ {t.end} · {won(t.amount)}</small>)}

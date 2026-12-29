@@ -9,7 +9,7 @@ export function useSave() {
   const [error, setError] = useState<ApiError>()
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
-  const retry = useRef<{path:string; key:string} | undefined>(undefined)
+  const [retry,setRetry] = useState<{path:string; key:string; body:string}>()
 
   async function save<T>(path: string, data: object, method = 'POST',key?:string) {
     if (pending.current) return
@@ -18,12 +18,13 @@ export function useSave() {
     setError(undefined)
     try {
       const saved = await request<T>(path, data, method,key)
-      if (key) retry.current = undefined
+      if (key) setRetry(undefined)
       await query.invalidateQueries()
       return saved
     } catch (e) {
-      if (key && e instanceof ApiError && e.status >= 400 && e.status < 500 && e.code !== 'REQUEST_KEY_REUSED') {
-        retry.current = undefined
+      if (key) {
+        const rejected = e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408
+        setRetry(rejected ? undefined : {path,key,body:JSON.stringify(data)})
       }
       setError(e instanceof ApiError ? e : new ApiError('UNKNOWN', '저장 결과를 확인할 수 없습니다. 기록을 먼저 조회하세요.', 0))
     } finally {
@@ -32,12 +33,25 @@ export function useSave() {
     }
   }
   function saveOnce<T>(path:string,data:object) {
-    if (retry.current && retry.current.path !== path) {
+    if (retry && (retry.path !== path || retry.body !== JSON.stringify(data))) {
       setError(new ApiError('UNKNOWN','앞서 저장한 거래의 처리 결과를 먼저 확인하세요.',0))
       return
     }
-    retry.current ??= {path,key:crypto.randomUUID()}
-    return save<T>(path,data,'POST',retry.current.key)
+    return save<T>(path,data,'POST',retry?.key ?? crypto.randomUUID())
   }
-  return { save, saveOnce, error, busy, clear: () => setError(undefined) }
+  function recovery<T>(done:(saved:T) => void) {
+    if (!retry) return
+    return {
+      async repeat() {
+        const saved = await save<T>(retry.path, JSON.parse(retry.body),'POST',retry.key)
+        if (saved) done(saved)
+      },
+      leave() {
+        setRetry(undefined)
+        setError(undefined)
+        void query.invalidateQueries()
+      },
+    }
+  }
+  return { save, saveOnce, recovery, error:retry ? undefined:error, busy, clear: () => setError(undefined) }
 }

@@ -40,6 +40,7 @@
 }
 .dialog::backdrop { background: rgb(17 21 46 / 42%); }
 .dialog .panel { box-shadow: none; }
+.dialogFields { display: contents; }
 .panel h2 { font-size: 19px; line-height: 28px; letter-spacing: -0.5px; }
 .note { padding: 16px; border-radius: 10px; color: var(--orbit-gold); background: #fff3dc; overflow-wrap: anywhere; }
 .tiles { display: grid; gap: 12px; grid-template-columns: repeat(4,minmax(0,1fr)); }

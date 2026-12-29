@@ -5,7 +5,7 @@ import { Session } from '../app/Session'
 import { createDemo } from '../demo/server'
 import { ApiError, type Transport } from '../shared/http/request'
 
-export function Demo({ path = '/', team, failure }: { path?: string; team?:'send'|'accept'; failure?:401|409|503 }) {
+export function Demo({ path = '/', team, failure }: { path?: string; team?:'send'|'accept'; failure?:401|409|503|'lost' }) {
   const [send] = useState(():Transport => {
     const api = createDemo(team)
     if (!failure) return api
@@ -15,7 +15,12 @@ export function Demo({ path = '/', team, failure }: { path?: string; team?:'send
         failed = true
         await api(url,{version:0,country:'대한민국',allowNew:false,accountStatus:'suspended'},'PATCH')
       }
-      if (!failed && failure !== 409 && url.startsWith('/account-options?')) {
+      if (!failed && failure === 'lost' && url === '/enrollments') {
+        failed = true
+        await api(url,...args)
+        throw new Error('저장 후 응답 유실')
+      }
+      if (!failed && (failure === 401 || failure === 503) && url.startsWith('/account-options?')) {
         failed = true
         throw new ApiError('UNAVAILABLE','운영 현황을 확인할 수 없습니다.',failure)
       }

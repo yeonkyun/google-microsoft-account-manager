@@ -12,7 +12,7 @@ import { pendingRefund, reasons, refundable } from './refunds'
 import { PaymentFields, paymentFrom } from './PaymentFields'
 
 function Recorder({b,orderId,close}:{b:Buyer;orderId:string;close:() => void}) {
-  const {saveOnce,error,busy} = useSave()
+  const {saveOnce,error,busy,recovery} = useSave()
   const [version] = useState(b.version)
   const [id,set] = useState('')
   const amounts = b.terms.filter(t => !t.canceled && t.orderId === orderId)
@@ -25,7 +25,7 @@ function Recorder({b,orderId,close}:{b:Buyer;orderId:string;close:() => void}) {
       { ...paymentFrom(data),payer:data.get('payer') }
     if (await saveOnce(`/buyers/${b.id}/payments`,{version,orderId,...body})) close()
   }
-  return <Dialog title={orderId ? '입금 확인':'미배정 입금 등록'} close={close} busy={busy}>
+  return <Dialog title={orderId ? '입금 확인':'미배정 입금 등록'} close={close} busy={busy} recovery={recovery(close)}>
     <form className={s.page} onSubmit={e => {e.preventDefault();void submit(e.currentTarget)}}>
       {amounts.map(t => <div className={s.heading} key={t.id}>
         {t.name} · {t.end}까지<strong>{won(t.amount)}</strong>

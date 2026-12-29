@@ -17,6 +17,15 @@ export const Paid = meta.story({
   },
 })
 export const List = meta.story({ name:'구매자 목록',render:() => <Demo path="/buyers" /> })
+export const LostResponse = meta.story({
+  name:'선입금 등록 후 응답이 끊긴 경우', render:() => <Demo path="/buyers/new" failure="lost" />,
+  play:async context => {
+    await Paid.play(context)
+    const {canvas,userEvent} = context
+    await userEvent.click(await canvas.findByRole('button',{name:'등록 확정'}))
+    await canvas.findByRole('button',{name:'같은 요청 재시도'})
+  },
+})
 export const Delayed = meta.story({
   name:'선입금 후 초대가 하루 늦은 경우',render:() => <Demo path="/buyers/new" />,
   play:async ({canvas,userEvent}) => {

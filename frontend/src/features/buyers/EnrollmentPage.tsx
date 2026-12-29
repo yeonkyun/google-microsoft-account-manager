@@ -28,7 +28,7 @@ export function EnrollmentPage() {
   const groups = useCollection<Group>('/groups')
   const buyers = useCollection<Buyer>('/buyers')
   const plans = useCollection<Plan>('/plans')
-  const {busy,error,clear,saveOnce} = useSave()
+  const {busy,error,clear,saveOnce,recovery} = useSave()
   const [draft,set] = useState<Options>({plan:'',id:'',months:3,date:day(),basis:'',...state})
   const [more,add] = useState<string[]>([])
   const [paid,pay] = useState(false)
@@ -60,10 +60,14 @@ export function EnrollmentPage() {
       contact:buyerId ? undefined:{channelId:String(data.get('channelId')),value:String(data.get('value'))},
       payment:paid ? paymentFrom(data):undefined})
   }
-  async function submit(input:Enrollment) {
-    const saved = await saveOnce<{id:string;unassigned:boolean}>('/enrollments',input)
-    if (saved) navigate(`/buyers/${saved.id}`,{replace:true})
+  function showBuyer(saved:{id:string}) {
+    navigate(`/buyers/${saved.id}`,{replace:true})
   }
+  async function submit(input:Enrollment) {
+    const saved = await saveOnce<{id:string}>('/enrollments',input)
+    if (saved) showBuyer(saved)
+  }
+  const unresolved = recovery(showBuyer)
   if (buyers.isPending || groups.isPending || plans.isPending) return <p role="status">등록 정보를 불러오는 중입니다.</p>
   if (buyers.error || groups.error || plans.error) return <Button onClick={() => {
     void buyers.refetch(); void groups.refetch(); void plans.refetch()
@@ -122,7 +126,8 @@ export function EnrollmentPage() {
         <Button className={s.smallConfirm} type="submit" disabled={invalid}>금액 확인</Button>
       </div>
     </form>
-    {pending && <Dialog title="금액과 배정 확인" busy={busy} close={() => confirm(undefined)}>
+    {pending && <Dialog title="금액과 배정 확인" busy={busy} recovery={unresolved}
+      close={() => unresolved ? navigate('/buyers',{replace:true}) : confirm(undefined)}>
       <p>{pending.payer} · {pending.email || '초대 이메일 미등록'}</p>
       <p>{groups.data?.find(g => g.id === pending.groupId)?.email} · 1자리</p>
       {pending.lines.map(q => <PriceSummary key={q.subscriptionId} item={q} />)}
@@ -132,7 +137,7 @@ export function EnrollmentPage() {
       <p className={s.muted}>초대는 상세에서 별도로 기록합니다. 자리나 금액이 바뀌면 확인한 입금은 미배정으로 남깁니다.</p>
       {error && <p role="alert" className={s.error}>{error.message}</p>}
       {error?.status === 409 ? <Button onClick={() => { void groups.refetch(); void buyers.refetch(); confirm(undefined) }}>다시 확인</Button> :
-        <Button loading={busy} onClick={() => void submit(pending)}>{error?.status === 0 ? '같은 요청 재시도':'등록 확정'}</Button>}
+        <Button loading={busy} onClick={() => void submit(pending)}>등록 확정</Button>}
     </Dialog>}
   </div>
 }
