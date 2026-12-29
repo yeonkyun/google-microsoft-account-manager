@@ -115,10 +115,11 @@ export function SubscriptionDetail() {
       <div className={s.actions}>
         <Link className={s.secondary} to="/subscriptions">구독 목록</Link>
         <Link className={s.secondary} to={`/plans/${row.planId}/edit`}>요금제 보기</Link>
-        <Link className={s.primary} to={`/subscriptions/${row.id}/edit`}>구독 수정</Link>
+        {!row.deleted && <Link className={s.primary} to={`/subscriptions/${row.id}/edit`}>구독 수정</Link>}
       </div>
     </div>
-    {plan.workspace && <Workspace key={row.id} row={row} />}
+    {row.deleted && <p className={s.note}>관리 계정이 삭제되어 구독과 거래 이력만 남아 있습니다.</p>}
+    {plan.workspace && !row.deleted && <Workspace key={row.id} row={row} />}
     {row.deal !== 'regular' && <p className={s.note}>혜택 기한 {row.benefitEnd || '미확인'} · 일반 요금 연장을 가정하지 않습니다. 실제 갱신 설정은 결제처에서 확인하세요.</p>}
     <div className={s.split}>
       <div className={s.page}>
@@ -138,7 +139,7 @@ export function SubscriptionDetail() {
         </dl>
         </section>
         <Costs key={`costs-${row.id}`} row={row} />
-        <Files key={row.id} id={row.id} />
+        {!row.deleted && <Files key={row.id} id={row.id} />}
       </div>
       <div className={s.page}>
         <section className={s.panel}>

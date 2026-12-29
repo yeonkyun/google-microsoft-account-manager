@@ -14,6 +14,7 @@ import type { Account } from './model'
 
 type Archived = Pick<Account, 'id' | 'email' | 'version'> & {
   archivedAt: string; trades: number; blockers: string[]
+  groupId?:string; subscriptions:{id:string;name:string}[]
 }
 type Choice = { account: Archived; action: 'erase' | 'restore' }
 
@@ -88,9 +89,16 @@ export function Archive() {
       <strong>{selection.account.email}</strong>
       <form className={s.page} onSubmit={e => { e.preventDefault(); void apply(e.currentTarget) }}>
         {erase ? <>
-          <p className={s.warning}>계정 정보와 프로필 연결을 삭제합니다. 되돌릴 수 없습니다.</p>
+          <p className={s.warning}>계정 정보, 프로필 연결과 계정 전용 증빙 파일을 삭제합니다. 되돌릴 수 없습니다.</p>
           <p>연결된 거래 {selection.account.trades}건과 초대·이용 이력은 유지합니다. 외부 계정과 정기결제는 변경되지 않습니다.</p>
-          {selection.account.blockers.length ? <p role="alert">먼저 처리할 항목 · {selection.account.blockers.join(', ')}</p> : <Reconfirm />}
+          {selection.account.blockers.length ? <>
+            <p role="alert">먼저 처리할 항목 · {selection.account.blockers.join(', ')}</p>
+            <div className={s.actions}>
+              {selection.account.groupId && <Link className={s.secondary} to={`/groups/${selection.account.groupId}`}>그룹 확인</Link>}
+              {selection.account.subscriptions.map(({id,name}) =>
+                <Link key={id} className={s.secondary} to={`/subscriptions/${id}`}>{name}</Link>)}
+            </div>
+          </> : <Reconfirm />}
         </> : <p>계정 목록과 기존 프로필에 다시 표시합니다. 신규 배정 설정은 유지됩니다.</p>}
         {failure && <p role="alert" className={s.error}>{failure.message}</p>}
         <Button type="submit" loading={busy} disabled={erase && !!selection.account.blockers.length}

@@ -26,5 +26,5 @@ export type Contract = {
   team?:Staff[]
 }
 export type Subscription = Contract & {
-  email:string; plan:Plan; archived:boolean
+  email:string; plan:Plan; archived:boolean; deleted?:boolean
 }

@@ -25,6 +25,7 @@ export function SubscriptionEditor() {
   if (queries.some(q => q.error)) return <Button onClick={() => queries.forEach(q => { void q.refetch() })}>다시 시도</Button>
   if (!accounts.data || !plans.data || !rules.data || !items.data) return <p role="status">등록 정보를 확인하고 있습니다.</p>
   const current = items.data.find(r => r.id === id)
+  if (current?.deleted) return <Link to={`/subscriptions/${current.id}`}>삭제된 계정의 구독 이력 보기</Link>
   if (id && !current) return <Link to="/subscriptions">구독 목록으로 돌아가기</Link>
   if (!accounts.data.length && !current) return <Link to="/accounts/new">먼저 관리 계정을 등록하세요</Link>
   if (!plans.data.length) return <Link to="/plans/new">먼저 요금제를 등록하세요</Link>

@@ -23,7 +23,7 @@ export type Family = {
   capacity:number; extra:number|null; subscriptionIds:string[]; members:Member[]
 }
 export type Group = Family & {
-  email:string; allowNew:boolean; accountStatus:Account['accountStatus']; archived:boolean
+  email:string; allowNew:boolean; accountStatus:Account['accountStatus']; archived:boolean; deleted?:boolean
   subscriptions:Subscription[]
 }
 
