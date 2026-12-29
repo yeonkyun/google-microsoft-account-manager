@@ -2,14 +2,20 @@ import { useState } from 'react'
 import styles from './Controls.module.css'
 import copyIcon from './icons/copy.svg'
 
-export function CopyValue({ label, value }: { label: string; value: string }) {
+export function CopyValue({ label, value, onCopy }: { label: string; value: string; onCopy?: () => Promise<unknown> }) {
   const [message, setMessage] = useState('')
   async function copy() {
     try {
       await navigator.clipboard.writeText(value)
-      setMessage('복사 완료')
     } catch {
       setMessage('직접 선택해 복사하세요.')
+      return
+    }
+    try {
+      await onCopy?.()
+      setMessage('복사 완료')
+    } catch {
+      setMessage('복사 완료 · 기록 저장 실패')
     }
   }
   return (

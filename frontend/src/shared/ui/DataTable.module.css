@@ -23,6 +23,7 @@
 .list h2 { margin: 0; font-size: 22px; line-height: 30px; letter-spacing: -0.6px; }
 .list header p, .notice { margin: 3px 0 0; font-size: 13px; line-height: 19px; color: var(--orbit-muted); }
 .filters { min-height: 60px; border-top: 1px solid var(--orbit-line); }
+.filters:has(input[type="date"]) { align-items: end; }
 .filters > * { max-width: 100%; }
 .filters > :has(input[type="search"]) { flex: 1 1 240px; max-width: min(448px, 100%); }
 .notice { min-height: 144px; justify-content: center; overflow-wrap: anywhere; }

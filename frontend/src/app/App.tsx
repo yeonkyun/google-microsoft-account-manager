@@ -3,6 +3,8 @@ import logout from '../shared/ui/icons/logout.svg'
 import { useSession } from './Session'
 import { PlatformScope, PlatformSelect } from './Platform'
 import { Platforms } from '../features/settings/Platforms'
+import { ActivityLog } from '../features/settings/Activity'
+import activity from '../shared/ui/icons/activity.svg'
 import { AccountList } from '../features/accounts/AccountList'
 import { AccountImport } from '../features/accounts/AccountImport'
 import { Archive } from '../features/accounts/Archive'
@@ -18,6 +20,7 @@ const items: Destination[] = [
   { path: '/accounts', title: '계정 관리', short: '계정', icon: accounts, group: '계정 및 구독' },
   { path: '/profiles', title: '브라우저 프로필', icon: profiles, group: '계정 및 구독' },
   { path: '/settings/platforms', title: '설정', group: '운영 설정' },
+  { path: '/activity', title: '열람 기록', icon: activity, group: '운영 설정' },
   { path: '/guide', title: '이용 안내', group: '운영 설정' },
 ]
 
@@ -36,6 +39,7 @@ export function App() {
         <Route path="/" element={<Menu items={items} />} />
         <Route path="/menu" element={<Menu items={items} />} />
         <Route path="/settings/platforms" element={<Platforms />} />
+        <Route path="/activity" element={<ActivityLog />} />
         <Route path="/profiles" element={<Profiles />} />
         <Route path="/accounts" element={<AccountList />} />
         <Route path="/accounts/archive" element={<Archive />} />

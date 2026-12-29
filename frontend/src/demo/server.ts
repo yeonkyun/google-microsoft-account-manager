@@ -4,6 +4,8 @@ import { createAccounts, editAccount, searchAccounts } from './accounts'
 import { importAccounts, type ImportRequest } from './import'
 import { createProfiles, profilesRequest } from './profiles'
 import { archiveInfo, changeArchive } from './archive'
+import { fields } from '../features/accounts/model'
+import { createActivity } from './activity'
 
 export function createDemo(): Transport {
   let signedIn = true
@@ -14,9 +16,10 @@ export function createDemo(): Transport {
     a.id = `archive-${i}`
     a.email = `old.0${i+1}@example.invalid`
     a.positions = []
-    a.archivedAt = '2026-07-17T10:00:00+09:00'
+    a.archivedAt = new Date(Date.now() - (15 + i*45)*60000).toISOString()
   })
   accounts.push(...archived)
+  const audit = createActivity(accounts)
   let confirmation = ''
   const platforms = [{ id: 'google', name: 'Google' }, { id: 'microsoft', name: 'Microsoft' }]
   return async (path, body, method) => {
@@ -31,24 +34,52 @@ export function createDemo(): Transport {
     if (path.startsWith('/session')) return { state: signedIn ? 'active' : 'anonymous', name: '운영자' }
     if (!signedIn) throw new ApiError('AUTH_REQUIRED', '다시 로그인해 주세요.', 401)
     const url = new URL(path, 'https://orbit.invalid')
+    if (url.pathname === '/activity') return structuredClone(audit.events.filter(row => row.platformId === url.searchParams.get('platformId')))
+    const copy = /^\/accounts\/([^/]+)\/copy$/.exec(path)
+    if (copy && body) {
+      const account = accounts.find(row => row.id === copy[1])
+      const field = fields.find(([key]) => key === (body as { field:string }).field)
+      if (!account || !field) throw new ApiError('INVALID_FIELD', '기록할 항목을 확인하세요.', 400)
+      audit.record(account.platformId,account.id,field[1],'복사')
+      return { recorded:true }
+    }
     if (url.pathname === '/archive') return accounts
       .filter(a => a.platformId === url.searchParams.get('platformId') && a.archivedAt).map(archiveInfo)
     const action = /^\/accounts\/([^/]+)\/(archive|restore|erase)$/.exec(path)
     if (action && body) {
       const confirmed = confirmation === `${action[2]}/${action[1]}`
       confirmation = ''
-      return changeArchive(accounts, profiles, action[1], action[2], (body as Account).version, confirmed)
+      const target = accounts.find(row => row.id === action[1])
+      const result = changeArchive(accounts, profiles, action[1], action[2], (body as Account).version, confirmed)
+      if (target) audit.record(target.platformId, target.id,'관리 계정', action[2] === 'erase' ? '삭제' : action[2] === 'restore' ? '복원' : '보관')
+      return result
     }
-    if (url.pathname.split('/')[1] === 'profiles') return profilesRequest(profiles, accounts, url, body)
+    if (url.pathname.split('/')[1] === 'profiles') {
+      const result = profilesRequest(profiles, accounts, url, body)
+      if (!Array.isArray(result)) {
+        const profile = profiles.get(result.id)
+        if (profile) audit.record(profile.platformId, profile.id,'프로필', method === 'PUT' ? '배치' : '등록')
+      }
+      return result
+    }
     if (path === '/accounts/search') return searchAccounts(accounts, body as Search)
     if (path === '/accounts/import' || path === '/accounts/import/preview') {
-      return importAccounts(accounts, body as ImportRequest, path.endsWith('/preview'))
+      const input = body as ImportRequest
+      const result = importAccounts(accounts, input, path.endsWith('/preview'))
+      const count = result.filter(row => row.status === '등록 완료').length
+      if (count) audit.record(input.platformId,`${count}개`,'관리 계정','가져오기')
+      return result
     }
     if (path === '/accounts' || /^\/accounts\/[^/]+$/.test(path)) {
       const id = path.split('/')[2]
-      if (body) return editAccount(accounts, id, body as Partial<Account>)
+      if (body) {
+        const saved = editAccount(accounts, id, body as Partial<Account>)
+        audit.record(saved.platformId, saved.id,'관리 계정', id ? '수정' : '등록')
+        return saved
+      }
       const found = accounts.find(row => row.id === id)
       if (!found) throw new ApiError('ACCOUNT_NOT_FOUND', '계정을 찾을 수 없습니다.', 404)
+      audit.record(found.platformId,found.id,'관리 계정','조회')
       return structuredClone(found)
     }
     if (path === '/platforms' && !body) return structuredClone(platforms)
@@ -61,6 +92,7 @@ export function createDemo(): Transport {
       const saved = current || { id: crypto.randomUUID(), name }
       if (!current) platforms.push(saved)
       saved.name = name
+      audit.record(saved.id,saved.id,'플랫폼',current ? '수정':'등록')
       return { ...saved }
     }
     throw new ApiError('NOT_FOUND', '요청을 찾을 수 없습니다.', 404)

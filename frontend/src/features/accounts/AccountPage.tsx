@@ -46,7 +46,8 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
           <div className={s.heading}><h2>계정 정보</h2><AccountStatus status={account.accountStatus} /></div>
           <dl className={s.values}>
             {fields.map(([key, label]) => <div key={key}>
-              <dt>{label}</dt><dd>{account[key] ? <CopyValue label={label} value={account[key]} /> : '미등록'}</dd>
+              <dt>{label}</dt><dd>{account[key] ? <CopyValue label={label} value={account[key]}
+                onCopy={() => request(`/accounts/${account.id}/copy`,{ field:key })} /> : '미등록'}</dd>
             </div>)}
             <div><dt>신규 배정</dt><dd>{account.allowNew ? '허용' : '중지'}</dd></div>
           </dl>
