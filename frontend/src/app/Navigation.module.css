@@ -101,7 +101,7 @@
   .shell h1 { font-size: 23px; }
   .top { left: 0; padding: 0 16px; }
   .rail { top: var(--top); padding: 12px 8px; }
-  .rail > :not(nav), .rail nav p, .rail .entry span { display: none; }
+  .rail > :not(nav), .rail .brand, .rail nav p, .rail .entry span { display: none; }
   .compact { display: flex; align-items: center; gap: 16px; }
   .rail .entry, .dock .entry {
     padding: 0;
@@ -121,7 +121,8 @@
   .top { padding-inline: 12px; }
   .compact { min-width: 0; }
   .compact:first-child { flex: 1; justify-content: space-between; }
-  .compact .platform { max-width: 130px; }
+  .compact .platform { max-width: 138px; }
+  .compact .platform div select { padding-inline: 6px 24px; background-position: right 8px center; }
   .menu { white-space: nowrap; }
   .demo { position: absolute; left: 52px; top: 45px; font-size: 10px; padding: 0 4px; }
 }
@@ -130,7 +131,7 @@
   .top { padding-inline: 6px; }
   .compact .brand { font-size: 17px; gap: 4px; }
   .demo { left: 44px; }
-  .compact .platform div select { padding-inline: 6px 24px; background-position: right 8px center; }
+  .compact .platform div select { font-size: 14px; padding-inline: 4px 16px; background-position: right 4px center; }
 }
 @media (max-width: 767px) {
   .rail, .dock span { display: none; }

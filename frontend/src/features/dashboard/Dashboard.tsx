@@ -1,0 +1,115 @@
+import {Link} from 'react-router'
+import {useCollection} from '../../app/useCollection'
+import {day} from '../../shared/dates'
+import {won} from '../../shared/money'
+import {Button} from '../../shared/ui/Button'
+import plus from '../../shared/ui/icons/plus.svg'
+import search from '../../shared/ui/icons/search.svg'
+import s from '../../shared/ui/Page.module.css'
+import {statuses,type Account} from '../accounts/model'
+import {ExpiryTable} from '../buyers/Expiring'
+import type {Buyer} from '../buyers/model'
+import {expirations,inUse,people} from '../buyers/usage'
+import type {Charge,Rate} from '../cash/costs'
+import {monthly} from '../cash/monthly'
+import type {Group} from '../groups/model'
+import type {Reminder} from '../settings/reminders'
+import type {Subscription,Plan} from '../subscriptions/model'
+import {TaskList} from './TaskList'
+import {buckets,capacity} from './summary'
+import d from './Dashboard.module.css'
+
+function Chart({dates,days}:{dates:string[];days:number}) {
+  const bars = buckets(dates,days)
+  const max = Math.max(1,...bars.map(b => b.count))
+  return <figure className={d.chart} aria-label="기간별 만료 구독 수">
+    {bars.map(({start,end,count},i) => {
+      const label = start === end ? start:`${start} ~ ${end}`
+      return <div key={start} title={`${label} · ${count}건`}>
+        <small>{count}건</small><i style={{height:count*52/max || 1}} />
+        <time dateTime={start}>{start === end && !i ? '오늘':start.slice(5).replace('-','.')}{start !== end && '~'}</time>
+      </div>
+    })}
+  </figure>
+}
+
+export function Dashboard() {
+  const accounts = useCollection<Pick<Account,'id'|'accountStatus'>>('/account-options')
+  const groups = useCollection<Group>('/groups')
+  const plans = useCollection<Plan>('/plans')
+  const buyers = useCollection<Buyer>('/buyers')
+  const subscriptions = useCollection<Subscription>('/subscriptions')
+  const rules = useCollection<Reminder>('/reminders')
+  const charges = useCollection<Charge>('/charges')
+  const rates = useCollection<Rate>('/rates')
+  const failed = [accounts,groups,plans,buyers,subscriptions,rules,charges,rates].find(q => q.error)
+  if (failed) return <div role="alert">대시보드를 불러오지 못했습니다. <Button onClick={() => failed.refetch()}>다시 시도</Button></div>
+  if (!accounts.data || !groups.data || !buyers.data || !plans.data || !rules.data ||
+    !subscriptions.data || !charges.data || !rates.data) return <p role="status">운영 현황을 확인하고 있습니다.</p>
+  const today = day()
+  const members = groups.data
+  const reminder = rules.data.find(r => r.kind === 'buyer')
+  const days = reminder?.days ?? 0
+  const due = expirations(buyers.data,members,days,today)
+  const todayCount = people(due.filter(r => r.t.end === today))
+  const active = buyers.data.map(b => inUse(b,members,today)).filter(terms => terms.length)
+  const flags = Object.entries(statuses).map(([status,name]) => ({
+    status,name,count:accounts.data.filter(a => a.accountStatus === status).length,
+  }))
+  const seats = capacity(members,plans.data,today)
+  const cash = monthly(today.slice(0,7),buyers.data,subscriptions.data,charges.data,rates.data,today)
+  const {income,expense,refund,forecast,unknown,pending,upcoming} = cash
+  return <div className={`${s.page} ${d.dashboard}`}>
+    <div className={`${s.heading} ${d.head}`}>
+      <h1>대시보드</h1>
+      <div className={s.actions}>
+        <Link to="/quotes" className={s.secondary}><img src={search} height="16" alt="" />배정 후보</Link>
+        <Link to="/buyers/new" className={s.primary}><img src={plus} alt="" />구매자 등록</Link>
+      </div>
+    </div>
+    <section className={d.metrics} aria-label="운영 현황">
+      <div>
+        <Link to="/accounts?status=all">계정<strong>{accounts.data.length}<small>개</small></strong></Link>
+        <div className={d.flags}>{flags.filter(f => f.count || f.status === 'active').map(f =>
+          <Link key={f.status} data-status={f.status} to={`/accounts?status=${f.status}`}>{f.name} {f.count}</Link>)}</div>
+      </div>
+      <Link to="/buyers/expiring">{days ? `${days}일 내 만료 예정`:'오늘 만료 예정'}
+        <strong>{people(due)}<small>명</small></strong><span>오늘 {todayCount}명 · 구독 {due.length}건</span>
+      </Link>
+      <Link to="/buyers?show=active">이용 중인 구매자<strong>{active.length}<small>명</small></strong>
+        <span>이용 중인 구독 {active.flat().length}건</span>
+      </Link>
+      <Link to="/quotes">신규 배정 후보<strong>{seats.count}<small>석</small></strong>
+        <span>후보 {seats.groups}그룹 · 확인 필요 {seats.unknown}그룹</span>
+      </Link>
+    </section>
+    <div className={d.content}>
+      <div className={d.expiry}>
+        {reminder?.active ? <ExpiryTable compact rows={due} groups={members} days={days}
+          filters={<Chart days={days} dates={due.map(r => r.t.end)} />} /> :
+          <section className={s.panel}><h2>만료 예정 구매자</h2><Link to="/settings/reminders">만료 알림이 꺼져 있습니다. 알림 설정 열기</Link></section>}
+      </div>
+      <div className={d.tasks}><TaskList compact /></div>
+      <section className={`${d.supply} ${s.panel}`}>
+        <div className={s.heading}><h2>상품별 배정 후보</h2><Link to="/quotes">금액 확인 ›</Link></div>
+        <div className={d.plans}>
+          {seats.plans.map(p => <Link key={p.id} to={`/quotes?plan=${p.id}`}>
+            <span title={p.name}>{p.name}</span><b>{p.count}석</b>
+            <i><i style={{width:`${p.count*100/seats.count}%`}} /></i>
+            <small>후보 그룹 {p.groups}개</small>
+          </Link>)}
+        </div>
+        {!seats.plans.length && <p>배정 가능한 자리가 없습니다. <Link to="/groups"><u>가족 그룹 확인</u></Link></p>}
+      </section>
+      <Link className={d.forecast} to="/cash?show=all">월말까지 결제 예정
+        <strong>{unknown && upcoming.length === unknown ? '환율 확인 필요':won(forecast)}</strong>
+        <small>{upcoming.length}건 · {unknown ? `환율 미확인 ${unknown}건 제외`:'예상 금액'}</small>
+      </Link>
+      <section aria-label="이번 달 입출금" className={d.cash}>
+        <Link to="/cash?show=입금">{Number(today.slice(5,7))}월 입금 <strong className={s.success}>{won(income)}</strong></Link>
+        <Link to="/cash?show=환불">환불 완료 <strong>{won(refund)}</strong></Link>
+        <Link to="/cash?show=구독비">확정 구독비{pending.length > 0 && ` · 미확정 ${pending.length}건`} <strong>{won(expense)}</strong></Link>
+      </section>
+    </div>
+  </div>
+}

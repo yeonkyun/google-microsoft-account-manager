@@ -79,7 +79,8 @@ export function Offer() {
   const groups = useCollection<Group>('/groups')
   const plans = useCollection<Plan>('/plans')
   const available = plans.data?.filter(p => !p.workspace && p.mode !== 'none') || []
-  const [view,set] = useView('offer',{plan:'',months:3,date:day(),id:'',basis:''})
+  const target = params.get('plan')
+  const [view,set] = useView('offer',{plan:'',months:3,date:day(),id:'',basis:''},target ? {plan:target}:undefined)
   const planId = view.plan || params.get('plan') || firstPlan(available,groups.data || [])
   const {date,months} = view
   const rows = candidates(groups.data || [],planId,date,months)

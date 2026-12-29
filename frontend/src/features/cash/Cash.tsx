@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {Link} from 'react-router'
+import {Link,useSearchParams} from 'react-router'
 import {usePlatform,useView} from '../../app/Platform'
 import {useCollection} from '../../app/useCollection'
 import {useSave} from '../../app/useSave'
@@ -45,7 +45,10 @@ export function Cash() {
   const rates = useCollection<Rate>('/rates')
   const today = day()
   const now = today.slice(0,7)
-  const [view,set] = useView('cash',{month:now,search:'',type:'',page:1})
+  const [params] = useSearchParams()
+  const initial = params.get('show')
+  const [view,set] = useView('cash',{month:now,search:'',type:'',page:1},
+    initial ? {type:['입금','환불','구독비'].includes(initial) ? initial:''}:undefined)
   const {month,search,type} = view
   const [rate,setRate] = useState<Rate>()
   const [edit,setEdit] = useState<{row:Subscription;charge?:Charge}>()

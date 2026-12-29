@@ -23,6 +23,7 @@ import { Buyers } from '../features/buyers/Buyers'
 import { Expiring } from '../features/buyers/Expiring'
 import { Cash } from '../features/cash/Cash'
 import { Bell,TaskList } from '../features/dashboard/TaskList'
+import { Dashboard } from '../features/dashboard/Dashboard'
 import cash from '../shared/ui/icons/cash.svg'
 import { BuyerPage } from '../features/buyers/BuyerPage'
 import { Offer } from '../features/buyers/Offer'
@@ -34,7 +35,7 @@ import { type Destination, Menu, Navigation } from './Navigation'
 import styles from './Navigation.module.css'
 
 const items: Destination[] = [
-  { path: '/', title: '홈', group: '홈' },
+  { path: '/', title: '대시보드', short:'홈', group: '홈' },
   { path: '/buyers', title:'구매자 관리', short:'구매자', group:'홈', icon:buyers },
   { path: '/buyers/new', title:'구매자 등록', short:'등록', group:'홈' },
   { path: '/cash', title:'정산', group:'홈', icon:cash },
@@ -60,7 +61,7 @@ export function App() {
       </div>}>
       <Routes>
         <Route path="/login" element={<Navigate to="/" replace />} />
-        <Route path="/" element={<Menu items={items} />} />
+        <Route path="/" element={<Dashboard />} />
         <Route path="/menu" element={<Menu items={items} />} />
         <Route path="/buyers" element={<Buyers />} />
         <Route path="/buyers/new" element={<EnrollmentPage />} />

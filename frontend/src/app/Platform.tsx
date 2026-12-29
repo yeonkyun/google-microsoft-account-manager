@@ -48,11 +48,14 @@ export function PlatformScope({ children }: { children: ReactNode }) {
   return <Context value={{ platform, options: data, choose, views }} key={platform.id}>{children}</Context>
 }
 
-export function useView<T>(name: string, initial: T): [T, (next: T) => void] {
+export function useView<T>(name: string, initial: T, fromLink?: Partial<T>): [T, (next: T) => void] {
   const { views, platform } = usePlatform()
+  const location = useLocation()
   const key = `${platform.id}:${name}`
-  const [value, set] = useState(() => views.get(key) as T ?? initial)
-  return [value, next => { views.set(key, next); set(next) }]
+  const entry = `${key}:entry`
+  const [value, set] = useState(() => fromLink && views.get(entry) !== location.key ?
+    {...initial,...fromLink}:views.get(key) as T ?? initial)
+  return [value, next => { views.set(entry,location.key); views.set(key, next); set(next) }]
 }
 
 export function PlatformSelect() {
