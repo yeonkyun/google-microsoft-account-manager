@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useCollection } from '../../app/useCollection'
 import { useSave } from '../../app/useSave'
@@ -26,7 +26,6 @@ export function BuyerPage() {
   const [invite,select] = useState<Buyer['seats'][number]>()
   const group = groups.data?.find(g => g.id === invite?.groupId)
   const {save,error:failure,busy} = useSave()
-  useLayoutEffect(() => { window.scrollTo(0,0) },[])
   const b = data?.find(row => row.id === id)
   if (error) return <Button onClick={() => refetch()}>구매자 다시 불러오기</Button>
   if (isPending) return <p role="status">구매자 정보를 불러오는 중입니다.</p>
