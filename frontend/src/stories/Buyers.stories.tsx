@@ -15,6 +15,12 @@ export const Paid = meta.story({
   },
 })
 export const List = meta.story({ name:'구매자 목록',render:() => <Demo path="/buyers" /> })
+export const Refund = meta.story({
+  name:'환불 요청 접수',render:() => <Demo path="/buyers/buyer-00127" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('button',{name:'환불 접수'}))
+  },
+})
 export const Correction = meta.story({
   name:'연장하지 않는 구독',render:() => <Demo path="/buyers/buyer-00127" />,
   play:async ({canvas,userEvent}) => {

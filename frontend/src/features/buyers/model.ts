@@ -2,6 +2,7 @@ import { day } from '../../shared/dates'
 import { won } from '../../shared/money'
 import type { Member } from '../groups/model'
 import type { Quote } from './quote'
+import type { Refund } from './refunds'
 
 export type Contact = { id:string; channelId:string; value:string }
 export type Term = {
@@ -15,7 +16,7 @@ export type Enrollment = {
   groupId:string; version:number; platformId:string; buyerId?:string; confirmed?:boolean
   contact?:Pick<Contact,'channelId'|'value'>; payer:string; email:string; lines:Quote[]; payment?:PaymentInput
 }
-export type Payment = PaymentInput & { id:string; orderId?:string; payer:string; confirmedAt?:string }
+export type Payment = PaymentInput & { id:string; orderId?:string; payer:string; confirmedAt?:string; refunds?:Refund[] }
 export type BuyerRecord = {
   id:string; number:string; platformId:string; version:number
   contacts:Contact[]; payer:string; memo:string; events:{time:string; title:string}[]

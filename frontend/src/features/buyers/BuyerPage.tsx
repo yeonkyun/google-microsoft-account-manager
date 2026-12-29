@@ -14,6 +14,7 @@ import { ProfileDialog } from './Contacts'
 import { Summary } from './Buyers'
 import { type Buyer, latestTerms } from './model'
 import { TermEditor } from './TermEditor'
+import { balance } from './refunds'
 
 export function BuyerPage() {
   const {id} = useParams()
@@ -48,7 +49,7 @@ export function BuyerPage() {
           <Button disabled={!groups.data} onClick={() => open(true)}>이용 연장</Button>}
       </div>
     </div>
-    {b.payments.some(p => !p.orderId) && <p role="status" className={s.note}>미배정 입금이 있습니다. 배정 조건을 확인한 뒤 기존 입금을 연결하거나 환불을 기록하세요.</p>}
+    {b.payments.some(p => !p.orderId && balance(p) > 0) && <p role="status" className={s.note}>미배정 입금이 있습니다. 배정 조건을 확인한 뒤 기존 입금을 연결하거나 환불을 기록하세요.</p>}
     <Summary buyer={b} />
     <div className={s.split}>
       <div className={s.page}>
