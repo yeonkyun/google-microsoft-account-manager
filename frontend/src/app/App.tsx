@@ -1,0 +1,36 @@
+import { Link, Route, Routes } from 'react-router'
+import { type Destination, Menu, Navigation } from './Navigation'
+import styles from './Navigation.module.css'
+
+const items: Destination[] = [
+  { path: '/', title: '홈', group: '홈' },
+  { path: '/guide', title: '이용 안내', group: '운영 설정' },
+]
+
+export function App() {
+  return (
+    <Navigation items={items}>
+      <Routes>
+        <Route path="/" element={<Menu items={items} />} />
+        <Route path="/menu" element={<Menu items={items} />} />
+        <Route path="/guide" element={
+          <section className={styles.sheet}>
+            <h1>이용 안내</h1>
+            <h2>계정과 구매자</h2>
+            <p>직접 관리하는 계정을 등록하고, 구독에 초대한 사람은 구매자로 구분합니다. 같은 구매자에게 여러 연락처를 연결할 수 있습니다.</p>
+            <h2>구독과 요금제</h2>
+            <p>요금제에 통화와 월 이용료를 정하고, 계정별 구독에 결제일과 혜택 종료일을 기록합니다.</p>
+            <h2>입금과 초대</h2>
+            <p>입금과 초대를 따로 기록합니다. 초대 이메일을 나중에 받아도 입금 내역을 먼저 남길 수 있습니다.</p>
+          </section>
+        } />
+        <Route path="*" element={
+          <section className={styles.sheet}>
+            <h1>페이지를 찾을 수 없습니다</h1>
+            <Link to="/menu">전체 메뉴로 이동</Link>
+          </section>
+        } />
+      </Routes>
+    </Navigation>
+  )
+}
