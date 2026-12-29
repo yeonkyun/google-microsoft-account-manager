@@ -1,40 +1,45 @@
 import { Link, Navigate, Route, Routes } from 'react-router'
-import {useState} from 'react'
+import {lazy,Suspense,useState} from 'react'
+import {RouteBoundary} from './RouteBoundary'
 import {Search,SearchBox} from '../features/dashboard/Search'
 import logout from '../shared/ui/icons/logout.svg'
 import { useSession } from './Session'
 import { PlatformScope, PlatformSelect } from './Platform'
-import { ReminderSettings } from '../features/settings/ReminderSettings'
-import { Channels } from '../features/settings/ChannelSettings'
-import { Platforms } from '../features/settings/Platforms'
-import { ActivityLog } from '../features/settings/Activity'
 import activity from '../shared/ui/icons/activity.svg'
-import { AccountList } from '../features/accounts/AccountList'
-import { AccountImport } from '../features/accounts/AccountImport'
-import { Archive } from '../features/accounts/Archive'
-import { AccountForm, AccountPage } from '../features/accounts/AccountPage'
 import accounts from '../shared/ui/icons/accounts.svg'
 import profiles from '../shared/ui/icons/profiles.svg'
-import { SubscriptionEditor } from '../features/subscriptions/SubscriptionEditor'
-import { SubscriptionDetail, Subscriptions } from '../features/subscriptions/Subscriptions'
 import subscriptions from '../shared/ui/icons/subscriptions.svg'
-import { PlanEditor, Plans } from '../features/subscriptions/Plans'
 import plans from '../shared/ui/icons/plans.svg'
-import { Groups } from '../features/groups/Groups'
 import { Buyers } from '../features/buyers/Buyers'
 import { Expiring } from '../features/buyers/Expiring'
-import { Cash } from '../features/cash/Cash'
 import { Bell,TaskList } from '../features/dashboard/TaskList'
 import { Dashboard } from '../features/dashboard/Dashboard'
 import cash from '../shared/ui/icons/cash.svg'
-import { BuyerPage } from '../features/buyers/BuyerPage'
 import { Offer } from '../features/buyers/Offer'
-import { EnrollmentPage } from '../features/buyers/EnrollmentPage'
 import buyers from '../shared/ui/icons/buyers.svg'
 import groups from '../shared/ui/icons/groups.svg'
-import { Profiles } from '../features/accounts/Profiles'
 import { type Destination, Menu, Navigation } from './Navigation'
 import styles from './Navigation.module.css'
+
+const ReminderSettings = lazy(() => import('../features/settings/ReminderSettings').then(m => ({default:m.ReminderSettings})))
+const Channels = lazy(() => import('../features/settings/ChannelSettings').then(m => ({default:m.Channels})))
+const Platforms = lazy(() => import('../features/settings/Platforms').then(m => ({default:m.Platforms})))
+const ActivityLog = lazy(() => import('../features/settings/Activity').then(m => ({default:m.ActivityLog})))
+const AccountList = lazy(() => import('../features/accounts/AccountList').then(m => ({default:m.AccountList})))
+const AccountImport = lazy(() => import('../features/accounts/AccountImport').then(m => ({default:m.AccountImport})))
+const Archive = lazy(() => import('../features/accounts/Archive').then(m => ({default:m.Archive})))
+const AccountForm = lazy(() => import('../features/accounts/AccountPage').then(m => ({default:m.AccountForm})))
+const AccountPage = lazy(() => import('../features/accounts/AccountPage').then(m => ({default:m.AccountPage})))
+const SubscriptionEditor = lazy(() => import('../features/subscriptions/SubscriptionEditor').then(m => ({default:m.SubscriptionEditor})))
+const SubscriptionDetail = lazy(() => import('../features/subscriptions/Subscriptions').then(m => ({default:m.SubscriptionDetail})))
+const Subscriptions = lazy(() => import('../features/subscriptions/Subscriptions').then(m => ({default:m.Subscriptions})))
+const PlanEditor = lazy(() => import('../features/subscriptions/Plans').then(m => ({default:m.PlanEditor})))
+const Plans = lazy(() => import('../features/subscriptions/Plans').then(m => ({default:m.Plans})))
+const Groups = lazy(() => import('../features/groups/Groups').then(m => ({default:m.Groups})))
+const Cash = lazy(() => import('../features/cash/Cash').then(m => ({default:m.Cash})))
+const BuyerPage = lazy(() => import('../features/buyers/BuyerPage').then(m => ({default:m.BuyerPage})))
+const EnrollmentPage = lazy(() => import('../features/buyers/EnrollmentPage').then(m => ({default:m.EnrollmentPage})))
+const Profiles = lazy(() => import('../features/accounts/Profiles').then(m => ({default:m.Profiles})))
 
 const items: Destination[] = [
   { path: '/', title: '대시보드', short:'홈', group: '홈' },
@@ -65,6 +70,8 @@ function Workspace() {
         <strong>{session.name}</strong>
         <button type="button" onClick={session.logout} aria-label="로그아웃"><img src={logout} alt="" /></button>
       </div>}>
+      <RouteBoundary>
+      <Suspense fallback={<p className={styles.sheet} role="status">화면을 불러오는 중입니다.</p>}>
       <Routes>
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/" element={<Dashboard />} />
@@ -116,6 +123,8 @@ function Workspace() {
           </section>
         } />
       </Routes>
+      </Suspense>
+      </RouteBoundary>
     </Navigation>
   )
 }

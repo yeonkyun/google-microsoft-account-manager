@@ -94,6 +94,7 @@
   box-shadow: 0 0 0 1px var(--orbit-line);
 }
 .sheet h1 { margin-bottom: 20px; }
+.recovery { margin-top: 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .sheet h2 { margin: 20px 0 4px; font-size: 17px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; }
 .grid .entry { border: 1px solid var(--orbit-line); min-height: 56px; }
