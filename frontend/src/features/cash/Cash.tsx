@@ -1,0 +1,141 @@
+import {useState} from 'react'
+import {Link} from 'react-router'
+import {usePlatform,useView} from '../../app/Platform'
+import {useCollection} from '../../app/useCollection'
+import {useSave} from '../../app/useSave'
+import {day,shiftMonth} from '../../shared/dates'
+import {money,won} from '../../shared/money'
+import {Button} from '../../shared/ui/Button'
+import {DataTable} from '../../shared/ui/DataTable'
+import {Dialog} from '../../shared/ui/Dialog'
+import {TextField,SelectField} from '../../shared/ui/Field'
+import s from '../../shared/ui/Page.module.css'
+import {StatusBadge} from '../../shared/ui/StatusBadge'
+import {TablePagination} from '../../shared/ui/TablePagination'
+import type {Buyer} from '../buyers/model'
+import type {Subscription} from '../subscriptions/model'
+import {CostDialog,initialRate,RateFields} from './CostDialog'
+import {type Rate,type Charge,estimate} from './costs'
+import {monthly} from './monthly'
+
+function EditRate({initial,close}:{initial:Rate;close:()=>void}) {
+  const {platform} = usePlatform()
+  const {busy,save,error} = useSave()
+  const [rate,set] = useState(initial)
+  const valid = estimate('1',rate.currency,rate) !== null
+  return <Dialog title={`${rate.currency} 예상 환율`} close={close} busy={busy}>
+    <form className={s.page} onSubmit={async e => {
+      e.preventDefault()
+      if (valid && await save('/rates',{...rate,platformId:platform.id},'PUT')) close()
+    }}>
+      <p>직접 입력한 환율은 {platform.name}의 같은 통화 결제 예정액에 적용합니다. 이미 기록한 비용은 유지합니다.</p>
+      <RateFields rate={rate} set={set} required />
+      {!valid && rate.rate && <p className={s.error}>0보다 큰 환율을 소수점 여섯 자리까지 입력하세요.</p>}
+      {error && <p role="alert" className={s.error}>{error.message}</p>}
+      <Button type="submit" disabled={!valid} loading={busy}>예상 환율 저장</Button>
+    </form>
+  </Dialog>
+}
+
+export function Cash() {
+  const {platform} = usePlatform()
+  const buyers = useCollection<Buyer>('/buyers')
+  const subs = useCollection<Subscription>('/subscriptions')
+  const charges = useCollection<Charge>('/charges')
+  const rates = useCollection<Rate>('/rates')
+  const today = day()
+  const now = today.slice(0,7)
+  const [view,set] = useView('cash',{month:now,search:'',type:'',page:1})
+  const {month,search,type} = view
+  const [rate,setRate] = useState<Rate>()
+  const [edit,setEdit] = useState<{row:Subscription;charge?:Charge}>()
+  const failed = [buyers,subs,charges,rates].find(q => q.error)
+  if (failed) return <div role="alert">정산 자료를 불러오지 못했습니다. <Button onClick={() => failed.refetch()}>다시 시도</Button></div>
+  if (!buyers.data || !subs.data || !charges.data || !rates.data) return <p role="status">입출금 내역을 확인하고 있습니다.</p>
+  const all = subs.data
+  const data = monthly(month,buyers.data,all,charges.data,rates.data)
+  const {rows,income,refund,expense,net,upcoming,overdue,forecast,unknown,pending} = data
+  const results = rows.filter(r => (!type || r.type === type) && r.target.toLowerCase().includes(search.trim().toLowerCase()))
+  const page = Math.min(view.page,Math.ceil(results.length/10) || 1)
+  const months = new Set([month,...Array.from({length:14},(_,i) => shiftMonth(today,1-i).slice(0,7))])
+  for (const b of buyers.data) for (const p of b.payments) {
+    months.add(p.date.slice(0,7))
+    for (const r of p.refunds || []) if (r.date) months.add(r.date.slice(0,7))
+  }
+  for (const c of charges.data) months.add(c.date.slice(0,7))
+  for (const sub of all) if (sub.nextBill) months.add(sub.nextBill.slice(0,7))
+  const currencies = [...new Set(all.map(r => r.plan.currency))].filter(c => c !== 'KRW')
+  const current = (currency:string) => rates.data?.find(r => r.currency === currency)
+  const show = (type:string) => set({...view,type,search:'',page:1})
+  return <div className={s.page}>
+    <div className={s.heading}>
+      <div><h1>월별 정산</h1><p className={s.muted}>{platform.name} · 실제 거래일 기준</p></div>
+      <div className={s.actions}>
+        <SelectField compact label="정산 월" value={month} onChange={e => set({...view,month:e.target.value,page:1})}>
+          {[...months].sort().reverse().map(m => <option value={m} key={m}>{m.slice(0,4)}년 {Number(m.slice(-2))}월</option>)}
+        </SelectField>
+        <Link to="/subscriptions" className={s.secondary}>구독비 기록</Link>
+      </div>
+    </div>
+    <div className={s.tiles}>
+      <button type="button" onClick={() => show('입금')}>실제 입금<strong className={s.success}>{won(income)}</strong><small>선납과 미배정 포함</small></button>
+      <button type="button" onClick={() => show('환불')}>송금한 환불<strong className={s.error}>{won(refund)}</strong><small>송금 완료일 기준</small></button>
+      <button type="button" onClick={() => show('구독비')}>확정 구독비<strong>{won(expense)}</strong><small>청구 미확정 {pending.length}건 제외</small></button>
+      <button type="button" onClick={() => show('')}>기록 기준 입출금 차액<strong>{won(net)}</strong><small>입금 − 환불 − 구독비</small></button>
+    </div>
+    <div className={s.split}>
+      <div className={s.page}>
+        <DataTable title="거래 내역" summary description={`${results.length}건 · ${month}`}
+          filters={<>
+            <SelectField compact label="거래 구분" value={type} onChange={e => set({...view,type:e.target.value,page:1})}>
+              <option value="">전체 거래</option><option>입금</option><option>환불</option><option>구독비</option>
+            </SelectField>
+            <TextField compact type="search" label="거래 검색" value={search} placeholder="구매자, 입금자, 관리 계정" onChange={e => set({...view,search:e.target.value,page:1})} />
+          </>} rows={results.slice((page-1)*10,page*10)}
+          columns={[
+            {header:'거래일',min:80,max:153,cell:r => <time dateTime={r.date}>{r.date.slice(5).replace('-','.')}</time>},
+            {header:'구분',min:82,max:132,cell:r => <StatusBadge tone={r.type === '입금' ? 'success':r.type === '환불' ? 'danger':'neutral'}>{r.type}</StatusBadge>},
+            {header:'대상',min:190,max:475,cell:r => r.path ? <Link title={r.target} to={r.path}>{r.target}</Link>:r.target},
+            {header:'거래 금액',min:110,max:182,align:'right',cell:r => <strong title={won(r.value)} className={r.value > 0 ? s.success:undefined}>{r.value > 0 && '+'}{won(r.value)}</strong>},
+            {header:'상태',min:95,max:144,align:'right',cell:r => r.status},
+          ]} emptyText="조건에 맞는 거래가 없습니다."
+          footer={<TablePagination page={page} totalElements={results.length} size={10} onPageChange={page => set({...view,page})} />} />
+        <p className={s.muted}>메모로 남긴 반환이나 미확정 구독비가 있으면 실제 잔액과 다를 수 있습니다.</p>
+      </div>
+      <div className={s.page}>
+        {pending.length > 0 && <section className={s.panel}>
+          <h2>카드 청구 미확정 {pending.length}건</h2>
+          {pending.map(c => {
+            const row = all.find(s => s.id === c.subscriptionId)
+            return <div key={c.id} className={s.page}>
+              <div>{row?.email || c.name}<p className={s.muted}>{c.date} · {money(c.cost,c.currency)} 결제</p></div>
+              {row && <Button variant="soft" onClick={() => setEdit({row,charge:c})}>실제 청구액 입력</Button>}
+            </div>
+          })}
+        </section>}
+        {month >= now && <section className={s.panel}>
+          <h2>{month === now ? '월말까지':'선택한 달'} 결제 예정</h2>
+          <strong>{unknown === upcoming.length && unknown ? '환율 확인 필요':`약 ${won(forecast)}`} · {upcoming.length}건</strong>
+          {unknown > 0 && <p className={s.note}>환율 미확인 {unknown}건은 합계에서 제외했습니다.</p>}
+          {upcoming.map(({s:row,value,rate}) => <div key={row.id}>
+            <div className={s.heading}><Link to={`/subscriptions/${row.id}`}>{row.email}</Link>
+              <strong>{value === null ? '미확인':won(value)}</strong></div>
+            <p className={s.muted}>{row.nextBill} · {money(row.cost,row.plan.currency)} {rate && `· ${rate.date} 환율`}</p>
+            {row.nextBill === today && <Button variant="soft" onClick={() => setEdit({row})}>결제 확인</Button>}
+          </div>)}
+          {currencies.map(c => <Button key={c} variant="secondary" onClick={() => setRate(current(c) || initialRate(c))}>
+            {current(c) ? `${current(c)?.unit} ${c}당 ${current(c)?.rate}원 · 변경`:`${c} 환율 입력`}
+          </Button>)}
+        </section>}
+        {month === now && overdue.length > 0 && <section className={s.panel}><h2>기한 지난 결제 {overdue.length}건</h2>
+          {overdue.map(row => <div className={s.heading} key={row.id}>
+            <div>{row.email}<p className={s.muted}>{row.nextBill} · {row.plan.name}</p></div>
+            <Button variant="secondary" onClick={() => setEdit({row})}>결제 확인</Button>
+          </div>)}
+        </section>}
+      </div>
+    </div>
+    {edit && <CostDialog {...edit} scheduled defaultRate={current(edit.row.plan.currency)} close={() => setEdit(undefined)} />}
+    {rate && <EditRate initial={rate} close={() => setRate(undefined)} />}
+  </div>
+}

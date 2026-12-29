@@ -20,6 +20,8 @@ import { PlanEditor, Plans } from '../features/subscriptions/Plans'
 import plans from '../shared/ui/icons/plans.svg'
 import { Groups } from '../features/groups/Groups'
 import { Buyers } from '../features/buyers/Buyers'
+import { Cash } from '../features/cash/Cash'
+import cash from '../shared/ui/icons/cash.svg'
 import { BuyerPage } from '../features/buyers/BuyerPage'
 import { Offer } from '../features/buyers/Offer'
 import { EnrollmentPage } from '../features/buyers/EnrollmentPage'
@@ -33,6 +35,7 @@ const items: Destination[] = [
   { path: '/', title: '홈', group: '홈' },
   { path: '/buyers', title:'구매자 관리', short:'구매자', group:'홈', icon:buyers },
   { path: '/buyers/new', title:'구매자 등록', short:'등록', group:'홈' },
+  { path: '/cash', title:'정산', group:'홈', icon:cash },
   { path: '/accounts', title: '계정 관리', short: '계정', icon: accounts, group: '계정 및 구독' },
   { path: '/profiles', title: '브라우저 프로필', icon: profiles, group: '계정 및 구독' },
   { path: '/subscriptions', title: '구독 관리', icon: subscriptions, group: '계정 및 구독' },
@@ -66,6 +69,7 @@ export function App() {
         <Route path="/settings/channels" element={<Channels />} />
         <Route path="/settings/platforms" element={<Platforms />} />
         <Route path="/activity" element={<ActivityLog />} />
+        <Route path="/cash" element={<Cash />} />
         <Route path="/subscriptions" element={<Subscriptions />} />
         <Route path="/subscriptions/new" element={<SubscriptionEditor />} />
         <Route path="/subscriptions/:id/edit" element={<SubscriptionEditor />} />
