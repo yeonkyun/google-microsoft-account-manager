@@ -15,7 +15,7 @@ import { type Extension, renewal } from './renewal'
 export function Renew({buyer,groups,initialId,close}:{
   buyer:Buyer; groups:Group[];initialId?:string;close:() => void
 }) {
-  const {saveOnce,busy,error} = useSave()
+  const {saveOnce,busy,error,recovery} = useSave()
   const [version] = useState(buyer.version)
   const due = unpaid(buyer)
   const terms = latestTerms(buyer).filter(t => !t.declined && buyer.seats.some(m => m.id === t.memberId && m.status !== 'released'))
@@ -38,7 +38,7 @@ export function Renew({buyer,groups,initialId,close}:{
     const payment = total ? {...paymentFrom(data),payer:data.get('payer')}:undefined
     if (await saveOnce(`/buyers/${buyer.id}/renewals`,{version,lines,payment})) close()
   }
-  return <Dialog title={`${buyer.contacts[0].value} · 이용 연장`} busy={busy} close={close}>
+  return <Dialog title={`${buyer.contacts[0].value} · 이용 연장`} busy={busy} close={close} recovery={recovery(close)}>
     <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
       <Duration months={months} onChange={duration} />
       {terms.map(t => {

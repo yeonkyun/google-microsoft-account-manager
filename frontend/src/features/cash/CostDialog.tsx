@@ -29,7 +29,7 @@ export function initialRate(currency:string):Rate {
 export function CostDialog({row,charge,close,defaultRate,scheduled}:{
   row:Subscription; charge?:Charge; close:()=>void; defaultRate?:Rate; scheduled?:boolean
 }) {
-  const {busy,error,saveOnce} = useSave()
+  const {busy,error,saveOnce,recovery} = useSave()
   const currency = charge?.currency || row.plan.currency
   const today = day()
   const [due,setDue] = useState(charge?.due || (row.nextBill && (scheduled || row.nextBill <= today) ? row.nextBill :
@@ -42,7 +42,7 @@ export function CostDialog({row,charge,close,defaultRate,scheduled}:{
   const projected = estimate(cost,currency,rate)
   const invalid = !validCost(cost,currency) || (!!rate.rate && projected === null)
   const next = !charge && due === row.nextBill && billable(row)
-  return <Dialog title={charge ? '카드 청구액 확정':'구독비 기록'} busy={busy} close={close}>
+  return <Dialog title={charge ? '카드 청구액 확정':'구독비 기록'} busy={busy} close={close} recovery={recovery(close)}>
     <p>{row.email} · {charge?.name || row.plan.name}</p>
     <form className={s.page} onSubmit={async e => {
       e.preventDefault()

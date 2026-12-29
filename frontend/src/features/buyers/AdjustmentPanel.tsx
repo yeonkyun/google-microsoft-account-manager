@@ -14,7 +14,7 @@ const labels = {keep:'협의 내용 기록',credit:'다음 연장 차감',reopen
 
 export function AdjustmentPanel({buyer:b,term:t}:{buyer:Buyer;term:Term}) {
   const [choice,choose] = useState<keyof typeof labels>()
-  const {saveOnce,busy,error,clear} = useSave()
+  const {saveOnce,busy,error,clear,recovery} = useSave()
   const change = t.adjustment
   if (!change || t.canceled) return null
   const paid = b.payments.find(p => p.orderId === t.orderId)
@@ -51,7 +51,7 @@ export function AdjustmentPanel({buyer:b,term:t}:{buyer:Buyer;term:Term}) {
         </div>
       </>}
     {choice === 'refund' && paid && <RefundDialog payment={paid} buyer={b} term={t} close={close} />}
-    {choice && choice !== 'refund' && <Dialog title={labels[choice]} close={close} busy={busy}>
+    {choice && choice !== 'refund' && <Dialog title={labels[choice]} close={close} busy={busy} recovery={recovery(close)}>
       <p>{choice === 'credit' ? `${t.name} 다음 연장 시 ${won(amount)}을 한 번 차감합니다.` :
         choice === 'keep' ? '기존 청구액을 유지합니다. 이용 기간은 기간 관리에서 조정하세요.' : '처리 방법을 다시 정할 수 있습니다.'}</p>
       <form className={s.page} onSubmit={e => {e.preventDefault();void submit(e.currentTarget)}}>
