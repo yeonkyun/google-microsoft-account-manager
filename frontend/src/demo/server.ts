@@ -185,7 +185,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
     }
     if (/^\/groups(\/[^/]+)?$/.test(url.pathname)) {
       if (!body) return structuredClone(groups.filter(g => g.platformId === url.searchParams.get('platformId')))
-      const item = saveGroup(families,accounts,subscriptions,url.pathname.split('/')[2],body as Family)
+      const item = saveGroup(families,accounts,subscriptions,buyers,url.pathname.split('/')[2],body as Family)
       audit.record(item.platformId,item.id,'가족 그룹',method === 'PATCH' ? '수정':'등록')
       return item
     }

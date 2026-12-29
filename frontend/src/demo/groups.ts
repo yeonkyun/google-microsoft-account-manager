@@ -1,4 +1,6 @@
 import type { Account } from '../features/accounts/model'
+import type { BuyerRecord } from '../features/buyers/model'
+import { day } from '../shared/dates'
 import { type Family, type Group, type Member, occupied } from '../features/groups/model'
 import type { Contract, Subscription } from '../features/subscriptions/model'
 import { ApiError } from '../shared/http/request'
@@ -34,7 +36,7 @@ export function projectGroups(groups:Family[],accounts:Account[],subscriptions:S
   })
 }
 
-export function saveGroup(groups:Family[],accounts:Account[],subscriptions:Subscription[],id:string|undefined,input:Family) {
+export function saveGroup(groups:Family[],accounts:Account[],subscriptions:Subscription[],buyers:BuyerRecord[],id:string|undefined,input:Family) {
   const current = groups.find(g => g.id === id)
   if (id && current?.version !== input.version) throw new ApiError('VERSION_CONFLICT','그룹 정보가 변경됐습니다.',409)
   const { accountId, platformId, capacity, extra, subscriptionIds } = input
@@ -46,6 +48,10 @@ export function saveGroup(groups:Family[],accounts:Account[],subscriptions:Subsc
     used.some(m => m.slot > capacity) || (extra !== null && (!Number.isSafeInteger(extra) || extra < 0 || extra+used.length > capacity)) ||
     subscriptionIds.some(key => !subscriptions.some(s => s.id === key && s.accountId === accountId && !s.plan.workspace && s.plan.mode !== 'none'))) {
     throw new ApiError('INVALID_GROUP','계정의 기존 그룹, 자리 수와 연결할 구독을 확인하세요.',400)
+  }
+  const removed = current?.subscriptionIds.filter(key => !subscriptionIds.includes(key))
+  if (removed?.length && buyers.some(b => b.terms.some(t => removed.includes(t.subscriptionId) && !t.canceled && t.end >= day()))) {
+    throw new ApiError('LIVE_TERM','남은 이용 기간이 있는 구독입니다. 구매자 이용 내역을 확인한 뒤 연결을 해제하세요.',409)
   }
   const item:Family = { id:id || crypto.randomUUID(), version:current ? current.version+1 : 0,
     accountId,platformId,name,capacity,extra,subscriptionIds:[...new Set(subscriptionIds)],members:current?.members || [] }
