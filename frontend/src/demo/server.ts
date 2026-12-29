@@ -6,11 +6,14 @@ import { createProfiles, profilesRequest } from './profiles'
 import { archiveInfo, changeArchive } from './archive'
 import { fields } from '../features/accounts/model'
 import { createActivity } from './activity'
+import { createPlans, savePlan } from './plans'
+import type { Plan } from '../features/subscriptions/model'
 
 export function createDemo(): Transport {
   let signedIn = true
   const accounts = createAccounts(128)
   const profiles = createProfiles(accounts)
+  const plans = createPlans()
   const archived = createAccounts(2)
   archived.forEach((a,i) => {
     a.id = `archive-${i}`
@@ -34,6 +37,14 @@ export function createDemo(): Transport {
     if (path.startsWith('/session')) return { state: signedIn ? 'active' : 'anonymous', name: '운영자' }
     if (!signedIn) throw new ApiError('AUTH_REQUIRED', '다시 로그인해 주세요.', 401)
     const url = new URL(path, 'https://orbit.invalid')
+    if (url.pathname.split('/')[1] === 'plans') {
+      if (!body) return structuredClone(plans.filter(p => p.platformId === url.searchParams.get('platformId')))
+      const input = body as Plan
+      if (!platforms.some(p => p.id === input.platformId)) throw new ApiError('NOT_FOUND','플랫폼을 확인하세요.',404)
+      const item = savePlan(plans,url.pathname.split('/')[2],input)
+      audit.record(item.platformId,item.id,'요금제',method === 'PATCH' ? '수정':'등록')
+      return item
+    }
     if (url.pathname === '/activity') return structuredClone(audit.events.filter(row => row.platformId === url.searchParams.get('platformId')))
     const copy = /^\/accounts\/([^/]+)\/copy$/.exec(path)
     if (copy && body) {

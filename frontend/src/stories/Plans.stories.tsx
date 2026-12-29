@@ -1,0 +1,15 @@
+import preview from '../../.storybook/preview'
+import { Demo } from './Demo'
+
+const meta = preview.meta({ title:'Orbit/Plans', parameters:{ layout:'fullscreen' } })
+export const Catalog = meta.story({ name:'통화별 요금제', render:() => <Demo path="/plans" /> })
+export const Editor = meta.story({ name:'요금제 수정', render:() => <Demo path="/plans/1/edit" /> })
+export const Workspace = meta.story({
+  name:'구성원별 워크스페이스',
+  render:() => <Demo path="/plans/new" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.selectOptions(await canvas.findByLabelText('공유 방식'),'member')
+    await userEvent.selectOptions(canvas.getByLabelText('그룹 유형'),'workspace')
+    await userEvent.selectOptions(canvas.getByLabelText('공급사 과금 기준'),'seat')
+  },
+})

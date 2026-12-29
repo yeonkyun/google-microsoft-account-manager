@@ -136,7 +136,7 @@ export function DataTable<Row extends { id: number | string }>({
           })}
         </tbody>
       </table>
-      {ready && footer}
+      {ready && (typeof footer === 'string' ? <div className={styles.footnote}>{footer}</div> : footer)}
       {!ready && (
         !loading && error
           ? <div className={styles.notice} role="alert">
