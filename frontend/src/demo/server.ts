@@ -14,6 +14,7 @@ import { enroll } from './enrollment'
 import { transactionLog } from './transactions'
 import { addReceipt, type ReceiptInput } from './receipts'
 import { createCharges,recordCharge } from './costs'
+import { estimate,type Rate } from '../features/cash/costs'
 import { refund, type RefundInput } from './refund'
 import { renew, type RenewalInput } from './renewals'
 import { type Correction, editTerm, stillInUse } from './terms'
@@ -52,6 +53,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
   const buyers = createBuyers(families,projectSubscriptions(contracts,accounts,plans))
   const files = createFiles(audit)
   const charges = createCharges(projectSubscriptions(contracts,accounts,plans))
+  const rates = new Map<string,Rate & {platformId:string}>()
   const once = transactionLog()
   let confirmation = ''
   const platforms = [{ id: 'google', name: 'Google' }, { id: 'microsoft', name: 'Microsoft' }]
@@ -100,6 +102,16 @@ export function createDemo(example?:'send'|'accept'): Transport {
       return saveChannel(channels,url.pathname.split('/')[2],body as Channel)
     }
     const subscriptions = projectSubscriptions(contracts, accounts, plans)
+    if (url.pathname === '/rates') {
+      if (!body) return structuredClone([...rates.values()].filter(r => r.platformId === url.searchParams.get('platformId')))
+      const rate = body as Rate & {platformId:string}
+      if (!platforms.some(p => p.id === rate.platformId) || rate.currency === 'KRW' || estimate('1',rate.currency,rate) === null) {
+        throw new ApiError('INVALID_RATE','환율, 고시 단위와 기준일을 확인하세요.',400)
+      }
+      rates.set(`${rate.platformId}/${rate.currency}`,structuredClone(rate))
+      audit.record(rate.platformId,rate.currency,'예상 환율','저장')
+      return structuredClone(rate)
+    }
     if (url.pathname === '/charges') {
       if (!body) return structuredClone(charges.filter(c => c.platformId === url.searchParams.get('platformId')))
       return once(path,key,body,() => {
