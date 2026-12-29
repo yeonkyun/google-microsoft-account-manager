@@ -116,4 +116,76 @@ const meta = preview.meta({
   parameters: { layout: 'fullscreen' },
 })
 
-export const Showcase = meta.story({ name: '전체 보기' })
+const sections = [
+  ['계정 운영', '계정과 구독', [
+    ['accounts--list','계정 목록과 프로필'],
+    ['accounts--preview','가져오기 전 중복 확인'],
+    ['accounts--impact','인증이 필요한 계정'],
+    ['plans--benefit','혜택 종료와 결제 일정'],
+    ['accounts--blocked','영구 삭제 보류'],
+  ]],
+  ['자리 배정', '가족과 팀', [
+    ['groups--shared','구독 두 개를 공유하는 그룹'],
+    ['groups--invite','초대 만료와 자리 유지'],
+    ['groups--unknown','외부 점유가 미확인인 그룹'],
+    ['plans--staff','초대 즉시 좌석 차감'],
+    ['plans--on-accept','수락 시 좌석 차감'],
+  ]],
+  ['구매자 응대', '문의와 입금', [
+    ['dashboard--search','같은 이름의 구매자 찾기'],
+    ['buyers--quote','배정 후보와 일할 계산'],
+    ['buyers--paid','이메일보다 먼저 받은 입금'],
+    ['buyers--transfer','안내 금액과 다른 입금'],
+    ['buyers--contact','기본 연락처 변경'],
+  ]],
+  ['이용 기간', '만료와 연장', [
+    ['buyers--expiring','만료 예정 구매자'],
+    ['buyers--renew','연장할 두 구독 합산'],
+    ['buyers--renewed','입금 확인 후 두 구독 연장'],
+    ['buyers--correction','연장하지 않는 구독'],
+    ['buyers--refund','환불 요청 접수'],
+  ]],
+  ['운영 관리', '정산과 설정', [
+    ['cash--overview','월별 입출금과 결제 예정'],
+    ['plans--expense','카드 청구액 확정'],
+    ['settings--platforms','플랫폼 추가'],
+    ['plans--reminders','종류별 알림 설정'],
+    ['activity--history','열람과 변경 기록'],
+  ]],
+  ['예외 상황', '다시 시작하기', [
+    ['dashboard--empty','첫 사용과 비어 있는 목록'],
+    ['dashboard--retry','조회 실패 후 다시 시도'],
+    ['session--expired','세션 만료와 다시 로그인'],
+    ['navigation--not-found','잘못된 주소에서 복귀'],
+    ['datatable--loading','목록을 불러오는 중'],
+  ]],
+] as const
+
+function story(key:string) { return `./?path=/story/orbit-${key}` }
+
+function WorkflowsPage() {
+  return <main className={styles.canvas}>
+    <div className={styles.content}>
+      <header>
+        <span className={styles.brand}><img src={orbit} alt="" />Orbit</span>
+        <h1>업무별 둘러보기</h1>
+        <a className={styles.shortcut} href={story('overview--showcase')} target="_top">공통 컴포넌트</a>
+      </header>
+      <div className={styles.intro}>
+        <div><strong>운영 화면 체험</strong>
+          <p>가상 데이터로 직접 조작할 수 있습니다. 다른 예시로 이동하면 변경 내용이 초기화됩니다.</p>
+        </div>
+        <a href={story('dashboard--default')} target="_top">대시보드 열기 <span aria-hidden="true">→</span></a>
+      </div>
+      <nav className={styles.topics} aria-label="업무 예시">
+        {sections.map(([group,title,links]) => <section key={group}>
+          <small>{group}</small><h2>{title}</h2>
+          {links.map(([id,label]) => <a key={id} target="_top" href={story(id)}>{label}<span aria-hidden="true">›</span></a>)}
+        </section>)}
+      </nav>
+    </div>
+  </main>
+}
+
+export const Workflows = meta.story({ name: '업무별 둘러보기', render:() => <WorkflowsPage /> })
+export const Showcase = meta.story({ name: '공통 컴포넌트' })

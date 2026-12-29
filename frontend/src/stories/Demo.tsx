@@ -3,8 +3,20 @@ import { MemoryRouter } from 'react-router'
 import { App } from '../app/App'
 import { Session } from '../app/Session'
 import { createDemo } from '../demo/server'
+import { ApiError, type Transport } from '../shared/http/request'
 
-export function Demo({ path = '/', team }: { path?: string; team?:'send'|'accept' }) {
-  const [send] = useState(() => createDemo(team))
+export function Demo({ path = '/', team, failure }: { path?: string; team?:'send'|'accept'; failure?:401|503 }) {
+  const [send] = useState(():Transport => {
+    const api = createDemo(team)
+    if (!failure) return api
+    let failed = false
+    return async (url,...args) => {
+      if (!failed && url.startsWith('/account-options?')) {
+        failed = true
+        throw new ApiError('UNAVAILABLE','운영 현황을 확인할 수 없습니다.',failure)
+      }
+      return api(url,...args)
+    }
+  })
   return <MemoryRouter initialEntries={[path]}><Session demo send={send}><App /></Session></MemoryRouter>
 }
