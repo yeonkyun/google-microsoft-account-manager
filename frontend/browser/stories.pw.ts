@@ -18,9 +18,25 @@ test('업무별 둘러보기의 모든 링크가 빌드에 포함된다',async (
   await story(page,'overview--workflows')
   await expect(page.getByRole('heading',{name:'업무별 둘러보기'})).toBeVisible()
   const links = await page.locator('main a').evaluateAll(nodes => nodes.map(a => a.getAttribute('href')))
-  expect(links.length).toBeGreaterThan(0)
+  expect(links).toEqual(expect.arrayContaining([
+    './?path=/story/orbit-buyers--prepaid', './?path=/story/orbit-buyers--existing-seat',
+    './?path=/story/orbit-plans--recorded', './?path=/story/orbit-groups--per-plan',
+  ]))
   for (const url of links) expect(entries[url?.split('/story/')[1] ?? ''],url ?? '').toBeDefined()
   await checkLayout(page)
+})
+
+test('도구 모음에서 선택한 다섯 가지 화면 크기를 실제 미리보기에 적용한다',async ({page}) => {
+  await page.setViewportSize({width:1920,height:1440})
+  await page.goto('/?path=/story/orbit-dashboard--default')
+  const preview = page.frameLocator('#storybook-preview-iframe')
+  await expect(preview.getByRole('heading',{name:'대시보드'})).toBeVisible()
+  await page.getByRole('button',{name:'Hide addon panel'}).click()
+  for (const [width,height] of [[1920,945],[1280,800],[820,1180],[390,844],[320,720]]) {
+    await page.getByRole('button',{name:'Viewport size'}).click()
+    await page.getByText(`${width} × ${height}`).click()
+    await expect.poll(() => preview.locator('html').evaluate(() => [innerWidth,innerHeight])).toEqual([width,height])
+  }
 })
 
 test('대시보드에서 화면 너비를 바꾼 후 인증 필요 계정으로 이동한다',async ({page}) => {

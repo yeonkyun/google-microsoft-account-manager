@@ -81,6 +81,9 @@
   gap: var(--space-8);
   margin-bottom: var(--space-16);
 }
+@media (min-width: 1024px) and (pointer: fine) {
+  .topics a { min-height: 36px; }
+}
 @media (max-width: 1023px) {
   .sheet section { grid-template-columns: minmax(0, 1fr); padding: var(--space-24); }
   .sheet small { display: inline; margin-left: var(--space-8); }
