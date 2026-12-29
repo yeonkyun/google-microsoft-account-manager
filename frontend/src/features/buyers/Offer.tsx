@@ -1,0 +1,129 @@
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { useView } from '../../app/Platform'
+import { useCollection } from '../../app/useCollection'
+import { day } from '../../shared/dates'
+import { won } from '../../shared/money'
+import { Button } from '../../shared/ui/Button'
+import { DataTable, RowChoice } from '../../shared/ui/DataTable'
+import { SelectField, TextField } from '../../shared/ui/Field'
+import s from '../../shared/ui/Page.module.css'
+import type { Group } from '../groups/model'
+import { through } from '../subscriptions/calendar'
+import { type Plan, planName } from '../subscriptions/model'
+import { candidates, type Quote, quote } from './quote'
+
+export function Duration({months,onChange}:{months:number;onChange:(n:number) => void}) {
+  const [custom,set] = useState(![1,3,6,9,12].includes(months))
+  return <>
+    <SelectField label="이용 기간" value={custom ? 'custom':months} onChange={e => {
+      set(e.target.value === 'custom')
+      if (e.target.value !== 'custom') onChange(Number(e.target.value))
+    }}>
+      {[1,3,6,9,12].map(n => <option key={n} value={n}>{n}개월</option>)}
+      <option value="custom">직접 입력</option>
+    </SelectField>
+    {custom && <TextField label="개월 수" type="number" required min={1} max={12} value={months || ''}
+      onChange={e => onChange(Number(e.target.value))} />}
+  </>
+}
+
+export function PriceSummary({item:q}:{item:Quote}) {
+  return <div className={s.page}>
+    <div className={s.heading}><strong>{q.name}</strong>{q.months}개월</div>
+    <div className={s.heading}>월 {won(q.monthlyWon)} × {q.months}개월<strong>{won(q.base)}</strong></div>
+    <div className={s.heading}>첫 회차 {q.days}일 차감<strong>−{won(q.deduction)}</strong></div>
+    <p className={s.muted}>{q.start} ~ {q.end} · 첫 회차 {q.firstEnd} 종료</p>
+    <h2>안내 금액 {won(q.amount)}</h2>
+  </div>
+}
+
+export function Adjust({price,basis,change}:{price:Quote; basis:string; change:(value:string) => void}) {
+  return <details open={basis !== price.start || undefined}>
+    <summary>계산 변경</summary>
+    <div className={s.page}>
+      <TextField label="차감 기준일" type="date" min={price.cycleStart} max={price.firstEnd}
+        value={basis === 'full' ? price.start:basis} disabled={basis === 'full'} onChange={e => change(e.target.value)} />
+      <label className={s.check}>차감 없이 전액<input type="checkbox" checked={basis === 'full'}
+        onChange={e => change(e.target.checked ? 'full':price.start)} /></label>
+      <p className={s.muted}>{price.cycleStart}부터 기준일 전날까지 월 이용료의 1/30씩 뺍니다. 초대 예정일은 유지됩니다.</p>
+    </div>
+  </details>
+}
+
+export function Notice({text}:{text:string}) {
+  const [feedback,set] = useState('')
+  const [failed,show] = useState(false)
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      set('복사했습니다.')
+      show(false)
+    } catch {
+      show(true)
+      set('안내문을 직접 선택해 복사하세요.')
+    }
+  }
+  return <>
+    <Button variant="secondary" onClick={copy}>안내문 복사</Button>
+    <span role="status">{feedback}</span>
+    <details open={failed || undefined}>
+      <summary>안내문 미리보기</summary>
+      <textarea readOnly rows={4} aria-label="안내문" value={text} onFocus={e => e.target.select()} />
+    </details>
+  </>
+}
+
+export function Offer() {
+  const [params] = useSearchParams()
+  const groups = useCollection<Group>('/groups')
+  const plans = useCollection<Plan>('/plans')
+  const available = plans.data?.filter(p => !p.workspace && p.mode !== 'none') || []
+  const [view,set] = useView('offer',{plan:'',months:3,date:day(),id:'',basis:''})
+  const planId = view.plan || params.get('plan') || available[0]?.id || ''
+  const {date,months} = view
+  const rows = candidates(groups.data || [],planId,date,months)
+  const selected = rows.find(r => r.id === view.id && r.count) || rows.find(r => r.count)
+  const basis = view.basis || date
+  const q = selected && quote(selected.sub,date,months,basis)
+  function update(next:Partial<typeof view>) { set({...view,id:'',basis:'',...next}) }
+  return <div className={s.page}>
+    <div className={s.heading}><h1>배정 후보 및 금액 확인</h1><Link to="/buyers" className={s.secondary}>구매자 목록</Link></div>
+    <div className={s.split}>
+      <div className={s.page}>
+        <section className={s.panel}><div className={s.criteria}>
+          <SelectField label="요금제" value={planId} onChange={e => update({plan:e.target.value})}>
+            {available.map(p => <option key={p.id} value={p.id}>{planName(p)}</option>)}
+          </SelectField>
+          <Duration months={months} onChange={months => update({months})} />
+          <TextField label="초대 예정일" type="date" required value={date} onChange={e => update({date:e.target.value})} />
+        </div></section>
+        <DataTable title="관리 계정 선택" rows={rows} description={`배정 후보 ${rows.reduce((n,r) => n+r.count,0)}석 · 기본 차감 기준`}
+          loading={plans.isPending || groups.isPending} error={plans.error || groups.error
+            ? {message:'배정 후보를 불러오지 못했습니다.',retry:() => { void groups.refetch(); void plans.refetch() }}:undefined}
+          emptyText="이 요금제에 연결한 그룹이 없습니다."
+          rowState={r => !r.count ? 'excluded':selected?.id === r.id ? 'selected':undefined}
+          columns={[
+            {header:'가족 그룹 관리 계정',min:212,max:350,cell:r => <RowChoice label={r.group.email} description={r.group.name}
+              checked={selected?.id === r.id} radioGroup="candidate" disabled={!r.count} onChange={() => update({id:r.id})} />},
+            {header:'빈자리',min:72,max:98,cell:r => r.count ? `${r.count}석`:'—'},
+            {header:'첫 회차 종료',min:110,max:142,cell:r => r.price?.firstEnd || '—'},
+            {header:'차감액',min:90,max:136,align:'right',cell:r => r.count && r.price ? won(r.price.deduction):'—'},
+            {header:'예상 금액',min:96,max:149,align:'right',cell:r => r.count && r.price ? won(r.price.amount):'—'},
+            {header:'제공 조건',min:126,max:185,cell:r => <Link to={`/subscriptions/${r.id}`}>{r.reason}</Link>},
+          ]} footer="조회와 복사로는 자리를 잡지 않습니다. 저장할 때 남은 자리를 다시 확인합니다." />
+        <Link to="/groups">그룹과 정원 확인</Link>
+      </div>
+      <section className={s.panel}>
+        <h2>예상 이용료</h2>
+        {selected?.price ? <>
+          <strong>{selected.group.email}</strong>
+          {selected.price.months !== months && <p className={s.note}>제공 기한 {through(selected.sub)} · 첫 회차만 안내할 수 있습니다.</p>}
+          {q ? <PriceSummary item={q} />:<p role="alert">첫 회차 안에서 기준일을 선택하세요.</p>}
+          <Adjust price={selected.price} basis={basis} change={basis => set({...view,basis})} />
+          {q && <Notice key={q.amount} text={`${q.name} ${q.months}개월\n이용 기간 ${q.start} ~ ${q.end}\n안내 금액 ${won(q.amount)}`} />}
+        </> : <p className={s.muted}>배정 가능한 상품과 날짜를 확인하세요.</p>}
+      </section>
+    </div>
+  </div>
+}

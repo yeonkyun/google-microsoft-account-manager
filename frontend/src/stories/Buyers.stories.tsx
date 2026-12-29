@@ -2,6 +2,7 @@ import preview from '../../.storybook/preview'
 import { Demo } from './Demo'
 
 const meta = preview.meta({ title:'Orbit/Buyers',parameters:{layout:'fullscreen'} })
+export const Quote = meta.story({ name:'배정 가능 계정별 금액',render:() => <Demo path="/quotes?plan=2" /> })
 export const List = meta.story({ name:'구매자 목록',render:() => <Demo path="/buyers" /> })
 export const Profile = meta.story({ name:'한 번 입금한 두 구독',render:() => <Demo path="/buyers/buyer-00127" /> })
 export const Contact = meta.story({
