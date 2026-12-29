@@ -4,12 +4,11 @@ import { timestamp } from '../../shared/dates'
 import { won } from '../../shared/money'
 import { Button } from '../../shared/ui/Button'
 import { Dialog } from '../../shared/ui/Dialog'
-import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
-import { type Buyer, type Payment, unpaid } from './model'
+import { type Buyer, canLink, type Payment, unpaid } from './model'
 import { RefundDialog } from './RefundDialog'
 import { pendingRefund, reasons, refundable } from './refunds'
-import { PaymentFields, paymentFrom } from './PaymentFields'
+import { ReceiptFields, receiptFrom } from './PaymentFields'
 
 function Recorder({b,orderId,close}:{b:Buyer;orderId:string;close:() => void}) {
   const {saveOnce,error,busy,recovery} = useSave()
@@ -17,12 +16,9 @@ function Recorder({b,orderId,close}:{b:Buyer;orderId:string;close:() => void}) {
   const [id,set] = useState('')
   const amounts = b.terms.filter(t => !t.canceled && t.orderId === orderId)
   const total = amounts.reduce((n,t) => n+t.amount,0)
-  const options = b.payments.filter(p => !p.orderId && !p.refunds?.some(r => r.status !== 'withdrawn'))
-  const saved = options.find(p => p.id === id)
+  const saved = b.payments.some(p => p.id === id && canLink(p))
   async function submit(form:HTMLFormElement) {
-    const data = new FormData(form)
-    const body = saved ? {paymentId:saved.id,agreed:data.has('agreed'),memo:data.get('memo')} :
-      { ...paymentFrom(data),payer:data.get('payer') }
+    const body = receiptFrom(new FormData(form))
     if (await saveOnce(`/buyers/${b.id}/payments`,{version,orderId,...body})) close()
   }
   return <Dialog title={orderId ? '입금 확인':'미배정 입금 등록'} close={close} busy={busy} recovery={recovery(close)}>
@@ -31,20 +27,9 @@ function Recorder({b,orderId,close}:{b:Buyer;orderId:string;close:() => void}) {
         {t.name} · {t.end}까지<strong>{won(t.amount)}</strong>
       </div>)}
       {orderId ? <h2>청구 합계 {won(total)}</h2>:<p className={s.note}>새 청구나 자리 배정 없이 확인한 입금만 기록합니다.</p>}
-      {!!orderId && options.length > 0 && <SelectField label="입금 선택" value={id} onChange={e => set(e.target.value)}>
-        <option value="">새로 입금한 금액</option>
-        {options.map(p => <option key={p.id} value={p.id}>{p.date} · {p.payer} · {won(p.amount)}</option>)}
-      </SelectField>}
-      {saved ? <div className={s.page} key={id}>
-        <p>차액 {won(saved.amount-total)} · 기존 입금액은 한 번만 집계됩니다.</p>
-        <TextField label="연결 메모" name="memo" required={saved.amount !== total} />
-        <label className={s.check}>구매자와 대조하고 기존 입금 연결에 합의했습니다.<input type="checkbox" required name="agreed" /></label>
-      </div> : <>
-        <TextField label="입금자명" required name="payer" defaultValue={b.payer} />
-        <PaymentFields total={orderId ? total:undefined} />
-      </>}
+      <ReceiptFields b={b} total={orderId ? total:undefined} id={id} set={set} />
       {error && <p role="alert" className={s.error}>{error.message}</p>}
-      <Button type="submit" loading={busy} disabled={!!id && !saved}>{saved ? '기존 입금 연결':'입금 완료'}</Button>
+      <Button type="submit" loading={busy} disabled={!!id && id !== 'new' && !saved}>{saved ? '기존 입금 연결':'입금 완료'}</Button>
     </form>
   </Dialog>
 }

@@ -96,7 +96,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
       const buyer = buyers.find(b => b.id === payment[1])
       if (!buyer) throw new ApiError('NOT_FOUND','구매자를 찾을 수 없습니다.',404)
       const saved = addReceipt(buyer,body as ReceiptInput)
-      audit.record(buyer.platformId,saved.id,'입금',(body as ReceiptInput).paymentId ? '연결':'확인')
+      audit.record(buyer.platformId,saved.id,'입금','paymentId' in (body as ReceiptInput) ? '연결':'확인')
       return saved
     })
     const profile = /^\/buyers\/([^/]+)\/profile$/.exec(url.pathname)

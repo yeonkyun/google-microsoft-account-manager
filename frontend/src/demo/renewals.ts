@@ -1,10 +1,10 @@
-import { type BuyerRecord, latestTerms, type PaymentInput, unpaid } from '../features/buyers/model'
+import { type BuyerRecord, latestTerms, type Receipt, unpaid } from '../features/buyers/model'
 import { type Extension, renewal } from '../features/buyers/renewal'
 import type { Group } from '../features/groups/model'
 import { ApiError } from '../shared/http/request'
-import { receipt } from './transactions'
+import { recordPayment } from './receipts'
 
-export type RenewalInput = { version:number;lines:Extension[];payment?:PaymentInput & {payer:string} }
+export type RenewalInput = { version:number;lines:Extension[];payment?:Receipt }
 
 export function renew(b:BuyerRecord,groups:Group[],input:RenewalInput) {
   const {lines,payment,version} = input
@@ -22,7 +22,10 @@ export function renew(b:BuyerRecord,groups:Group[],input:RenewalInput) {
   })
   const total = terms.reduce((sum,t) => sum+t.amount,0)
   if (!Number.isSafeInteger(total) || (!payment && total > 0) || (payment && !total)) throw invalid
-  if (payment) b.payments.push({...receipt(payment,payment.payer,total),orderId})
+  if (payment) {
+    recordPayment(b,payment,orderId,total)
+    if ('paymentId' in payment) b.events.push({time:new Date().toISOString(),title:'기존 입금 연결'})
+  }
   b.terms.push(...terms)
   b.events.push({ time:new Date().toISOString(), title:`${terms.map(t => t.name).join(' · ')} 연장 확정` })
   b.version++

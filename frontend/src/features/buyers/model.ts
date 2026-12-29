@@ -14,11 +14,15 @@ export type Term = {
   originalEnd?:string; declined?:boolean; canceled?:boolean; previous?:string
 }
 export type PaymentInput = { amount:number; date:string; memo:string }
+export type Receipt = (PaymentInput & {payer:string}) | {paymentId:string; agreed:boolean; memo:string}
 export type Enrollment = {
   groupId:string; version:number; platformId:string; buyerId?:string; confirmed?:boolean
   contact?:Pick<Contact,'channelId'|'value'>; payer:string; email:string; lines:Quote[]; payment?:PaymentInput
 }
 export type Payment = PaymentInput & { id:string; orderId?:string; payer:string; confirmedAt?:string; refunds?:Refund[] }
+export function canLink(p:Payment) {
+  return !p.orderId && !p.refunds?.some(r => r.status !== 'withdrawn')
+}
 export type BuyerRecord = {
   id:string; number:string; platformId:string; version:number
   contacts:Contact[]; payer:string; memo:string; events:{time:string; title:string}[]

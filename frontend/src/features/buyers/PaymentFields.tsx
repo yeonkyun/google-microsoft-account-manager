@@ -1,8 +1,35 @@
 import { useState } from 'react'
 import { day } from '../../shared/dates'
 import { won } from '../../shared/money'
-import { TextField } from '../../shared/ui/Field'
+import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
+import { type Buyer, canLink } from './model'
+
+export function receiptFrom(data:FormData) {
+  const paymentId = String(data.get('paymentId') || '')
+  return paymentId && paymentId !== 'new' ? {paymentId,agreed:data.has('agreed'),memo:String(data.get('memo') || '')} :
+    {...paymentFrom(data),payer:String(data.get('payer') || '')}
+}
+
+export function ReceiptFields({b,total,id,set}:{b:Buyer;total?:number;id:string;set:(id:string) => void}) {
+  const options = b.payments.filter(canLink)
+  const saved = options.find(p => p.id === id)
+  return <>
+    {total !== undefined && options.length > 0 && <SelectField label="입금 선택" name="paymentId" required value={id} onChange={e => set(e.target.value)}>
+      <option value="" disabled>미배정 입금이 있습니다. 거래를 선택하세요</option>
+      {options.map(p => <option key={p.id} value={p.id}>{p.date} · {p.payer} · {won(p.amount)}</option>)}
+      <option value="new">새로 입금한 금액</option>
+    </SelectField>}
+    {saved && total !== undefined ? <div className={s.page} key={id+total}>
+      <p>차액 {won(saved.amount-total)} · 기존 입금액은 한 번만 집계됩니다.</p>
+      <TextField label="연결 메모" maxLength={300} name="memo" required={saved.amount !== total} />
+      <label className={s.check}>구매자와 대조하고 기존 입금 연결에 합의했습니다.<input type="checkbox" required name="agreed" /></label>
+    </div> : (total === undefined || !options.length || id === 'new') && <>
+      <TextField label="입금자명" required name="payer" defaultValue={b.payer} />
+      <PaymentFields total={total} />
+    </>}
+  </>
+}
 
 export function PaymentFields({total}:{total?:number}) {
   const [actual,set] = useState(String(total ?? ''))

@@ -7,9 +7,9 @@ import { Dialog } from '../../shared/ui/Dialog'
 import { TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import type { Group } from '../groups/model'
-import { type Buyer, latestTerms, unpaid } from './model'
+import { type Buyer, canLink, latestTerms, unpaid } from './model'
 import { Duration, Notice } from './Offer'
-import { PaymentFields, paymentFrom } from './PaymentFields'
+import { ReceiptFields, receiptFrom } from './PaymentFields'
 import { type Extension, renewal } from './renewal'
 
 export function Renew({buyer,groups,initialId,close}:{
@@ -23,6 +23,8 @@ export function Renew({buyer,groups,initialId,close}:{
   const [months,duration] = useState(1)
   const [starts,change] = useState<Record<string,string>>({})
   const [paid,pay] = useState(false)
+  const [paymentId,choose] = useState('')
+  const missing = !!paymentId && paymentId !== 'new' && !buyer.payments.some(p => p.id === paymentId && canLink(p))
   const chosen = terms.filter(t => ids.includes(t.id) && !due.includes(t))
   const lines = chosen.map(t => renewal(t,groups,months,starts[t.id])).filter((l):l is Extension => !!l)
   const invalid = chosen.length !== lines.length || !lines.length
@@ -33,9 +35,9 @@ export function Renew({buyer,groups,initialId,close}:{
       (q.credit ? ` (초대 차액 ${won(q.credit)} 차감)`:'')
   }).join('\n')
   async function submit(form:HTMLFormElement) {
-    if (invalid || (total && !paid)) return
+    if (invalid || (total && (!paid || missing))) return
     const data = new FormData(form)
-    const payment = total ? {...paymentFrom(data),payer:data.get('payer')}:undefined
+    const payment = total ? receiptFrom(data):undefined
     if (await saveOnce(`/buyers/${buyer.id}/renewals`,{version,lines,payment})) close()
   }
   return <Dialog title={`${buyer.contacts[0].value} · 이용 연장`} busy={busy} close={close} recovery={recovery(close)}>
@@ -67,12 +69,9 @@ export function Renew({buyer,groups,initialId,close}:{
           <input type="checkbox" required checked={paid} onChange={e => pay(e.target.checked)} />
         </label>}
       </>}
-      {paid && total > 0 && <>
-        <TextField label="입금자명" name="payer" defaultValue={buyer.payer} required />
-        <PaymentFields total={total} />
-      </>}
+      {paid && total > 0 && <ReceiptFields b={buyer} total={total} id={paymentId} set={choose} />}
       {error && <p role="alert" className={s.error}>{error.message}</p>}
-      <Button type="submit" loading={busy} disabled={invalid || (total > 0 && !paid)}>
+      <Button type="submit" loading={busy} disabled={invalid || (total > 0 && (!paid || missing))}>
         {total > 0 ? '입금 및 연장 확정':'연장 확정'}
       </Button>
     </form>
