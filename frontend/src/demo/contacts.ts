@@ -4,7 +4,7 @@ import { ApiError } from '../shared/http/request'
 
 export type ProfileInput = { version:number; contact?:Contact; primary?:string; payer?:string; memo?:string }
 
-export function contactFor(channels:Channel[],input:Contact) {
+export function contactFor(channels:Channel[],input:Pick<Contact,'channelId'|'value'>) {
   const channel = channels.find(c => c.id === input.channelId)
   const value = input.value.trim()
   if (!channel || !value || (channel.kind === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) ||

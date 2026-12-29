@@ -12,7 +12,7 @@ type Client = {
   name: string
   demo: boolean
   logout: () => void
-  request: <T>(path: string, body?: unknown, method?: string) => Promise<T>
+  request: <T>(path: string, body?: unknown, method?: string, key?:string) => Promise<T>
 }
 
 const Context = createContext<Client | null>(null)
@@ -80,9 +80,9 @@ export function Session({ children, demo = false, send }: {
           setBusy(false)
         }
       },
-      async request<T>(path: string, body?: unknown, method?: string) {
+      async request<T>(path: string, body?: unknown, method?: string, key?:string) {
         try {
-          return await send(path, body, method) as T
+          return await send(path, body, method, key) as T
         } catch (error) {
           if (error instanceof ApiError && error.status === 401) close('세션이 만료됐습니다. 다시 로그인해 주세요.')
           throw error

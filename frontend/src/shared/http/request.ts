@@ -1,4 +1,4 @@
-export type Transport = (path: string, body?: unknown, method?: string) => Promise<unknown>
+export type Transport = (path: string, body?: unknown, method?: string, key?:string) => Promise<unknown>
 
 export class ApiError extends Error {
   constructor(readonly code: string, message: string, readonly status: number) {
@@ -6,12 +6,13 @@ export class ApiError extends Error {
   }
 }
 
-export const send: Transport = async (path, body, method = body === undefined ? 'GET' : 'POST') => {
+export const send: Transport = async (path, body, method = body === undefined ? 'GET' : 'POST',key) => {
   const headers = new Headers({ Accept: 'application/json, application/problem+json' })
   if (method !== 'GET') {
     const csrf = await send('/csrf') as { token?: string }
     if (!csrf?.token) throw new Error('요청을 확인할 수 없습니다.')
     headers.set('X-CSRF-TOKEN', csrf.token)
+    if (key) headers.set('Idempotency-Key',key)
   }
   const file = /\/files\/[^/]+\/(preview|download)$/.test(path)
   if (file) headers.set('Accept','application/pdf, image/jpeg, image/png, application/problem+json')

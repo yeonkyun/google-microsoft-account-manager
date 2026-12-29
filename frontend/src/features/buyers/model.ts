@@ -1,11 +1,18 @@
 import { day } from '../../shared/dates'
 import { won } from '../../shared/money'
 import type { Member } from '../groups/model'
+import type { Quote } from './quote'
 
 export type Contact = { id:string; channelId:string; value:string }
 export type Term = {
   id:string; orderId:string; memberId:string; subscriptionId:string; name:string
   start:string; end:string; monthlyWon:number; amount:number
+  quote?:Quote
+}
+export type PaymentInput = { amount:number; date:string; memo:string }
+export type Enrollment = {
+  groupId:string; version:number; platformId:string; buyerId?:string; confirmed?:boolean
+  contact?:Pick<Contact,'channelId'|'value'>; payer:string; email:string; lines:Quote[]; payment?:PaymentInput
 }
 export type Payment = { id:string; orderId?:string; date:string; amount:number; payer:string; memo:string }
 export type BuyerRecord = {
@@ -36,5 +43,5 @@ export function currentTerms(b:BuyerRecord,today=day()) {
 
 export function unpaid(b:BuyerRecord) {
   const paid = new Set(b.payments.map(p => p.orderId))
-  return b.terms.filter(t => !paid.has(t.orderId))
+  return b.terms.filter(t => t.amount > 0 && !paid.has(t.orderId))
 }
