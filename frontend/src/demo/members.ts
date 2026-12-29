@@ -1,5 +1,6 @@
 import { type Family, invitations, type Member, type MemberChange, occupied, shares } from '../features/groups/model'
 import { day } from '../shared/dates'
+import { validDay } from '../features/buyers/quote'
 import { ApiError } from '../shared/http/request'
 
 export function saveMember(group:Family, input:MemberChange) {
@@ -9,7 +10,8 @@ export function saveMember(group:Family, input:MemberChange) {
     throw new ApiError('VERSION_CONFLICT','명단이 바뀌었습니다. 다시 확인하세요.',409)
   }
   const { status, returned } = input
-  if (current?.buyerId && status === 'sent' && (!input.sent || !input.sentOn || input.sentOn > day())) {
+  if (status === 'sent' && ((current?.buyerId && (!input.sent || !input.sentOn)) ||
+    (input.sentOn && (!validDay(input.sentOn) || input.sentOn > day())))) {
     throw new ApiError('CONFIRM_SENT','직접 초대를 발송한 날짜와 주소를 확인하세요.',400)
   }
   const label = input.label.trim()

@@ -7,6 +7,10 @@ export function validDay(value:string) {
   return /^[1-9]\d{3}-\d\d-\d\d$/.test(value) && Number.isFinite(Date.parse(value)) && shiftDay(value,0) === value
 }
 
+export function prorated(monthlyWon:number,months:number,days:number) {
+  return Number((BigInt(monthlyWon)*BigInt(30*months-Math.min(30,days))+15n)/30n)
+}
+
 export function quote(s:Subscription,date:string,months:number,basis=date) {
   if (!validDay(date) || date < s.start || !Number.isInteger(months) || months < 1 || months > 12) return null
   const period = cycleAt(s,date)
@@ -19,7 +23,7 @@ export function quote(s:Subscription,date:string,months:number,basis=date) {
   const monthlyWon = s.plan.monthlyWon
   const base = monthlyWon*count
   if (!Number.isSafeInteger(monthlyWon) || monthlyWon < 0 || !Number.isSafeInteger(base)) return null
-  const amount = Number((BigInt(monthlyWon)*BigInt(30*count-Math.min(30,days))+15n)/30n)
+  const amount = prorated(monthlyWon,count,days)
   return { subscriptionId:s.id, name:s.plan.name, start:date, end:period.end(count), months:count,
     firstEnd, cycleStart:period.start, basis, days, monthlyWon, base, deduction:base-amount, amount }
 }

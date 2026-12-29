@@ -4,6 +4,7 @@ import { Link } from '../../app/links'
 import { useCollection } from '../../app/useCollection'
 import { useSave } from '../../app/useSave'
 import { timestamp } from '../../shared/dates'
+import { won } from '../../shared/money'
 import { Receipts } from './Receipts'
 import { Renew } from './Renew'
 import { Button } from '../../shared/ui/Button'
@@ -34,7 +35,7 @@ export function BuyerPage() {
   if (!b) return <p>구매자를 찾을 수 없습니다. {back}</p>
   const terms = latestTerms(b)
   const events = [...b.events,...b.seats.flatMap(m => m.events.map(e => ({
-    title:`${invitations[e.status]} · ${e.email || '이메일 미등록'}${e.previous ? ` · 이전 주소 ${e.previous} · ${e.reason} · ${e.confirmation}`:''}`,
+      title:`${invitations[e.status]} · ${e.email || '이메일 미등록'}${e.sentOn ? ` · 발송일 ${e.sentOn}`:''}${e.previous ? ` · 이전 주소 ${e.previous} · ${e.reason} · ${e.confirmation}`:''}`,
     time:e.time,
   })))].sort((a,b) => Date.parse(b.time)-Date.parse(a.time))
   return <div className={s.page}>
@@ -51,6 +52,19 @@ export function BuyerPage() {
     </div>
     {b.payments.some(p => !p.orderId && balance(p) > 0) && <p role="status" className={s.note}>미배정 입금이 있습니다. 배정 조건을 확인한 뒤 기존 입금을 연결하거나 환불을 기록하세요.</p>}
     <Summary buyer={b} />
+    {b.terms.map(t => {
+      const change = t.adjustment
+      if (!change || t.canceled) return null
+      const paid = b.payments.find(p => p.orderId === t.orderId)
+      return <section key={t.id} className={s.panel}>
+        <h2>초대일 변경 · {t.name}</h2>
+        <p>예정 {t.start} → 발송 {change.sentOn} · 기존 안내 {won(t.amount)} · 주문 입금 {paid ? won(paid.amount) : '대기'}</p>
+        {change.review
+          ? <p className={s.note}>회차가 바뀌었습니다. {change.end ? `새 종료일 후보 ${change.end}` : '제공 기간 미확인'} · 이용 기간과 제공 한도를 다시 확인하세요.</p>
+          : <p className={s.note}>재계산 {won(change.amount)} · 안내액보다 {won(Math.abs(t.amount-change.amount))} {change.amount < t.amount ? '적음':'많음'}</p>}
+        <p className={s.muted}>기존 이용 기간과 입금 내역은 그대로입니다. 처리 방법을 구매자와 확인하세요.</p>
+      </section>
+    })}
     <div className={s.split}>
       <div className={s.page}>
         <section className={s.panel}><h2>초대와 가입</h2>
