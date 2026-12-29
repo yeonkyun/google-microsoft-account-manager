@@ -11,6 +11,7 @@ import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { TablePagination } from '../../shared/ui/TablePagination'
 import { type Account, type Results, statuses } from './model'
+import { Assign } from './Profiles'
 
 const initial = { query: '', status: '', profileId: '', subscription: '' }
 
@@ -21,6 +22,7 @@ export function AccountList() {
   const [params, setParams] = useSearchParams()
   const [filters, setFilters] = useView('accounts', initial)
   const [selected, setSelected] = useState(new Set<string>())
+  const [assigning, assign] = useState(false)
   const size = 10
   const number = Number(params.get('page'))
   const page = Number.isSafeInteger(number) && number > 0 ? number : 1
@@ -39,7 +41,7 @@ export function AccountList() {
   }, [data, page, params, setParams])
   function move(next: number, order = `${sort}-${direction}`) {
     const [key, dir] = order.split('-')
-    setParams({ platform: platform.id, sort: key, direction: dir, page: String(next) }, { replace: true })
+    setParams({ ...Object.fromEntries(params), platform: platform.id, sort: key, direction: dir, page: String(next) }, { replace: true })
   }
   function filter(values: Partial<typeof initial>) {
     setFilters({ ...filters, ...values })
@@ -79,12 +81,15 @@ export function AccountList() {
       <Link className={s.link} aria-label={`${row.email} 상세`} to={`/accounts/${row.id}?${params}`}>상세</Link> },
   ]
   return (
+    <>
+    {assigning && <Assign ids={selected} close={() => assign(false)} />}
     <DataTable title="계정 관리" summary rows={rows}
       columns={tablet ? columns.filter(col => !['프로필 · 순서', '신규 배정'].includes(col.header)) : columns}
       description={`${platform.name} 계정 ${data?.totalAccounts ?? '…'}개 · 프로필 미배정 ${data?.unassigned ?? '…'}개`}
       actions={<div className={s.actions}>
         {selected.size > 0 && <Button variant="secondary" onClick={() => setSelected(new Set())}>
           {selected.size}개 선택 해제</Button>}
+        {!!selected.size && <Button variant="soft" onClick={() => assign(true)}>프로필에 배치</Button>}
         <Link className={s.secondary} to={`/accounts/import?${params}`}>가져오기</Link>
         <Link className={s.primary} to={`/accounts/new?${params}`}>계정 등록</Link>
       </div>}
@@ -119,5 +124,6 @@ export function AccountList() {
           add: ids => setSelected(current => new Set([...current, ...ids])),
         }} />}
     />
+    </>
   )
 }

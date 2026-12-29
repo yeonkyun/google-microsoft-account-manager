@@ -7,12 +7,15 @@ import { AccountList } from '../features/accounts/AccountList'
 import { AccountImport } from '../features/accounts/AccountImport'
 import { AccountForm, AccountPage } from '../features/accounts/AccountPage'
 import accounts from '../shared/ui/icons/accounts.svg'
+import profiles from '../shared/ui/icons/profiles.svg'
+import { Profiles } from '../features/accounts/Profiles'
 import { type Destination, Menu, Navigation } from './Navigation'
 import styles from './Navigation.module.css'
 
 const items: Destination[] = [
   { path: '/', title: '홈', group: '홈' },
   { path: '/accounts', title: '계정 관리', short: '계정', icon: accounts, group: '계정 및 구독' },
+  { path: '/profiles', title: '브라우저 프로필', icon: profiles, group: '계정 및 구독' },
   { path: '/settings/platforms', title: '설정', group: '운영 설정' },
   { path: '/guide', title: '이용 안내', group: '운영 설정' },
 ]
@@ -32,6 +35,7 @@ export function App() {
         <Route path="/" element={<Menu items={items} />} />
         <Route path="/menu" element={<Menu items={items} />} />
         <Route path="/settings/platforms" element={<Platforms />} />
+        <Route path="/profiles" element={<Profiles />} />
         <Route path="/accounts" element={<AccountList />} />
         <Route path="/accounts/import" element={<AccountImport />} />
         <Route path="/accounts/new" element={<AccountForm />} />
