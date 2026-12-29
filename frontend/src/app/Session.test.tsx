@@ -55,6 +55,30 @@ function Protected() {
   return <button type="button" onClick={() => request('/private').catch(() => {})}>업무 조회</button>
 }
 
+test('접근이 거부되면 기존 화면을 감추고 재확인 전까지 업무를 재요청하지 않는다',async () => {
+  const send = vi.fn().mockResolvedValueOnce({state:'active'})
+    .mockRejectedValueOnce(new ApiError('ACCESS_DENIED','접근 거부',403))
+    .mockResolvedValueOnce({state:'active'})
+  render(<MemoryRouter><Session send={send}><Protected /></Session></MemoryRouter>)
+  fireEvent.click(await screen.findByText('업무 조회'))
+  await screen.findByText('접근 권한이 없습니다')
+  expect(screen.queryByText('업무 조회')).toBeNull()
+  expect(send).toHaveBeenCalledTimes(2)
+  fireEvent.click(screen.getByText('권한 다시 확인'))
+  await screen.findByText('업무 조회')
+  expect(send.mock.calls.map(c => c[0])).toEqual(['/session','/private','/session'])
+})
+
+test('로그인 상태 조회의 권한 거부와 연결 장애를 구분한다',async () => {
+  const send = vi.fn().mockRejectedValueOnce(new ApiError('ACCESS_DENIED','접근 거부',403))
+    .mockResolvedValueOnce(undefined)
+  render(<MemoryRouter><Session send={send}><Protected /></Session></MemoryRouter>)
+  await screen.findByText('접근 권한이 없습니다')
+  fireEvent.click(screen.getByText('로그아웃'))
+  await screen.findByText('운영자 로그인')
+  expect(send.mock.calls[1][0]).toBe('/session/logout')
+})
+
 test('추가 인증 전에는 업무를 표시하지 않고 만료 시 다시 로그인한다', async () => {
   const send = vi.fn()
     .mockResolvedValueOnce({ state: 'verify' })

@@ -7,7 +7,7 @@ import { TextField } from '../shared/ui/Field'
 import mark from '../shared/ui/icons/orbit.svg'
 import styles from './Session.module.css'
 
-type Operator = { state: 'active' | 'verify' | 'anonymous'; name?: string }
+type Operator = { state: 'active' | 'verify' | 'anonymous' | 'denied'; name?: string }
 type Client = {
   name: string
   demo: boolean
@@ -35,11 +35,14 @@ export function Session({ children, demo = false, send }: {
     if (!checking) return
     let current = true
     send('/session').then(result => {
-      if (current) setOperator(result as Operator)
+      if (!current) return
+      setChecking(false)
+      setOperator(result as Operator)
     }).catch(error => {
       if (!current) return
       setChecking(false)
       if (error instanceof ApiError && error.status === 401) setOperator({ state: 'anonymous' })
+      else if (error instanceof ApiError && error.status === 403) setOperator({ state:'denied' })
       else setMessage('서버에 연결할 수 없습니다.')
     })
     return () => { current = false }
@@ -65,26 +68,39 @@ export function Session({ children, demo = false, send }: {
     }
   }
 
+  async function logout() {
+    close('로그아웃 중입니다.')
+    setBusy(true)
+    try {
+      await send('/session/logout', {})
+      setMessage('')
+    } catch {
+      setMessage('서버에서 로그아웃을 확인하지 못했습니다. 브라우저를 닫아 주세요.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (operator?.state === 'denied') return <SessionPanel>
+    <h1>접근 권한이 없습니다</h1>
+    <p>현재 계정으로 이 화면을 열 수 없습니다. 권한을 변경했다면 다시 확인하거나 다른 계정으로 로그인하세요.</p>
+    <div className={styles.actions}>
+      <Button onClick={() => { setOperator(undefined); setMessage(''); setChecking(true) }}>권한 다시 확인</Button>
+      <Button variant="secondary" onClick={logout}>로그아웃</Button>
+    </div>
+  </SessionPanel>
+
   if (operator?.state === 'active') {
     const client: Client = {
-      name: operator.name || '운영자', demo,
-      async logout() {
-        close('로그아웃 중입니다.')
-        setBusy(true)
-        try {
-          await send('/session/logout', {})
-          setMessage('')
-        } catch {
-          setMessage('서버에서 로그아웃을 확인하지 못했습니다. 브라우저를 닫아 주세요.')
-        } finally {
-          setBusy(false)
-        }
-      },
+      name: operator.name || '운영자', demo, logout,
       async request<T>(path: string, body?: unknown, method?: string, key?:string) {
         try {
           return await send(path, body, method, key) as T
         } catch (error) {
           if (error instanceof ApiError && error.status === 401) close('세션이 만료됐습니다. 다시 로그인해 주세요.')
+          if (error instanceof ApiError && error.status === 403 && error.code === 'ACCESS_DENIED') {
+            setOperator(current => current === operator ? {state:'denied'}:current)
+          }
           throw error
         }
       },

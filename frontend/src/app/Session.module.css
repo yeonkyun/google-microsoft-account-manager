@@ -35,3 +35,4 @@
 .panel [role="alert"] { color: var(--orbit-red); }
 .panel form { display: grid; gap: var(--space-20); }
 .panel button { min-height: 46px; }
+.actions { display: grid; gap: var(--space-8); margin-top: var(--space-20); }
