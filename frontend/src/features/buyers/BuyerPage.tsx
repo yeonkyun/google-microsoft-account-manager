@@ -4,6 +4,7 @@ import { useCollection } from '../../app/useCollection'
 import { useSave } from '../../app/useSave'
 import { timestamp } from '../../shared/dates'
 import { Receipts } from './Receipts'
+import { Renew } from './Renew'
 import { Button } from '../../shared/ui/Button'
 import { CopyValue } from '../../shared/ui/CopyValue'
 import s from '../../shared/ui/Page.module.css'
@@ -18,6 +19,7 @@ export function BuyerPage() {
   const {data,isPending,error,refetch} = useCollection<Buyer>('/buyers')
   const groups = useCollection<Group>('/groups')
   const [edit,set] = useState<'add'|'memo'>()
+  const [renew,open] = useState(false)
   const [invite,select] = useState<Buyer['seats'][number]>()
   const group = groups.data?.find(g => g.id === invite?.groupId)
   const {save,error:failure,busy} = useSave()
@@ -33,9 +35,12 @@ export function BuyerPage() {
   })))].sort((a,b) => Date.parse(b.time)-Date.parse(a.time))
   return <div className={s.page}>
     {edit && <ProfileDialog buyer={b} contact={edit === 'add'} close={() => set(undefined)} />}
+    {renew && <Renew buyer={b} groups={groups.data || []} close={() => open(false)} />}
     {invite && group && <MemberDialog group={group} member={invite} send={invite.status === 'ready' && !!invite.email} close={() => select(undefined)} />}
     <div className={s.heading}><h1>{b.contacts[0].value} · {b.number}</h1>
-      <div className={s.actions}>{back}<Link className={s.secondary} to="/buyers/new" state={{buyer:b.id}}>추가 신청</Link></div>
+      <div className={s.actions}>{back}<Link className={s.secondary} to="/buyers/new" state={{buyer:b.id}}>추가 신청</Link>
+        {b.seats.some(m => m.status !== 'released') && <Button disabled={!groups.data} onClick={() => open(true)}>이용 연장</Button>}
+      </div>
     </div>
     {b.payments.some(p => !p.orderId) && <p role="status" className={s.note}>미배정 입금이 있습니다. 배정 조건을 확인한 뒤 기존 입금을 연결하거나 환불을 기록하세요.</p>}
     <Summary buyer={b} />

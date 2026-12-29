@@ -25,6 +25,13 @@ export const Transfer = meta.story({
   },
 })
 export const Profile = meta.story({ name:'한 번 입금한 두 구독',render:() => <Demo path="/buyers/buyer-00127" /> })
+export const Renew = meta.story({
+  name:'두 구독 합산 연장',render:() => <Demo path="/buyers/buyer-00127" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('button',{name:'이용 연장'}))
+    await userEvent.click(await canvas.findByRole('checkbox',{name:/Google One/}))
+  },
+})
 export const Contact = meta.story({
   name:'연락처 추가와 기본 연락처',render:() => <Demo path="/buyers/buyer-00127" />,
   play:async ({canvas,userEvent}) => {
