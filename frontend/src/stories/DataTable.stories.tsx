@@ -5,6 +5,7 @@ import { DataTable, RowChoice, type TableColumn } from '../shared/ui/DataTable'
 import { SelectField, TextField } from '../shared/ui/Field'
 import { StatusBadge } from '../shared/ui/StatusBadge'
 import { TablePagination } from '../shared/ui/TablePagination'
+import { BuyerResults } from './BuyerResults'
 import styles from './Overview.module.css'
 
 const rows = [
@@ -145,3 +146,4 @@ function PagedAccounts() {
 }
 
 export const Pages = meta.story({ name: '페이지 이동과 범위 선택', render: () => <PagedAccounts /> })
+export const Details = meta.story({ name: '구매자 요약 펼치기', render: () => <BuyerResults /> })

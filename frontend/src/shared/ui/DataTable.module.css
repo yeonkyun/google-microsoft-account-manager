@@ -35,9 +35,9 @@
   background: var(--orbit-subtle);
 }
 .list thead tr { min-height: 42px; }
-.list tbody tr { min-height: 60px; border-top: 1px solid var(--orbit-line); background: var(--orbit-white); }
-.list tbody tr:last-child { border-radius: 0 0 14px 14px; }
-.list[data-summary] tbody tr { min-height: 52px; }
+.list tbody > tr { min-height: 60px; border-top: 1px solid var(--orbit-line); background: var(--orbit-white); }
+.list tbody > tr:last-child { border-radius: 0 0 14px 14px; }
+.list[data-summary] > table > tbody > tr { min-height: 52px; }
 .list tbody [data-state="selected"] { background: var(--orbit-mist); }
 .list tbody [data-state="excluded"] { background: var(--orbit-subtle); color: var(--orbit-muted); }
 .list :is(th, td) {
@@ -46,7 +46,8 @@
   text-align: left;
   box-sizing: border-box;
 }
-.list th, .list td > div, .choice span, .choice small {
+.list :where(tr:not(.card) > td:not(:last-child)) > div { margin-right: var(--space-12); }
+.list th, .list td > div, .choice span, .choice small, .disclosure span, .disclosure small {
   min-width: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -58,7 +59,8 @@
   letter-spacing: -0.1px;
 }
 .list td strong { font-weight: 600; letter-spacing: -0.24px; }
-.choice {
+.list[data-expandable] > table > thead th:first-child { text-indent: 34px; }
+.choice, .disclosure {
   display: flex;
   gap: 6px;
   align-items: center;
@@ -78,28 +80,55 @@
   cursor: inherit;
 }
 .choice input:checked { border-color: #5b3cc4; background: #5b3cc4 url("./icons/check.svg") center no-repeat; }
-.choice small { display: block; font-size: 12px; line-height: 18px; color: var(--orbit-muted); }
+.choice small, .disclosure small { display: block; font-size: 12px; line-height: 18px; color: var(--orbit-muted); }
 .choice:has(:disabled) { cursor: not-allowed; }
-.choice:has(:focus-visible) { outline: 2px solid var(--orbit-main); outline-offset: -2px; border-radius: 6px; }
+.disclosure {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  gap: var(--space-24);
+}
+.disclosure:hover, .disclosure[aria-expanded="true"] strong { color: var(--orbit-dark); }
+.disclosure[aria-expanded="true"] img { transform: rotate(180deg); }
+.choice:has(:focus-visible), .disclosure:focus-visible {
+  outline: 2px solid var(--orbit-main);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.list tbody tr.detail { background: var(--orbit-mist); border: none; padding-block: 0 var(--space-20); }
+.detail > td { min-width: 0; }
+.detail .list header { min-height: 52px; }
+.detail .list h2 { font-size: 15px; line-height: 22px; }
 @media (forced-colors: active) {
   .choice input { appearance: auto; }
 }
 @media (max-width: 1279px), (pointer: coarse) {
-  .choice { min-height: 44px; }
+  .choice, .disclosure { min-height: 44px; }
 }
-.list[data-cards] thead tr { min-height: 0; height: 0; overflow: hidden; }
-.list[data-cards] tbody tr {
+.list[data-cards] > table > thead tr { min-height: 0; height: 0; overflow: hidden; }
+.list .card {
   display: grid;
   gap: var(--space-8);
   grid-template-columns: minmax(0, 1fr);
   padding-block: var(--space-16);
 }
-.list[data-cards] td { display: grid; grid-template-columns: 32% minmax(0, 1fr); align-items: center; }
-.list[data-cards] td > div { text-align: right; }
-.list[data-cards] td:has(.choice) { display: block; }
-.list[data-cards] td:has(.choice) > span { display: none; }
-.list[data-cards] .choice { text-align: left; }
-.list[data-cards] .filters > * { flex-grow: 1; }
+.card > td {
+  display: grid;
+  grid-template-columns: 32% minmax(0, 1fr);
+  align-items: center;
+}
+.card > td > div { text-align: right; }
+.list .detail > td > div { white-space: normal; overflow: visible; }
+.card > td:has(.choice, .disclosure) { display: block; }
+.card > td:has(.choice) > span { display: none; }
+.card .disclosure { flex-direction: row-reverse; justify-content: space-between; }
+.card .disclosure small { display: inline; margin-left: var(--space-16); }
+.card .choice { text-align: left; }
+.list[data-cards] > .filters > * { flex-grow: 1; }
 @media (max-width: 1279px) {
   .list { --inset: var(--space-16); }
   .list[data-summary]:not([data-cards]) { --inset: var(--space-8); }

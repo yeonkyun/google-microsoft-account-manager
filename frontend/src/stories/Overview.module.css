@@ -10,6 +10,13 @@
 .content { max-width: 1080px; margin: 0 auto; }
 .seats { font-weight: 500; color: var(--orbit-teal); }
 .reason { font-weight: 500; color: var(--orbit-gold); }
+.receipt {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-16) var(--inset);
+  border-top: 1px solid var(--orbit-line);
+}
+.receipt strong { color: var(--orbit-teal); }
 .capacity { display: inline-flex; gap: 2px; align-items: center; }
 .capacity span { width: 9px; height: 14px; background: var(--orbit-line); border-radius: 3px; }
 .capacity [data-used="true"] { background: var(--orbit-main); }
