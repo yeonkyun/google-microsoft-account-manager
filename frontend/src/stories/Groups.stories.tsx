@@ -6,7 +6,7 @@ export const List = meta.story({ name:'가족 그룹과 정원', render:() => <D
 export const Invite = meta.story({
   name:'초대 만료와 자리 유지',render:() => <Demo path="/groups/2" />,
   play:async ({canvas,userEvent}) => {
-    await userEvent.click(await canvas.findByRole('button',{name:'파랑 관리'}))
+    await userEvent.click(await canvas.findByRole('button',{name:'다솔 관리'}))
     await userEvent.selectOptions(canvas.getByLabelText('초대 상태'),'expired')
   },
 })

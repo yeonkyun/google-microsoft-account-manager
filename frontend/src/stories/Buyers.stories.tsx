@@ -4,6 +4,13 @@ import { Demo } from './Demo'
 const meta = preview.meta({ title:'Orbit/Buyers',parameters:{layout:'fullscreen'} })
 export const List = meta.story({ name:'구매자 목록',render:() => <Demo path="/buyers" /> })
 export const Profile = meta.story({ name:'한 번 입금한 두 구독',render:() => <Demo path="/buyers/buyer-00127" /> })
+export const Contact = meta.story({
+  name:'연락처 추가와 기본 연락처',render:() => <Demo path="/buyers/buyer-00127" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('button',{name:'연락처 추가'}))
+    await userEvent.selectOptions(canvas.getByLabelText('연락 채널'),'market')
+  },
+})
 export const Expanded = meta.story({
   name:'동명이인 구분',render:() => <Demo path="/buyers" />,
   play:async ({canvas,userEvent}) => {

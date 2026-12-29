@@ -1,18 +1,26 @@
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useCollection } from '../../app/useCollection'
+import { useSave } from '../../app/useSave'
 import { timestamp } from '../../shared/dates'
 import { won } from '../../shared/money'
 import { Button } from '../../shared/ui/Button'
 import { CopyValue } from '../../shared/ui/CopyValue'
 import s from '../../shared/ui/Page.module.css'
-import { invitations } from '../groups/model'
+import { type Group, invitations } from '../groups/model'
+import { MemberDialog } from '../groups/Members'
+import { ProfileDialog } from './Contacts'
 import { Summary } from './Buyers'
 import type { Buyer } from './model'
 
 export function BuyerPage() {
   const {id} = useParams()
   const {data,isPending,error,refetch} = useCollection<Buyer>('/buyers')
+  const groups = useCollection<Group>('/groups')
+  const [edit,set] = useState<'add'|'memo'>()
+  const [invite,select] = useState<Buyer['seats'][number]>()
+  const group = groups.data?.find(g => g.id === invite?.groupId)
+  const {save,error:failure,busy} = useSave()
   useLayoutEffect(() => { window.scrollTo(0,0) },[])
   const b = data?.find(row => row.id === id)
   if (error) return <Button onClick={() => refetch()}>구매자 다시 불러오기</Button>
@@ -24,15 +32,27 @@ export function BuyerPage() {
     time:e.time,
   })))].sort((a,b) => Date.parse(b.time)-Date.parse(a.time))
   return <div className={s.page}>
+    {edit && <ProfileDialog buyer={b} contact={edit === 'add'} close={() => set(undefined)} />}
+    {invite && group && <MemberDialog group={group} member={invite} send={invite.status === 'ready' && !!invite.email} close={() => select(undefined)} />}
     <div className={s.heading}><h1>{b.contacts[0].value} · {b.number}</h1>{back}</div>
     <Summary buyer={b} />
     <div className={s.split}>
       <div className={s.page}>
         <section className={s.panel}><h2>초대와 가입</h2>
-          {b.seats.map(m => <div key={m.id} className={s.heading}>
+          {groups.error && <Button onClick={() => groups.refetch()}>그룹 다시 불러오기</Button>}
+          {b.seats.map(m => <div key={m.id} className={s.page}>
             <Link to={`/groups/${m.groupId}`}>{m.group} · 자리 {m.slot}</Link>
-            {m.email ? <CopyValue label="초대 이메일" value={m.email} />:'이메일 미등록'}
-            <strong>{invitations[m.status]}</strong>
+            <div className={s.heading}>
+              <span>관리 계정</span><span>{groups.data?.find(g => g.id === m.groupId)?.email}</span>
+            </div>
+            <div className={s.heading}>
+              {m.email ? <CopyValue label="초대 이메일" value={m.email} />:'이메일 미등록'}
+              <strong>{invitations[m.status]}</strong>
+              {m.status !== 'released' && <Button variant="secondary" onClick={() => select(m)}
+                disabled={!groups.data?.some(g => g.id === m.groupId)}>
+                {!m.email ? '이메일 등록':m.status === 'ready' ? '직접 발송 기록':'초대 관리'}
+              </Button>}
+            </div>
           </div>)}
         </section>
         <section className={s.panel}>
@@ -43,14 +63,22 @@ export function BuyerPage() {
           </div>)}
           {!b.payments.length && <p className={s.muted}>아직 확인한 입금이 없습니다.</p>}
         </section>
-        <section className={s.panel}><h2>메모</h2><p>{b.memo || '기록한 메모가 없습니다.'}</p></section>
+        <section className={s.panel}>
+          <div className={s.heading}><h2>메모</h2><Button variant="secondary" onClick={() => set('memo')}>메모 수정</Button></div>
+          <p>{b.memo || '기록한 메모가 없습니다.'}</p>
+        </section>
       </div>
       <div className={s.page}>
-        <section className={s.panel}><h2>연락처</h2>
+        <section className={s.panel}>
+          <div className={s.heading}><h2>연락처</h2><Button variant="secondary" onClick={() => set('add')}>연락처 추가</Button></div>
           {b.contacts.map((c,i) => <div key={c.id}>
             <CopyValue value={c.value} label={c.channel} />
-            <small>{c.channel}{i === 0 ? ' · 기본':''}</small>
+            <div className={s.heading}><small>{c.channel}{i === 0 ? ' · 기본':''}</small>
+              {i > 0 && <Button variant="secondary" disabled={busy} aria-label={`${c.value} 기본으로 지정`}
+                onClick={() => void save(`/buyers/${b.id}/profile`,{version:b.version,primary:c.id},'PATCH')}>기본으로 지정</Button>}
+            </div>
           </div>)}
+          {failure && <p role="alert" className={s.error}>{failure.message}</p>}
         </section>
         <section className={s.panel}><h2>최근 활동</h2>
           {events.map(e => <div key={e.time+e.title}><p>{e.title}</p><small className={s.muted}>{timestamp(e.time)}</small></div>)}

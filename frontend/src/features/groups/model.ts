@@ -11,7 +11,7 @@ export type MemberEvent = {
 }
 export type MemberChange = {
   id?:string; version:number; label:string; email:string; status:keyof typeof invitations; returned?:boolean
-  access?:Record<string,keyof typeof shares>; reason?:string; confirmation?:string; sentOn?:string
+  access?:Record<string,keyof typeof shares>; reason?:string; confirmation?:string; sentOn?:string; sent?:boolean
 }
 export type Member = {
   buyerId?:string

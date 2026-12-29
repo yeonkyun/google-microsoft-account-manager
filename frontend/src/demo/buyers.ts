@@ -17,6 +17,7 @@ export function createBuyers(groups:Family[],subs:Subscription[]) {
       m.buyerId = id
       const payer = n === 2 ? '이서진':n === 4 ? '김지우':`입금자 ${n}`
       const contacts = [{id:'1',channelId:n%2 ? 'market':'open',value:labels[n-1] || m.label}]
+      m.label = contacts[0].value
       if (n === 2) contacts.push({id:'2',channelId:'market',value:'파랑'})
       const terms = (n === 2 ? shared:shared.slice(0,1)).map(s => ({
         id:`${id}-${s.id}`,orderId:id,memberId:m.id,subscriptionId:s.id,name:s.plan.name,
