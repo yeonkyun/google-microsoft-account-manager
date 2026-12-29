@@ -13,11 +13,15 @@ export const send: Transport = async (path, body, method = body === undefined ? 
     if (!csrf?.token) throw new Error('요청을 확인할 수 없습니다.')
     headers.set('X-CSRF-TOKEN', csrf.token)
   }
-  if (body !== undefined) headers.set('Content-Type', 'application/json')
+  const file = /\/files\/[^/]+\/(preview|download)$/.test(path)
+  if (file) headers.set('Accept','application/pdf, image/jpeg, image/png, application/problem+json')
+  if (body !== undefined && !(body instanceof FormData)) headers.set('Content-Type', 'application/json')
   const response = await fetch(`/api/v1${path}`, {
-    method, headers, credentials: 'same-origin', cache: 'no-store', body: JSON.stringify(body),
+    method, headers, credentials: 'same-origin', cache: 'no-store',
+    body: body instanceof FormData ? body : JSON.stringify(body),
   })
   if (response.status === 204) return
+  if (file && response.ok) return response.blob()
   const data = response.headers.get('content-type')?.includes('json') ? await response.json() : undefined
   if (!response.ok) throw new ApiError(data?.code, data?.detail || '요청을 처리할 수 없습니다.', response.status)
   if (data === undefined) throw new Error('서버 응답을 확인할 수 없습니다.')

@@ -6,6 +6,7 @@ import { createProfiles, profilesRequest } from './profiles'
 import { archiveInfo, changeArchive } from './archive'
 import { fields } from '../features/accounts/model'
 import { createActivity } from './activity'
+import { createFiles } from './files'
 import { createPlans, savePlan } from './plans'
 import { defaults, saveReminder } from './reminders'
 import { createSubscriptions, projectSubscriptions, saveSubscription } from './subscriptions'
@@ -27,6 +28,7 @@ export function createDemo(): Transport {
   })
   accounts.push(...archived)
   const audit = createActivity(accounts)
+  const files = createFiles(audit)
   let confirmation = ''
   const platforms = [{ id: 'google', name: 'Google' }, { id: 'microsoft', name: 'Microsoft' }]
   const rules = platforms.flatMap(p => defaults(p.id))
@@ -43,6 +45,12 @@ export function createDemo(): Transport {
     if (!signedIn) throw new ApiError('AUTH_REQUIRED', '다시 로그인해 주세요.', 401)
     const url = new URL(path, 'https://orbit.invalid')
     const subscriptions = projectSubscriptions(contracts, accounts, plans)
+    const file = /^\/subscriptions\/([^/]+)\/files(?:\/([^/]+)\/(preview|download))?$/.exec(path)
+    if (file) {
+      const sub = subscriptions.find(s => s.id === file[1])
+      if (!sub) throw new ApiError('NOT_FOUND','구독이 없습니다.',404)
+      return files(sub.platformId,sub.id,body,file[2],file[3])
+    }
     if (url.pathname === '/account-options') return accounts
       .filter(a => a.platformId === url.searchParams.get('platformId') && !a.archivedAt)
       .map(({ id,email }) => ({ id,email }))
