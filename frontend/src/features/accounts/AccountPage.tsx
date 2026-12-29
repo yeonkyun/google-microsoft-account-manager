@@ -1,0 +1,137 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { usePlatform } from '../../app/Platform'
+import { useSession } from '../../app/Session'
+import { useSave } from '../../app/useSave'
+import { Button } from '../../shared/ui/Button'
+import { CopyValue } from '../../shared/ui/CopyValue'
+import { SelectField, TextField } from '../../shared/ui/Field'
+import { AccountStatus } from '../../shared/ui/AccountStatus'
+import s from '../../shared/ui/Page.module.css'
+import { type Account, statuses } from './model'
+
+const fields = [
+  ['email', '계정 이메일', 'email'], ['name', '계정 이름', 'text'], ['country', '국가', 'text'],
+  ['recoveryEmail', '복구 이메일', 'email'], ['phone', '전화번호', 'tel'], ['memo', '메모', 'text'],
+] as const
+
+export function AccountPage({ edit = false }: { edit?: boolean }) {
+  const { id } = useParams()
+  const { search } = useLocation()
+  const { request } = useSession()
+  const { platform } = usePlatform()
+  const { data: account, error, isPending, refetch } = useQuery({
+    queryKey: ['account', id], queryFn: () => request<Account>(`/accounts/${id}`),
+  })
+  if (isPending) return <p role="status">계정을 불러오는 중입니다.</p>
+  if (error || !account || account.platformId !== platform.id) return (
+    <section className={s.panel}>
+      <h1>계정을 열 수 없습니다</h1>
+      <p role="alert">선택한 플랫폼과 계정 상태를 확인하세요.</p>
+      <Link to="/accounts">목록으로</Link>
+    </section>
+  )
+  if (edit) return <AccountForm key={account.id} account={account} refresh={() => void refetch()} />
+  return (
+    <div className={s.page}>
+      <div className={s.heading}>
+        <div><h1>{account.email}</h1><span className={s.muted}>{platform.name}</span></div>
+        <div className={s.actions}>
+          <Link className={s.secondary} to={`/accounts${search}`}>목록으로</Link>
+          <Link className={s.primary} to={`/accounts/${id}/edit${search}`}>계정 수정</Link>
+        </div>
+      </div>
+      <div className={s.split}>
+        <section className={s.panel}>
+          <div className={s.heading}><h2>계정 정보</h2><AccountStatus status={account.accountStatus} /></div>
+          <dl className={s.values}>
+            {fields.map(([key, label]) => <div key={key}>
+              <dt>{label}</dt><dd>{account[key] ? <CopyValue label={label} value={account[key]} /> : '미등록'}</dd>
+            </div>)}
+            <div><dt>신규 배정</dt><dd>{account.allowNew ? '허용' : '중지'}</dd></div>
+          </dl>
+        </section>
+        <div className={s.page}>
+          <section className={s.panel}>
+            <h2>브라우저 프로필</h2>
+            {account.positions.length ? account.positions.map(p => <p key={p.id}>{p.name} · {p.slot}번</p>) : '미배정'}
+          </section>
+          <section className={s.panel}><h2>구독 {account.plans.length}건</h2>
+            {account.plans.join(', ') || '등록된 구독이 없습니다.'}
+          </section>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function AccountForm({ account, refresh }: { account?: Account; refresh?: () => void }) {
+  const { platform, options, choose } = usePlatform()
+  const { search } = useLocation()
+  const navigate = useNavigate()
+  const { save, error, busy, clear } = useSave()
+  const [original, setOriginal] = useState(account)
+  const [allowed, setAllowed] = useState(account?.allowNew ?? true)
+  async function submit(form: HTMLFormElement) {
+    const data = new FormData(form)
+    const changes: Record<string, unknown> = { allowNew: data.has('allowNew'), accountStatus: data.get('accountStatus') }
+    for (const [key] of fields) changes[key] = String(data.get(key)).trim() || null
+    if (original) {
+      for (const [key, value] of Object.entries(changes)) {
+        if ((original[key as keyof Account] ?? null) === value) delete changes[key]
+      }
+      changes.version = original.version
+    } else changes.platformId = data.get('platformId')
+    const saved = await save<Account>(original ? `/accounts/${original.id}` : '/accounts', changes, original ? 'PATCH' : 'POST')
+    if (!saved) return refresh?.()
+    const to = `/accounts/${saved.id}`
+    if (saved.platformId !== platform.id) choose(saved.platformId, to)
+    else navigate(to + search, { replace: true })
+  }
+  return (
+    <form className={s.page} onChange={() => { if (error && error.code !== 'VERSION_CONFLICT') clear() }}
+      onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
+      <div className={s.heading}>
+        <div><h1>{account ? '계정 수정' : '계정 등록'}</h1>
+          <p className={s.muted}>구독과 브라우저 프로필은 나중에 연결할 수 있습니다.</p>
+        </div>
+        <div className={s.actions}>
+          <Link className={s.secondary} to={account ? `/accounts/${account.id}${search}` : `/accounts${search}`}>취소</Link>
+          <Button type="submit" loading={busy}>{account ? '변경 저장' : '계정 저장'}</Button>
+        </div>
+      </div>
+      {error && <div role="alert" className={s.panel}>
+        <p className={s.error}>{error.message}</p>
+        {error.code === 'VERSION_CONFLICT' && account && <div>
+          <h2>현재 저장된 정보</h2>
+          {fields.map(([key, label]) => <p key={key}>{label} · {account[key] || '미등록'}</p>)}
+          <p>상태 · {statuses[account.accountStatus]} / 신규 배정 · {account.allowNew ? '허용' : '중지'}</p>
+          <Button variant="secondary" onClick={() => { setOriginal(account); clear() }}>최신 버전에서 내 입력으로 계속</Button>
+        </div>}
+      </div>}
+      <div className={s.split}>
+        <section className={s.panel}>
+          <h2>기본 정보</h2>
+          <SelectField label="플랫폼" name="platformId" defaultValue={platform.id} disabled={!!account}>
+            {options.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </SelectField>
+          <div className={s.fields}>
+            {fields.map(([key, label, type]) => <TextField key={key} name={key} label={label} type={type}
+              required={key === 'email'} defaultValue={original?.[key] || ''} />)}
+          </div>
+        </section>
+        <section className={s.panel}>
+          <label className={s.check}>신규 배정 허용
+            <input type="checkbox" role="switch" aria-checked={allowed} name="allowNew"
+              checked={allowed} onChange={e => setAllowed(e.target.checked)} />
+          </label>
+          <p className={s.muted}>공유 설정, 남은 자리와 제공 기간을 함께 확인해 신규 후보로 표시합니다.</p>
+          <SelectField label="확인한 계정 상태" name="accountStatus" defaultValue={original?.accountStatus ?? 'unverified'}>
+            {Object.entries(statuses).map(([key, value]) => <option key={key} value={key}>{value}</option>)}
+          </SelectField>
+        </section>
+      </div>
+    </form>
+  )
+}

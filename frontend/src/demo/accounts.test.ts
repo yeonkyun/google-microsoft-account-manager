@@ -1,5 +1,20 @@
 import { expect, test } from 'vitest'
 import { createAccounts, searchAccounts } from './accounts'
+import { createDemo } from './server'
+import type { Account } from '../features/accounts/model'
+
+test('최소 등록, 중복과 이전 버전 충돌을 구분하고 다른 플랫폼은 허용한다', async () => {
+  const api = createDemo()
+  const payload = { email: 'nonplan@example.invalid', platformId: 'google' }
+  const saved = await api('/accounts', payload) as Account
+  expect(saved).toMatchObject({ version: 0, accountStatus: 'unverified', allowNew: true, plans: [], positions: [] })
+  await expect(api('/accounts', payload)).rejects.toMatchObject({ code: 'ACCOUNT_DUPLICATE' })
+  await expect(api('/accounts', { ...payload, platformId: 'microsoft' })).resolves.toMatchObject({ email: payload.email })
+  const path = `/accounts/${saved.id}`
+  await api(path, { version: 0, memo: '관리용' }, 'PATCH')
+  await expect(api(path, { version: 0, memo: '변경' }, 'PATCH')).rejects.toMatchObject({ code: 'VERSION_CONFLICT' })
+  await expect(api(path)).resolves.toMatchObject({ version: 1, memo: '관리용' })
+})
 
 test.each([101, 500, 1000])('계정 %i개에서 다중 프로필을 중복 집계하지 않는다', count => {
   const rows = createAccounts(count)

@@ -1,4 +1,26 @@
 import type { Account, Search } from '../features/accounts/model'
+import { ApiError } from '../shared/http/request'
+
+export function editAccount(rows: Account[], id: string | undefined, data: Partial<Account>) {
+  const current = rows.find(row => row.id === id)
+  if (id && !current) throw new ApiError('ACCOUNT_NOT_FOUND', '계정을 찾을 수 없습니다.', 404)
+  if (current && data.version !== current.version) {
+    throw new ApiError('VERSION_CONFLICT', '다른 화면에서 변경했습니다. 최신 값과 비교하세요.', 409)
+  }
+  const platformId = current?.platformId || data.platformId
+  const email = (data.email ?? current?.email)?.trim()
+  if (!platformId || !email) throw new ApiError('INVALID_INPUT', '플랫폼과 이메일을 확인하세요.', 400)
+  if (rows.some(row => row !== current && row.platformId === platformId && row.email.toLowerCase() === email.toLowerCase())) {
+    throw new ApiError('ACCOUNT_DUPLICATE', '이미 등록한 계정입니다. 보관함도 확인하세요.', 409)
+  }
+  const saved: Account = {
+    allowNew: true, accountStatus: 'unverified', archivedAt: null, positions: [], plans: [],
+    ...current, ...data, id: current?.id || crypto.randomUUID(), email, platformId, version: current ? current.version + 1 : 0,
+  }
+  if (current) Object.assign(current, saved)
+  else rows.push(saved)
+  return structuredClone(saved)
+}
 
 export function createAccounts(count: number): Account[] {
   return Array.from({ length: count }, (_, index) => {

@@ -1,6 +1,6 @@
 import { ApiError, type Transport } from '../shared/http/request'
-import type { Search } from '../features/accounts/model'
-import { createAccounts, searchAccounts } from './accounts'
+import type { Account, Search } from '../features/accounts/model'
+import { createAccounts, editAccount, searchAccounts } from './accounts'
 
 export function createDemo(): Transport {
   let signedIn = true
@@ -13,6 +13,13 @@ export function createDemo(): Transport {
     if (path.startsWith('/session')) return { state: signedIn ? 'active' : 'anonymous', name: '운영자' }
     if (!signedIn) throw new ApiError('AUTH_REQUIRED', '다시 로그인해 주세요.', 401)
     if (path === '/accounts/search') return searchAccounts(accounts, body as Search)
+    if (path === '/accounts' || path.startsWith('/accounts/')) {
+      const id = path.split('/')[2]
+      if (body) return editAccount(accounts, id, body as Partial<Account>)
+      const found = accounts.find(row => row.id === id)
+      if (!found) throw new ApiError('ACCOUNT_NOT_FOUND', '계정을 찾을 수 없습니다.', 404)
+      return structuredClone(found)
+    }
     if (path === '/platforms' && !body) return structuredClone(platforms)
     if (path === '/platforms' || path.startsWith('/platforms/')) {
       const name = (body as { name: string }).name.trim()
