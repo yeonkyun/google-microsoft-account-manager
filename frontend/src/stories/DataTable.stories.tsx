@@ -1,7 +1,10 @@
 import { useId, useState } from 'react'
 import preview from '../../.storybook/preview'
+import { Button } from '../shared/ui/Button'
 import { DataTable, RowChoice, type TableColumn } from '../shared/ui/DataTable'
-import { TextField } from '../shared/ui/Field'
+import { SelectField, TextField } from '../shared/ui/Field'
+import { StatusBadge } from '../shared/ui/StatusBadge'
+import { TablePagination } from '../shared/ui/TablePagination'
 import styles from './Overview.module.css'
 
 const rows = [
@@ -64,3 +67,81 @@ export const Summary = meta.story({ name: '요약 행', args: { example: 'summar
 export const Loading = meta.story({ name: '불러오는 중', args: { example: 'loading' } })
 export const Failed = meta.story({ name: '조회 실패와 재시도', args: { example: 'failed' } })
 export const Empty = meta.story({ name: '빈 결과', args: { example: 'empty' } })
+
+const accounts = Array.from({ length: 128 }, (_, index) => ({
+  id: index + 1,
+  email: `orbit.${String(index + 1).padStart(3, '0')}@example.com`,
+  profile: `프로필 ${String(Math.floor(index / 10) + 1).padStart(2, '0')}`,
+  plan: ['Google AI Pro', 'Google One 2TB', '구독 없음'][index % 3],
+  seats: (index + 3) % 6,
+  status: index === 127 ? '정지' : index % 40 === 7 ? '인증 필요' : '정상',
+}))
+
+function PagedAccounts() {
+  const [page, setPage] = useState(1)
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState('')
+  const [selected, setSelected] = useState(new Set<number>())
+  const size = 10
+  const results = accounts.filter(row => row.email.includes(query.trim()) && (!status || row.status === status))
+  const visible = results.slice((page - 1) * size, page * size)
+  function reset() {
+    setPage(1)
+    setSelected(new Set())
+  }
+  const columns: TableColumn<typeof accounts[number]>[] = [
+    {
+      header: '관리 계정', min: 221, max: 500,
+      cell: row => <RowChoice label={row.email} description={row.profile} checked={selected.has(row.id)} onChange={() => {
+        const next = new Set(selected)
+        if (!next.delete(row.id)) next.add(row.id)
+        setSelected(next)
+      }} />,
+    },
+    { header: '구독', min: 142, max: 300, cell: row => row.plan },
+    {
+      header: '자리 사용', min: 97, max: 168,
+      cell: row => row.plan === '구독 없음' ? '—' : (
+        <span className={styles.capacity}>
+          {[1, 2, 3, 4, 5].map(i => <span key={i} data-used={i <= row.seats} />)}
+          {row.seats} / 5
+        </span>
+      ),
+    },
+    {
+      header: '상태', min: 106, max: 166,
+      cell: row => <StatusBadge tone={row.status === '정상' ? 'success' : row.status === '정지' ? 'danger' : 'warning'}>
+        {row.status}
+      </StatusBadge>,
+    },
+  ]
+  return (
+    <div className={styles.canvas}>
+      <DataTable title="계정 목록" description={`가상 계정 ${accounts.length}개 · 검색 결과 ${results.length}개`}
+        actions={<div className={styles.row}>
+          <span role="status">{selected.size}개 선택</span>
+          <Button variant="secondary" disabled={!selected.size} onClick={() => setSelected(new Set())}>선택 해제</Button>
+        </div>}
+        filters={<>
+          <TextField compact type="search" label="계정 검색" placeholder="계정 이메일 검색" value={query}
+            onChange={event => { setQuery(event.currentTarget.value); reset() }} />
+          <SelectField compact label="상태" value={status}
+            onChange={event => { setStatus(event.currentTarget.value); reset() }}>
+            <option value="">전체 상태</option>
+            <option>정상</option><option>인증 필요</option><option>정지</option>
+          </SelectField>
+        </>}
+        rows={visible} columns={columns} summary
+        rowState={row => selected.has(row.id) ? 'selected' : undefined}
+        footer={<TablePagination page={page} size={size} totalElements={results.length} onPageChange={setPage}
+          selection={{
+            pageIds: visible.map(row => row.id),
+            allIds: results.map(row => row.id),
+            add: ids => setSelected(current => new Set([...current, ...ids])),
+          }} />}
+      />
+    </div>
+  )
+}
+
+export const Pages = meta.story({ name: '페이지 이동과 범위 선택', render: () => <PagedAccounts /> })

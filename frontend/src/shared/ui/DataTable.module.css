@@ -24,6 +24,7 @@
 .list header p, .notice { margin: 3px 0 0; font-size: 13px; line-height: 19px; color: var(--orbit-muted); }
 .filters { min-height: 60px; border-top: 1px solid var(--orbit-line); }
 .filters > * { max-width: 100%; }
+.filters > :has(input[type="search"]) { flex: 1 1 240px; max-width: min(448px, 100%); }
 .notice { min-height: 144px; justify-content: center; overflow-wrap: anywhere; }
 .list :is(table, thead, tbody) { display: block; }
 .list tr {
@@ -45,7 +46,7 @@
   text-align: left;
   box-sizing: border-box;
 }
-.list th, .list td > div, .choice span {
+.list th, .list td > div, .choice span, .choice small {
   min-width: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -77,6 +78,7 @@
   cursor: inherit;
 }
 .choice input:checked { border-color: #5b3cc4; background: #5b3cc4 url("./icons/check.svg") center no-repeat; }
+.choice small { display: block; font-size: 12px; line-height: 18px; color: var(--orbit-muted); }
 .choice:has(:disabled) { cursor: not-allowed; }
 .choice:has(:focus-visible) { outline: 2px solid var(--orbit-main); outline-offset: -2px; border-radius: 6px; }
 @media (forced-colors: active) {
@@ -96,6 +98,8 @@
 .list[data-cards] td > div { text-align: right; }
 .list[data-cards] td:has(.choice) { display: block; }
 .list[data-cards] td:has(.choice) > span { display: none; }
+.list[data-cards] .choice { text-align: left; }
+.list[data-cards] .filters > * { flex-grow: 1; }
 @media (max-width: 1279px) {
   .list { --inset: var(--space-16); }
   .list[data-summary]:not([data-cards]) { --inset: var(--space-8); }

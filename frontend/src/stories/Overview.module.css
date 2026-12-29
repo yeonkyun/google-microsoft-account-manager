@@ -10,6 +10,10 @@
 .content { max-width: 1080px; margin: 0 auto; }
 .seats { font-weight: 500; color: var(--orbit-teal); }
 .reason { font-weight: 500; color: var(--orbit-gold); }
+.capacity { display: inline-flex; gap: 2px; align-items: center; }
+.capacity span { width: 9px; height: 14px; background: var(--orbit-line); border-radius: 3px; }
+.capacity [data-used="true"] { background: var(--orbit-main); }
+.capacity span:last-child { margin-right: var(--space-4); }
 .content header, .brand, .row { display: flex; align-items: center; }
 .content header { gap: var(--space-20); margin-bottom: var(--space-24); }
 .brand { gap: 10px; font: 700 23px/30px var(--orbit-brand); letter-spacing: -0.9px; }

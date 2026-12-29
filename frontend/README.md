@@ -45,3 +45,7 @@ npm run build-storybook
 ![배정 후보에서 선택한 행과 제외한 행의 비교](previews/data-table.png)
 
 [배정 후보 예시](http://127.0.0.1:6006/?path=/story/orbit-datatable--candidates)에서 한 행을 선택한 뒤 창을 줄여 본다. 열의 최소 너비 합계가 실제 표 안쪽보다 크거나 창이 767px 이하이면 카드로 전환한다. 같은 행과 입력 요소를 계속 사용해 선택을 유지한다.
+
+[페이지 이동 예시](http://127.0.0.1:6006/?path=/story/orbit-datatable--pages)에서 페이지를 넘겨도 선택한 계정은 유지된다. 필터를 바꾸면 첫 페이지로 돌아가고 선택을 해제한다. [TablePagination](src/shared/ui/TablePagination.tsx)에 현재 페이지와 전체 검색 결과의 선택 가능한 ID를 구분해서 전달한다. 전체 대상 목록이 확정된 경우에만 `allIds`를 제공한다.
+
+![가상 계정 128개 중 첫 페이지와 선택 범위](previews/pagination.png)
