@@ -38,6 +38,7 @@
 .panel h2 { font-size: 19px; line-height: 28px; letter-spacing: -0.5px; }
 .note { padding: 16px; border-radius: 10px; color: var(--orbit-gold); background: #fff3dc; overflow-wrap: anywhere; }
 .tiles { display: grid; gap: 12px; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.tiles.tiers { grid-template-columns: repeat(auto-fit,minmax(min(260px,100%),1fr)); }
 .tiles > * {
   display: grid; text-align: left; gap: 8px; align-content: space-between; border: 1px solid var(--orbit-line);
   background: white; color: var(--orbit-body); font: inherit; padding: 16px 20px; border-radius: 12px; overflow-wrap: anywhere;
