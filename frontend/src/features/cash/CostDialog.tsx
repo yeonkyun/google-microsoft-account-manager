@@ -1,0 +1,93 @@
+import {useState} from 'react'
+import {useCollection} from '../../app/useCollection'
+import {useSave} from '../../app/useSave'
+import {day,shiftMonth} from '../../shared/dates'
+import {money,validCost,won} from '../../shared/money'
+import {Button} from '../../shared/ui/Button'
+import {Dialog} from '../../shared/ui/Dialog'
+import {TextField,SelectField} from '../../shared/ui/Field'
+import s from '../../shared/ui/Page.module.css'
+import type {Subscription} from '../subscriptions/model'
+import {type Charge,type Rate,billable,estimate,following} from './costs'
+
+export function RateFields({rate,set,required}:{rate:Rate;set:(r:Rate)=>void;required?:boolean}) {
+  return <div className={s.fields}>
+    <SelectField label="고시 단위" value={rate.unit} onChange={e => set({...rate,unit:Number(e.target.value)})}>
+      {[1,100,1000].map(n => <option key={n} value={n}>{n} {rate.currency}당</option>)}
+    </SelectField>
+    <TextField label="적용 환율 (원)" required={required} inputMode="decimal" value={rate.rate}
+      onChange={e => set({...rate,rate:e.target.value})} />
+    <TextField label="환율 기준일" type="date" required={!!rate.rate} value={rate.date} max={day()}
+      onChange={e => set({...rate,date:e.target.value})} />
+  </div>
+}
+
+export function initialRate(currency:string):Rate {
+  return {currency,date:day(),unit:currency === 'JPY' ? 100:1,rate:''}
+}
+
+export function CostDialog({row,charge,close,defaultRate,scheduled}:{
+  row:Subscription; charge?:Charge; close:()=>void; defaultRate?:Rate; scheduled?:boolean
+}) {
+  const {busy,error,saveOnce} = useSave()
+  const currency = charge?.currency || row.plan.currency
+  const today = day()
+  const [due,setDue] = useState(charge?.due || (row.nextBill && (scheduled || row.nextBill <= today) ? row.nextBill :
+    row.nextBill ? [row.start,shiftMonth(row.nextBill,-row.cycle)].sort()[1]:row.start))
+  const [date,setDate] = useState(charge?.date || (scheduled && due < today ? due:today))
+  const [cost,setCost] = useState(charge?.cost || row.cost)
+  const [rate,setRate] = useState(charge?.rate || defaultRate || initialRate(currency))
+  const [actual,setActual] = useState(!charge && currency === 'KRW' ? cost:'')
+  const [pending,setPending] = useState(false)
+  const projected = estimate(cost,currency,rate)
+  const invalid = !validCost(cost,currency) || (!!rate.rate && projected === null)
+  const next = !charge && due === row.nextBill && billable(row)
+  return <Dialog title={charge ? '카드 청구액 확정':'구독비 기록'} busy={busy} close={close}>
+    <p>{row.email} · {charge?.name || row.plan.name}</p>
+    <form className={s.page} onSubmit={async e => {
+      e.preventDefault()
+      const value = pending ? null:Number(actual)
+      if (await saveOnce('/charges',charge ? {id:charge.id,won:value} :
+        {subscriptionId:row.id,version:row.version,due,date,cost,rate:rate.rate ? rate:undefined,won:value})) close()
+    }}>
+      {charge ? <p>{charge.date} 결제 · {money(cost,currency)}{charge.rate &&
+        ` · ${charge.rate.date} 기준 ${charge.rate.unit} ${currency}당 ${charge.rate.rate}원`}</p> : <>
+        <div className={s.fields}>
+          <TextField label="회차 기준일" type="date" value={due} min={row.start} max={row.nextBill || today} required onChange={e => setDue(e.target.value)} />
+          <TextField label="실제 결제일" type="date" value={date} max={today} required onChange={e => setDate(e.target.value)} />
+          <TextField label={`결제 금액 (${currency})`} inputMode="decimal" value={cost} required onChange={e => {
+            setCost(e.target.value)
+            if (currency === 'KRW') setActual(e.target.value)
+          }} />
+        </div>
+        {currency !== 'KRW' && <RateFields rate={rate} set={setRate} />}
+      </>}
+      <p className={s.muted} aria-live="polite">예상 원화 비용 · {projected === null ? '금액 또는 환율 미확인':won(projected)}</p>
+      {!charge && <label className={s.check}><input type="checkbox" checked={pending}
+        onChange={e => setPending(e.target.checked)} />결제는 끝났고 카드 청구액은 나중에 입력</label>}
+      {!pending && <TextField label="실제 청구액 (원)" required pattern="[0-9]+" inputMode="numeric" value={actual} onChange={e => setActual(e.target.value)} />}
+      <p className={s.note}>{pending ? '청구액을 확정할 때까지 지출 합계에서 제외합니다.':'확정액만 결제일의 지출에 반영합니다.'}
+        {next && ` 다음 결제일을 ${following(row)}로 갱신합니다.`}</p>
+      {invalid && <p className={s.error}>통화별 소수 자릿수와 환율을 확인하세요.</p>}
+      {error && <p role="alert" className={s.error}>{error.message}</p>}
+      <Button type="submit" disabled={invalid} loading={busy}>{pending ? '결제 기록':'지출 확정'}</Button>
+    </form>
+  </Dialog>
+}
+
+export function Costs({row}:{row:Subscription}) {
+  const {data,error,refetch} = useCollection<Charge>('/charges')
+  const [edit,setEdit] = useState<Charge|'new'>()
+  const records = data?.filter(c => c.subscriptionId === row.id).sort((a,b) => b.date.localeCompare(a.date))
+  return <section className={s.panel}>
+    <div className={s.heading}><h2>구독비 내역</h2>
+      {!row.archived && <Button variant="secondary" onClick={() => setEdit('new')}>구독비 기록</Button>}</div>
+    {error ? <Button onClick={() => refetch()}>다시 불러오기</Button> :
+      !records?.length && <p className={s.muted}>{records ? '기록한 결제가 없습니다.':'결제 내역을 불러오는 중입니다.'}</p>}
+    {records?.map(c => <div className={s.heading} key={c.id}>
+      <span>{c.date} · {money(c.cost,c.currency)}</span>
+      {c.won === null ? <Button variant="soft" onClick={() => setEdit(c)}>카드 청구액 입력</Button>:<strong>확정 {won(c.won)}</strong>}
+    </div>)}
+    {edit && <CostDialog row={row} charge={edit === 'new' ? undefined:edit} close={() => setEdit(undefined)} />}
+  </section>
+}

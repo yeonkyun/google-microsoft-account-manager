@@ -15,6 +15,12 @@ export const Files = meta.story({
   },
 })
 export const Benefit = meta.story({ name:'혜택 기한과 결제 일정', render:() => <Demo path="/subscriptions/1" /> })
+export const Expense = meta.story({
+  name:'외화 결제의 원화 청구액 확정', render:() => <Demo path="/subscriptions/4" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('button',{name:'카드 청구액 입력'}))
+  },
+})
 export const Reminders = meta.story({ name:'결제·혜택·만료 알림', render:() => <Demo path="/settings/reminders" /> })
 export const Catalog = meta.story({ name:'통화별 요금제', render:() => <Demo path="/plans" /> })
 export const Editor = meta.story({ name:'요금제 수정', render:() => <Demo path="/plans/1/edit" /> })
