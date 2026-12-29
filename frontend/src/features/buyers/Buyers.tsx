@@ -68,7 +68,10 @@ export function Buyers() {
   function change(next:Partial<typeof view>) { set({...view,page:1,expanded:'',...next}) }
   return <div className={s.page}>
     <DataTable title="구매자 관리" heading="h1" description={`전체 ${data?.length || 0}명 · 검색 결과 ${rows.length}명`}
-      actions={<Link className={s.secondary} to="/quotes">배정 후보</Link>}
+      actions={<div className={s.actions}>
+        <Link className={s.secondary} to="/quotes">배정 후보</Link>
+        <Link className={s.primary} to="/buyers/new">구매자 등록</Link>
+      </div>}
       rows={rows.slice((page-1)*size,page*size)} columns={buyerColumns}
       details={{openId:expanded,onChange:id => set({...view,expanded:id || ''}),render:b => <Summary buyer={b} />}}
       loading={isPending || channels.isPending} emptyText={data?.length ? '일치하는 구매자가 없습니다.':'등록한 구매자가 없습니다.'}

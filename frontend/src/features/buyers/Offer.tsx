@@ -11,7 +11,7 @@ import s from '../../shared/ui/Page.module.css'
 import type { Group } from '../groups/model'
 import { through } from '../subscriptions/calendar'
 import { type Plan, planName } from '../subscriptions/model'
-import { candidates, type Quote, quote } from './quote'
+import { candidates, firstPlan, type Quote, quote } from './quote'
 
 export function Duration({months,onChange}:{months:number;onChange:(n:number) => void}) {
   const [custom,set] = useState(![1,3,6,9,12].includes(months))
@@ -80,13 +80,13 @@ export function Offer() {
   const plans = useCollection<Plan>('/plans')
   const available = plans.data?.filter(p => !p.workspace && p.mode !== 'none') || []
   const [view,set] = useView('offer',{plan:'',months:3,date:day(),id:'',basis:''})
-  const planId = view.plan || params.get('plan') || available[0]?.id || ''
+  const planId = view.plan || params.get('plan') || firstPlan(available,groups.data || [])
   const {date,months} = view
   const rows = candidates(groups.data || [],planId,date,months)
   const selected = rows.find(r => r.id === view.id && r.count) || rows.find(r => r.count)
   const basis = view.basis || date
   const q = selected && quote(selected.sub,date,months,basis)
-  function update(next:Partial<typeof view>) { set({...view,id:'',basis:'',...next}) }
+  function update(next:Partial<typeof view>) { set({...view,plan:planId,id:'',basis:'',...next}) }
   return <div className={s.page}>
     <div className={s.heading}><h1>배정 후보 및 금액 확인</h1><Link to="/buyers" className={s.secondary}>구매자 목록</Link></div>
     <div className={s.split}>
@@ -121,6 +121,8 @@ export function Offer() {
           {selected.price.months !== months && <p className={s.note}>제공 기한 {through(selected.sub)} · 첫 회차만 안내할 수 있습니다.</p>}
           {q ? <PriceSummary item={q} />:<p role="alert">첫 회차 안에서 기준일을 선택하세요.</p>}
           <Adjust price={selected.price} basis={basis} change={basis => set({...view,basis})} />
+          {q && <Link className={s.primary} to="/buyers/new"
+            state={{...view,plan:planId,id:selected.id,basis}}>구매자 등록</Link>}
           {q && <Notice key={q.amount} text={`${q.name} ${q.months}개월\n이용 기간 ${q.start} ~ ${q.end}\n안내 금액 ${won(q.amount)}`} />}
         </> : <p className={s.muted}>배정 가능한 상품과 날짜를 확인하세요.</p>}
       </section>

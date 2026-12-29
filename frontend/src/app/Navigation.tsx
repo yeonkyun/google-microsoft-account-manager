@@ -44,7 +44,7 @@ export function Navigation({ items, children, selector, tools, operator }: {
         {selector}
         <nav aria-label="주 메뉴">
           {(['홈', '계정 및 구독', '운영 설정'] as const).map(group => {
-            const links = items.filter(item => item.group === group)
+            const links = items.filter(item => item.group === group && item.path !== '/buyers/new')
             return links.length > 0 && (
               <div key={group}><p>{group}</p>
                 {links.map(item => <Entry key={item.path} item={item} />)}
