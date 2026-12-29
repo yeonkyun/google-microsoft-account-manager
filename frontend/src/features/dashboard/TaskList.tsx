@@ -1,4 +1,5 @@
 import { Link } from '../../app/links'
+import {useSearchParams} from 'react-router'
 import {useView} from '../../app/Platform'
 import {useCollection} from '../../app/useCollection'
 import {day} from '../../shared/dates'
@@ -14,7 +15,7 @@ export function Bell() {
   const {data,error} = useCollection<Task>('/tasks')
   const count = data?.length
   const title = error ? '오늘 할 일 · 조회 오류':count === undefined ? '오늘 할 일':`오늘 할 일 ${count}건`
-  return <Link to="/tasks" className={styles.bell} aria-label={title} title={title} data-unread={!!count || !!error}>
+  return <Link to="/tasks?show=all" className={styles.bell} aria-label={title} title={title} data-unread={!!count || !!error}>
     <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3ZM9.5 20a3 3 0 0 0 5 0" />
     </svg>
@@ -39,7 +40,8 @@ const columns:TableColumn<Task>[] = [
 
 export function TaskList({compact=false}:{compact?:boolean}) {
   const {data=[],isPending,error,refetch} = useCollection<Task>('/tasks')
-  const [view,set] = useView('tasks',{kind:'',order:'priority',page:1})
+  const [params] = useSearchParams()
+  const [view,set] = useView('tasks',{kind:'',order:'priority',page:1},params.get('show') === 'all' ? {}:undefined)
   const {kind,order} = view
   const rows = compact || !kind ? [...data]:data.filter(t => kind === 'schedule' ? t.schedule:!t.schedule)
   if (!compact && order === 'date') rows.sort((a,b) => (a.date || 'z').localeCompare(b.date || 'z'))
@@ -47,7 +49,7 @@ export function TaskList({compact=false}:{compact?:boolean}) {
   const scheduled = data.filter(t => t.schedule).length
   return <div className={s.page}>
     <DataTable title="오늘 할 일" heading={compact ? 'h2':'h1'} summary={compact} description={isPending || error ? '':`${rows.length}건`}
-      actions={compact ? <Link to="/tasks">전체 보기 ›</Link>:<Link to="/settings/reminders" className={s.secondary}>알림 설정</Link>}
+      actions={compact ? <Link to="/tasks?show=all">전체 보기 ›</Link>:<Link to="/settings/reminders" className={s.secondary}>알림 설정</Link>}
       loading={isPending} error={error ? {message:'할 일을 불러오지 못했습니다.',retry:() => refetch()}:undefined}
       filters={!compact && <>
         <SelectField compact label="유형" value={kind} onChange={e => set({...view,page:1,kind:e.target.value})}>

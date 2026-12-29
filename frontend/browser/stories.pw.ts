@@ -74,6 +74,33 @@ test('응답 유실 후 같은 요청을 다시 보내도 입금 합계와 구�
   await expect(page.getByText(/검색 결과 1명/)).toBeVisible()
 })
 
+test('대시보드 만료 카드와 알림은 이전 목록 필터를 물려받지 않는다',async ({page}) => {
+  await story(page,'buyers--expiring')
+  const period = page.getByRole('combobox',{name:'조회 기간'})
+  await period.selectOption('0')
+  await page.getByRole('link',{name:'대시보드',exact:true}).first().click()
+  const card = page.getByRole('link',{name:/일 내 만료 예정/})
+  const people = (await card.innerText()).replace(/\s/g,'').match(/예정(\d+)명/)?.[1]
+  expect(people).toBeDefined()
+  await card.click()
+  await expect(period).toHaveValue('')
+  await expect(page.getByText(new RegExp(`^${people}명 · 구독`))).toBeVisible()
+  const bell = page.getByRole('link',{name:/오늘 할 일 \d+건/})
+  await bell.click()
+  const kind = page.getByRole('combobox',{name:'유형'})
+  await kind.selectOption('schedule')
+  await bell.click()
+  await expect(kind).toHaveValue('')
+  await page.getByRole('link',{name:'대시보드',exact:true}).first().click()
+  const seats = page.getByRole('link',{name:/신규 배정 후보/})
+  const count = (await seats.innerText()).match(/(\d+)\s*석/)?.[1]
+  expect(count).toBeDefined()
+  await seats.click()
+  await expect(page.getByRole('combobox',{name:'배정 상태'})).toHaveValue('open')
+  await expect(page.getByText(`${count}석`,{exact:true})).toBeVisible()
+  await checkLayout(page)
+})
+
 test('두 구독을 한 번에 연장해도 한 건의 합산 입금만 기록한다',async ({page}) => {
   await story(page,'buyers--renewed')
   await expect(page.getByText(/청구 합계 15,600원 · 입금 합계 15,600원/)).toBeVisible()

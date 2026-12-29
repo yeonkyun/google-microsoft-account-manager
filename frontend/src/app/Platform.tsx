@@ -67,9 +67,9 @@ export function useView<T>(name: string, initial: T, fromLink?: Partial<T>): [T,
   const location = useLocation()
   const key = `${platform.id}:${name}`
   const entry = `${key}:entry`
-  const [value, set] = useState(() => fromLink && views.get(entry) !== location.key ?
-    {...initial,...fromLink}:views.get(key) as T ?? initial)
-  return [value, next => { views.set(entry,location.key); views.set(key, next); set(next) }]
+  const [value, set] = useState(() => views.get(key) as T ?? initial)
+  const current = fromLink && views.get(entry) !== location.key ? {...initial,...fromLink}:value
+  return [current, next => { views.set(entry,location.key); views.set(key, next); set(next) }]
 }
 
 export function PlatformSelect() {
