@@ -12,6 +12,7 @@ import { DataTable, RowChoice, type TableColumn } from '../../shared/ui/DataTabl
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { TablePagination } from '../../shared/ui/TablePagination'
+import { deals } from '../subscriptions/calendar'
 import { type Account, type Results, statuses } from './model'
 import { Assign } from './Profiles'
 
@@ -109,6 +110,9 @@ export function AccountList() {
         <SelectField compact label="구독 여부" value={filters.subscription}
           onChange={e => filter({ subscription: e.currentTarget.value })}>
           <option value="">구독 여부</option><option value="yes">구독 중</option><option value="no">구독 없음</option>
+          <optgroup label="혜택 구분">
+            {Object.entries(deals).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+          </optgroup>
         </SelectField>
         <SelectField compact label="프로필별 보기" value={filters.profileId}
           onChange={e => filter({ profileId: e.currentTarget.value })}>

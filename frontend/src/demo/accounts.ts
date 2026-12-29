@@ -58,7 +58,8 @@ export function searchAccounts(accounts: Account[], input: Search) {
     (!term || [row.name, row.email, row.memo].some(value => value?.toLowerCase().includes(term))) &&
     (!status || row.accountStatus === status) &&
     (!profileId || (profileId === 'none' ? !row.positions.length : row.positions.some(p => p.id === profileId))) &&
-    (!subscription || (subscription === 'yes') === !!row.plans.length))
+    (!subscription || (subscription === 'yes' ? row.plans.length > 0 :
+      subscription === 'no' ? !row.plans.length : row.plans.some(plan => plan.deal === subscription))))
   const field = sort === 'accountStatus' || sort === 'id' ? sort : 'email'
   filtered.sort((a, b) => {
     const order = a[field].localeCompare(b[field], 'ko', { numeric: true }) || a.id.localeCompare(b.id)

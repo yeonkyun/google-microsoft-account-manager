@@ -3,6 +3,19 @@ import { createAccounts, searchAccounts } from './accounts'
 import { createDemo } from './server'
 import type { Account, AccountDetail } from '../features/accounts/model'
 
+test('구독 혜택과 브라우저 프로필을 함께 걸어도 계정은 하나로 센다',async () => {
+  const api = createDemo()
+  const find = (subscription:string,profileId='') => api('/accounts/search',{
+    platformId:'google',page:1,size:10,query:'',subscription,profileId,
+  })
+  await expect(find('student','local')).resolves.toMatchObject({totalElements:1,items:[{id:'1'}]})
+  await expect(find('student','01')).resolves.toMatchObject({matchingIds:['1']})
+  await expect(find('trial')).resolves.toMatchObject({matchingIds:['8']})
+  await expect(find('trial','local')).resolves.toMatchObject({totalElements:0})
+  await expect(find('yes')).resolves.toMatchObject({totalElements:16})
+  await expect(find('no')).resolves.toMatchObject({totalElements:112})
+})
+
 test('상태를 다시 확인해도 같은 프로필의 다른 계정은 바뀌지 않고, 메모 수정은 확인 시각을 유지한다', async () => {
   const api = createDemo()
   const account = await api('/accounts/3') as Account
