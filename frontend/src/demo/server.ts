@@ -8,6 +8,7 @@ import { fields } from '../features/accounts/model'
 import { createActivity } from './activity'
 import type { Channel } from '../features/settings/channels'
 import { createChannels, saveChannel } from './channels'
+import { createBuyers, projectBuyers } from './buyers'
 import { createGroups, projectGroups, saveGroup } from './groups'
 import type { Family, MemberChange } from '../features/groups/model'
 import { saveMember } from './members'
@@ -39,6 +40,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
   accounts.push(...archived)
   const audit = createActivity(accounts)
   const channels = createChannels()
+  const buyers = createBuyers(families,projectSubscriptions(contracts,accounts,plans))
   const files = createFiles(audit)
   let confirmation = ''
   const platforms = [{ id: 'google', name: 'Google' }, { id: 'microsoft', name: 'Microsoft' }]
@@ -55,6 +57,9 @@ export function createDemo(example?:'send'|'accept'): Transport {
     if (path.startsWith('/session')) return { state: signedIn ? 'active' : 'anonymous', name: '운영자' }
     if (!signedIn) throw new ApiError('AUTH_REQUIRED', '다시 로그인해 주세요.', 401)
     const url = new URL(path, 'https://orbit.invalid')
+    if (url.pathname === '/buyers' && !body) {
+      return projectBuyers(buyers,families,channels,url.searchParams.get('platformId'))
+    }
     if (/^\/channels(\/[^/]+)?$/.test(url.pathname)) {
       if (!body) return structuredClone(channels)
       return saveChannel(channels,url.pathname.split('/')[2],body as Channel)

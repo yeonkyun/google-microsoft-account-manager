@@ -1,0 +1,93 @@
+import { useLayoutEffect } from 'react'
+import { Link } from 'react-router'
+import { usePlatform, useView } from '../../app/Platform'
+import { useCollection } from '../../app/useCollection'
+import { day } from '../../shared/dates'
+import { won } from '../../shared/money'
+import { Button } from '../../shared/ui/Button'
+import { DataTable, type TableColumn } from '../../shared/ui/DataTable'
+import { SelectField, TextField } from '../../shared/ui/Field'
+import s from '../../shared/ui/Page.module.css'
+import { StatusBadge } from '../../shared/ui/StatusBadge'
+import { TablePagination } from '../../shared/ui/TablePagination'
+import { invitations } from '../groups/model'
+import { useChannels } from '../settings/channels'
+import { type Buyer, currentTerms, matches, unpaid } from './model'
+
+const initial = { search:'', channel:'', filter:'', sort:'number', page:1, expanded:'' }
+const closest = (b:Buyer) => currentTerms(b)[0]?.end || ''
+const activeSeat = (b:Buyer) => b.seats.find(m => m.status !== 'released')
+
+export function Summary({buyer:b}:{buyer:Buyer}) {
+  const due = unpaid(b)
+  return <DataTable title={`입금자 ${b.payer}`} rows={b.terms} summary
+    columns={[
+      { header:'구독',min:145,max:340,cell:t => t.name },
+      { header:'초대 이메일',min:195,max:350,cell:t => b.seats.find(m => m.id === t.memberId)?.email || '미등록' },
+      { header:'이용 기간',min:206,max:345,cell:t => `${t.start} ~ ${t.end}` },
+      { header:'입금',min:70,max:115,cell:t => due.includes(t) ? '대기':'완료' },
+      { header:'이용료',min:100,max:150,align:'right',cell:t => won(t.amount) },
+    ]} footer={`청구 합계 ${won(b.terms.reduce((n,t) => n+t.amount,0))} · 입금 합계 ${won(b.payments.reduce((n,p) => n+p.amount,0))}`} />
+}
+
+export const buyerColumns:TableColumn<Buyer>[] = [
+  { header:'구매자',min:132,max:274,cell:b => <><strong>{b.contacts[0].value}</strong><small>{b.number}</small></> },
+  { header:'기본 연락처',min:140,max:225,cell:b => b.contacts[0].channel },
+  { header:'초대 이메일',min:205,max:357,cell:b => activeSeat(b)?.email || '미등록' },
+  { header:'가까운 만료일',min:120,max:185,cell:b => closest(b) || '이용 종료' },
+  { header:'입금',min:88,max:144,cell:b => unpaid(b).length ? <StatusBadge tone="warning">대기</StatusBadge>:<StatusBadge tone="success">완료</StatusBadge> },
+  { header:'초대 및 가입',min:120,max:194,cell:b => {
+    const seat = activeSeat(b)
+    return seat ? seat.email ? invitations[seat.status]:'이메일 미등록':'배정 없음'
+  } },
+  { header:'동작',min:82,max:122,cell:b => <Link to={`/buyers/${b.id}`} aria-label={`${b.number} 상세 보기`}>상세 보기</Link> },
+]
+
+export function Buyers() {
+  const {data,isPending,error,refetch} = useCollection<Buyer>('/buyers')
+  const channels = useChannels()
+  const [view,set] = useView('buyers',initial)
+  const {views} = usePlatform()
+  useLayoutEffect(() => {
+    const last = views.get('buyerScroll')
+    const handle = requestAnimationFrame(() => window.scrollTo(0,Number(last) || 0))
+    return () => {
+      cancelAnimationFrame(handle)
+      views.set('buyerScroll',window.scrollY)
+    }
+  },[views])
+  const {search,channel,filter,sort,expanded} = view
+  const today = day()
+  const rows = (data || []).filter(b => (!channel || b.contacts.some(c => c.channelId === channel)) &&
+    (!filter || (filter === 'waiting' ? unpaid(b).length : filter === 'active'
+      ? b.terms.some(t => t.start <= today && t.end >= today):!closest(b))) && matches(b,search))
+  if (sort === 'expiry') rows.sort((a,b) => (closest(a) || 'z').localeCompare(closest(b) || 'z'))
+  else rows.sort((a,b) => sort === 'recent' ? b.number.localeCompare(a.number):a.number.localeCompare(b.number))
+  const size = 12
+  const page = Math.max(1,Math.min(view.page,Math.ceil(rows.length/size)))
+  function change(next:Partial<typeof view>) { set({...view,page:1,expanded:'',...next}) }
+  return <div className={s.page}>
+    <DataTable title="구매자 관리" heading="h1" description={`전체 ${data?.length || 0}명 · 검색 결과 ${rows.length}명`}
+      rows={rows.slice((page-1)*size,page*size)} columns={buyerColumns}
+      details={{openId:expanded,onChange:id => set({...view,expanded:id || ''}),render:b => <Summary buyer={b} />}}
+      loading={isPending || channels.isPending} emptyText={data?.length ? '일치하는 구매자가 없습니다.':'등록한 구매자가 없습니다.'}
+      error={error || channels.error ? {message:'구매자와 채널 목록을 확인하세요.',retry:() => { void refetch(); void channels.refetch() }}:undefined}
+      filters={<>
+        <TextField label="구매자 검색" type="search" compact value={search} onChange={e => change({search:e.target.value})}
+          placeholder="번호, 닉네임, 이메일, 입금자명 검색" />
+        <SelectField label="연락 채널" compact value={channel} onChange={e => change({channel:e.target.value})}>
+          <option value="">전체 채널</option>
+          {channels.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </SelectField>
+        <SelectField label="상태" compact value={filter} onChange={e => change({filter:e.target.value})}>
+          <option value="">전체 상태</option><option value="active">이용 중</option>
+          <option value="waiting">입금 대기</option><option value="ended">이용 종료</option>
+        </SelectField>
+        <SelectField label="정렬" compact value={sort} onChange={e => change({sort:e.target.value})}>
+          <option value="number">번호순</option><option value="recent">최근 등록순</option><option value="expiry">만료 임박순</option>
+        </SelectField>
+        <Button variant="secondary" onClick={() => set(initial)}>초기화</Button>
+      </>} />
+    <TablePagination size={size} page={page} totalElements={rows.length} onPageChange={page => change({page})} />
+  </div>
+}

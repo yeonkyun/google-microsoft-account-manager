@@ -20,7 +20,7 @@
   padding: var(--space-8) var(--inset);
 }
 .list header { justify-content: space-between; min-height: 76px; }
-.list h2 { margin: 0; font-size: 22px; line-height: 30px; letter-spacing: -0.6px; }
+.list :is(h1,h2) { margin: 0; font-size: 22px; line-height: 30px; letter-spacing: -0.6px; }
 .list header p, .notice { margin: 3px 0 0; font-size: 13px; line-height: 19px; color: var(--orbit-muted); }
 .filters { min-height: 60px; border-top: 1px solid var(--orbit-line); }
 .filters:has(input[type="date"]) { align-items: end; }

@@ -1,0 +1,13 @@
+import preview from '../../.storybook/preview'
+import { Demo } from './Demo'
+
+const meta = preview.meta({ title:'Orbit/Buyers',parameters:{layout:'fullscreen'} })
+export const List = meta.story({ name:'구매자 목록',render:() => <Demo path="/buyers" /> })
+export const Profile = meta.story({ name:'한 번 입금한 두 구독',render:() => <Demo path="/buyers/buyer-00127" /> })
+export const Expanded = meta.story({
+  name:'동명이인 구분',render:() => <Demo path="/buyers" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.type(await canvas.findByRole('searchbox',{name:'구매자 검색'}),'하늘')
+    await userEvent.click(await canvas.findByRole('button',{name:/하늘.*00127/}))
+  },
+})
