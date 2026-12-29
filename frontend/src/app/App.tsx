@@ -1,4 +1,6 @@
 import { Link, Navigate, Route, Routes } from 'react-router'
+import {useState} from 'react'
+import {Search,SearchBox} from '../features/dashboard/Search'
 import logout from '../shared/ui/icons/logout.svg'
 import { useSession } from './Session'
 import { PlatformScope, PlatformSelect } from './Platform'
@@ -50,11 +52,15 @@ const items: Destination[] = [
 ]
 
 export function App() {
+  return <PlatformScope><Workspace /></PlatformScope>
+}
+
+function Workspace() {
+  const [query,setQuery] = useState('')
   const session = useSession()
   return (
-    <PlatformScope>
     <Navigation items={items} selector={<PlatformSelect />}
-      tools={<>{session.demo && <span className={styles.demo}>체험용</span>}<Bell /></>}
+      tools={<>{session.demo && <span className={styles.demo}>체험용</span>}<SearchBox submit={setQuery} /><Bell /></>}
       operator={<div className={styles.operator}>
         <strong>{session.name}</strong>
         <button type="button" onClick={session.logout} aria-label="로그아웃"><img src={logout} alt="" /></button>
@@ -62,7 +68,8 @@ export function App() {
       <Routes>
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/" element={<Dashboard />} />
-        <Route path="/menu" element={<Menu items={items} />} />
+        <Route path="/menu" element={<Menu items={items} logout={session.logout} />} />
+        <Route path="/search" element={<Search query={query} />} />
         <Route path="/buyers" element={<Buyers />} />
         <Route path="/buyers/new" element={<EnrollmentPage />} />
         <Route path="/buyers/expiring" element={<Expiring />} />
@@ -110,6 +117,5 @@ export function App() {
         } />
       </Routes>
     </Navigation>
-    </PlatformScope>
   )
 }

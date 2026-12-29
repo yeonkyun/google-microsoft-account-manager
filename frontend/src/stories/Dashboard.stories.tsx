@@ -4,3 +4,11 @@ import {Demo} from './Demo'
 const meta = preview.meta({title:'Orbit/Dashboard',parameters:{layout:'fullscreen'}})
 export const Default = meta.story({name:'계정과 구독 운영 현황',render:() => <Demo />})
 export const Empty = meta.story({name:'데이터가 없는 플랫폼',render:() => <Demo path="/?platform=microsoft" />})
+export const Search = meta.story({
+  name:'같은 이름의 구매자와 관리 계정',render:() => <Demo />,
+  play:async ({canvas,userEvent}) => {
+    const box = await canvas.findByRole('searchbox',{name:'통합 검색'})
+    await userEvent.type(box,'하늘{Enter}')
+    await userEvent.click(await canvas.findByRole('button',{name:/하늘.*00127/}))
+  },
+})

@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import mark from '../shared/ui/icons/orbit.svg'
+import {Button} from '../shared/ui/Button'
 import styles from './Navigation.module.css'
 
 export type Destination = {
@@ -57,7 +58,12 @@ export function Navigation({ items, children, selector, tools, operator }: {
       <header className={styles.top}>
         <div className={styles.compact}><Brand />{selector}</div>
         {tools}
-        <Link className={styles.menu} to="/menu">전체 메뉴</Link>
+        <Link className={styles.menu} to="/menu" aria-label="전체 메뉴">
+          <span>전체 메뉴</span>
+          <svg width="21" height="21" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+            <path d="M3 5h14M3 10h14M3 15h14" />
+          </svg>
+        </Link>
         <div className={styles.compact}>{operator}</div>
       </header>
       <main id="content" className={styles.content}>{children}</main>
@@ -71,12 +77,13 @@ export function Navigation({ items, children, selector, tools, operator }: {
   )
 }
 
-export function Menu({ items }: { items: Destination[] }) {
+export function Menu({ items,logout }: { items: Destination[];logout:()=>void }) {
   return (
     <section className={styles.sheet}>
       <h1>전체 메뉴</h1>
       <div className={styles.grid}>
         {items.map(item => <Entry key={item.path} item={item} />)}
+        <Button className={styles.signOut} variant="secondary" onClick={logout}>로그아웃</Button>
       </div>
     </section>
   )

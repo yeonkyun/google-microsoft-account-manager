@@ -31,6 +31,7 @@ export function createAccounts(count: number): Account[] {
     return {
       id: String(n), platformId: 'google', email: `orbit.${code}@example.invalid`, name: `계정 ${code}`,
       accountStatus: n === 4 ? 'suspended' : [3, 18, 94].includes(n) ? 'verification' : 'active',
+      memo:n === 3 ? '하늘 문의 확인':'',
       allowNew: n !== 4 && n !== 9, archivedAt: null, version: 0,
       positions: index >= 120 ? [] : [
         { id: profile, name: `서버 ${profile}`, slot: index % 10 + 1 },
