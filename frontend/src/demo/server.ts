@@ -189,7 +189,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
       if (input.status === 'released' && input.id && stillInUse(buyers,input.id)) {
         throw new ApiError('LIVE_TERM','남은 이용 기간이 있습니다. 이 자리의 구독을 모두 확인하세요.',409)
       }
-      const saved = saveMember(family,input)
+      const saved = saveMember(family,input,families)
       if (saved.buyerId && input.status === 'sent' && input.sentOn && saved.events.filter(e => e.sentOn).length === 1) {
         const buyer = buyers.find(b => b.id === saved.buyerId)
         if (buyer) {

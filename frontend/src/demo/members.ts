@@ -1,9 +1,9 @@
-import { type Family, invitations, type Member, type MemberChange, occupied, shares } from '../features/groups/model'
+import { type Family, invitations, type Member, type MemberChange, occupied, shares, usedAddress } from '../features/groups/model'
 import { day } from '../shared/dates'
 import { validDay } from '../features/buyers/quote'
 import { ApiError } from '../shared/http/request'
 
-export function saveMember(group:Family, input:MemberChange) {
+export function saveMember(group:Family, input:MemberChange, families:Family[] = []) {
   const people = occupied(group)
   const current = people.find(m => m.id === input.id)
   if (input.version !== group.version || (input.id && !current)) {
@@ -22,6 +22,12 @@ export function saveMember(group:Family, input:MemberChange) {
   }
   if (people.some(m => email && m !== current && m.email.toLowerCase() === email.toLowerCase())) {
     throw new ApiError('DUPLICATE','같은 이메일이 이 그룹의 자리를 사용 중입니다.',409)
+  }
+  const address = email.toLowerCase()
+  if (current?.buyerId && address && current.email.toLowerCase() !== address && input.confirmedAddress !== address &&
+    families.some(g => g.platformId === group.platformId &&
+      g.members.some(m => m.buyerId !== current.buyerId && usedAddress(m,address)))) {
+    throw new ApiError('CHECK_BUYER','이 주소의 기존 초대 기록을 먼저 대조하세요.',409)
   }
   if (status === 'released' && (!current || !returned)) throw new ApiError('CONFIRM_RETURN','실제 자리가 비었는지 확인하세요.',400)
   const previous = current?.email && current.email !== email ? current.email : undefined

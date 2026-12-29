@@ -12,6 +12,7 @@ export type MemberEvent = {
 export type MemberChange = {
   id?:string; version:number; label:string; email:string; status:keyof typeof invitations; returned?:boolean
   access?:Record<string,keyof typeof shares>; reason?:string; confirmation?:string; sentOn?:string; sent?:boolean
+  confirmedAddress?:string
 }
 export type Member = {
   buyerId?:string
@@ -25,6 +26,15 @@ export type Family = {
 export type Group = Family & {
   email:string; allowNew:boolean; accountStatus:Account['accountStatus']; archived:boolean; deleted?:boolean
   subscriptions:Subscription[]
+}
+
+export function usedAddress(member:Member,address:string) {
+  return !!address && (member.email.toLowerCase() === address || member.events.some(e =>
+    e.email.toLowerCase() === address || e.previous?.toLowerCase() === address))
+}
+
+export function unlinkedGroups(groups:Group[],address:string) {
+  return groups.filter(g => g.members.some(m => !m.buyerId && usedAddress(m,address))).map(g => g.name)
 }
 
 export function occupied(group:Family) {

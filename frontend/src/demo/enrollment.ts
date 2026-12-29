@@ -1,6 +1,6 @@
 import type { BuyerRecord, Enrollment, Payment } from '../features/buyers/model'
 import { quote } from '../features/buyers/quote'
-import { type Family, type Group, occupied, vacancies } from '../features/groups/model'
+import { type Family, type Group, occupied, usedAddress, vacancies } from '../features/groups/model'
 import type { Channel } from '../features/settings/channels'
 import { ApiError } from '../shared/http/request'
 import { contactFor } from './contacts'
@@ -18,10 +18,9 @@ export function enroll(buyers:BuyerRecord[],channels:Channel[],families:Family[]
       (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) {
     throw new ApiError('INVALID_REQUEST','구매자, 관리 계정, 초대 이메일을 확인하세요.',400)
   }
-  const known = email && families.some(f => f.platformId === platformId && f.members.some(m =>
-    [m.email,...m.events.flatMap(e => [e.email,e.previous])].some(value => value?.toLowerCase() === email.toLowerCase())))
+  const known = email && families.some(f => f.platformId === platformId && f.members.some(m => usedAddress(m,email.toLowerCase())))
   if ((known || existing) && !input.confirmed) {
-    throw new ApiError('CHECK_BUYER','기존 구매자와 같은 사람인지 먼저 확인하세요.',409)
+    throw new ApiError('CHECK_BUYER','기존 구매자와 초대 기록을 먼저 대조하세요.',409)
   }
   if (!lines.length || new Set(lines.map(q => q.subscriptionId)).size !== lines.length ||
       lines.some(q => q.start !== lines[0].start || !Number.isSafeInteger(q.amount) || q.amount < 0)) {

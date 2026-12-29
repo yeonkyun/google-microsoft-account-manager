@@ -3,6 +3,16 @@ import { Demo } from './Demo'
 
 const meta = preview.meta({ title:'Orbit/Groups', parameters:{ layout:'fullscreen' } })
 export const List = meta.story({ name:'가족 그룹과 정원', render:() => <Demo path="/groups" /> })
+export const AddressCheck = meta.story({
+  name:'초대 주소 변경과 기존 구매자 대조',render:() => <Demo path="/buyers/buyer-00127" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('button',{name:'초대 관리'}))
+    const input = canvas.getByRole('textbox',{name:'초대 이메일'})
+    await userEvent.clear(input)
+    await userEvent.type(input,'member.4@example.invalid')
+    await canvas.findByRole('checkbox',{name:/다른 구매자/})
+  },
+})
 export const Invite = meta.story({
   name:'초대 만료와 자리 유지',render:() => <Demo path="/groups/2" />,
   play:async ({canvas,userEvent}) => {
