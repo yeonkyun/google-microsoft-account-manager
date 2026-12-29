@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Session, useSession } from './Session'
@@ -26,9 +26,9 @@ test('저장 응답 유실 후 재시도는 같은 키로, 성공 후 새 작업
   fireEvent.click(record)
   await screen.findByText('원래 입금 재시도')
   fireEvent.click(record)
-  await screen.findByRole('button',{name:'입금 기록'})
+  await waitFor(() => expect(record.hasAttribute('disabled')).toBe(false))
   fireEvent.click(record)
-  await screen.findByRole('button',{name:'입금 기록'})
+  await waitFor(() => expect(record.hasAttribute('disabled')).toBe(false))
   const [first,retry,next] = send.mock.calls.slice(1).map(call => call[3])
   expect(first).toBeTruthy()
   expect(retry).toEqual(first)
@@ -45,9 +45,8 @@ test('응답이 끊긴 뒤 바뀐 금액 전송을 막고 최초 요청 내용�
   fireEvent.click(screen.getByText('금액 변경'))
   expect(send).toHaveBeenCalledTimes(2)
   fireEvent.click(repeat)
-  await screen.findByRole('button',{name:'입금 기록'})
+  await waitFor(() => expect(screen.queryByText('원래 입금 재시도')).toBeNull())
   expect(send.mock.calls[2]).toEqual(send.mock.calls[1])
-  expect(screen.queryByText('원래 입금 재시도')).toBeNull()
 })
 
 function Protected() {
