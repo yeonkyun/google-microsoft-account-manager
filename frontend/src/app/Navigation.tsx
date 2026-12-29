@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect } from 'react'
-import { Link, NavLink, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
+import { Link, NavLink } from './links'
 import mark from '../shared/ui/icons/orbit.svg'
 import {Button} from '../shared/ui/Button'
 import styles from './Navigation.module.css'

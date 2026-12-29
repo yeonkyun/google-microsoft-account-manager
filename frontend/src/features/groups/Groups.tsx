@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
+import { Link, useNavigate } from '../../app/links'
 import { usePlatform, useView } from '../../app/Platform'
 import { useCollection } from '../../app/useCollection'
 import { useSave } from '../../app/useSave'

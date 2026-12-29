@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router'
+import { NavLink } from '../../app/links'
 import s from '../../shared/ui/Page.module.css'
 
 export function SettingsTabs() {

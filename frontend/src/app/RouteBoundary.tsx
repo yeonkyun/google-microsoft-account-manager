@@ -1,5 +1,6 @@
 import {Component,type PropsWithChildren} from 'react'
-import {Link,useLocation} from 'react-router'
+import { useLocation } from 'react-router'
+import { Link } from './links'
 import {Button} from '../shared/ui/Button'
 import styles from './Navigation.module.css'
 

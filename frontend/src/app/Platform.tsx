@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { createContext, type ReactNode, useContext, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../shared/ui/Button'
 import { SelectField } from '../shared/ui/Field'
 import google from '../shared/ui/icons/google.svg'
 import styles from './Navigation.module.css'
-import { useSession } from './Session'
+import { SessionPanel, useSession } from './Session'
+import s from '../shared/ui/Page.module.css'
 
 export type Platform = { id: string; name: string }
 type Selection = {
@@ -25,23 +26,36 @@ export function PlatformScope({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [params] = useSearchParams()
-  const [id, setId] = useState(() => params.get('platform') || 'google')
+  const id = params.get('platform')
   const [views] = useState(() => new Map<string, unknown>())
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['platforms'], queryFn: () => request<Platform[]>('/platforms'),
   })
-  if (isPending) return <div className={styles.sheet} role="status">플랫폼을 불러오는 중입니다.</div>
-  const platform = data?.find(item => item.id === (params.get('platform') || id)) || data?.[0]
+  if (isPending) return <SessionPanel><h1 role="status">플랫폼을 불러오는 중입니다.</h1></SessionPanel>
+  const platform = data?.find(item => item.id === (id || 'google')) || (!id ? data?.[0] : undefined)
+  if (data?.length && !error && !platform) return (
+    <SessionPanel>
+      <h1>플랫폼을 찾을 수 없습니다</h1>
+      <div className={s.page}>
+        <p>주소가 올바른지 확인하거나 기본 플랫폼에서 다시 시작하세요.</p>
+        <Link className={s.primary} to="/" replace>기본 플랫폼으로 이동</Link>
+      </div>
+    </SessionPanel>
+  )
   if (!data || !platform || error) return (
-    <main className={styles.sheet}>
-      <p role="alert">플랫폼을 불러오지 못했습니다. 접근 권한과 서버 연결을 확인하세요.</p>
-      <Button onClick={() => refetch()}>다시 시도</Button>
-      <Button variant="secondary" onClick={logout}>로그아웃</Button>
-    </main>
+    <SessionPanel>
+      <h1>플랫폼을 불러오지 못했습니다</h1>
+      <div className={s.page}>
+        <p role="alert">접근 권한과 서버 연결을 확인하세요.</p>
+        <div className={s.actions}>
+          <Button onClick={() => refetch()}>다시 시도</Button>
+          <Button variant="secondary" onClick={logout}>로그아웃</Button>
+        </div>
+      </div>
+    </SessionPanel>
   )
   function choose(next: string, target?: string) {
     views.clear()
-    setId(next)
     const path = pathname.startsWith('/settings/') ? pathname : `/${pathname.split('/')[1]}`
     navigate(`${target || path}?platform=${encodeURIComponent(next)}`)
   }

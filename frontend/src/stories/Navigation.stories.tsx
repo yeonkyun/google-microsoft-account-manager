@@ -15,3 +15,8 @@ export const NotFound = meta.story({
   name: '잘못된 주소에서 복귀',
   render: () => <Demo path="/unknown" />,
 })
+
+export const UnknownPlatform = meta.story({
+  name:'등록되지 않은 플랫폼에서 복귀',
+  render:() => <Demo path="/accounts?platform=missing" />,
+})

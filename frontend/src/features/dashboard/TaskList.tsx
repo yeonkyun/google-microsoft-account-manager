@@ -1,4 +1,4 @@
-import {Link} from 'react-router'
+import { Link } from '../../app/links'
 import {useView} from '../../app/Platform'
 import {useCollection} from '../../app/useCollection'
 import {day} from '../../shared/dates'

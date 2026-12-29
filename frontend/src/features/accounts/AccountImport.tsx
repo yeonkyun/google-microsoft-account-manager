@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
+import { Link } from '../../app/links'
 import { usePlatform } from '../../app/Platform'
 import { useSave } from '../../app/useSave'
 import { Button } from '../../shared/ui/Button'
