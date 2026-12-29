@@ -1,0 +1,68 @@
+import { expect, test } from '@playwright/test'
+
+test('운영 빌드는 서버가 없을 때 체험 자료로 전환하지 않는다',async ({page}) => {
+  await page.goto('/accounts')
+  await expect(page.getByRole('heading',{name:'서버에 연결할 수 없습니다.'})).toBeVisible()
+  await expect(page.getByText('체험용')).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'다시 시도'})).toBeVisible()
+})
+
+test('운영 화면은 인증을 마친 뒤 업무를 열고 로그아웃을 서버에 전달한다',async ({page}) => {
+  const calls:string[] = []
+  let state = 'anonymous'
+  await page.route('**/api/v1/**',route => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname.slice('/api/v1'.length)
+    calls.push(path)
+    if (req.method() !== 'GET') expect(req.headers()['x-csrf-token']).toBe('demo-only')
+    if (path === '/csrf') return route.fulfill({json:{token:'demo-only'}})
+    if (path === '/session/login') state = 'verify'
+    if (path === '/session/verify') state = 'active'
+    if (path === '/session/logout') {
+      state = 'anonymous'
+      return route.fulfill({status:204})
+    }
+    if (path.startsWith('/session')) return route.fulfill({json:{state,name:'예시 운영자'}})
+    expect(state).toBe('active')
+    return route.fulfill({json:path === '/platforms' ? [{id:'google',name:'Google'}]:[]})
+  })
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/')
+  await page.getByLabel(/이메일/).fill('operator@example.invalid')
+  await page.getByLabel(/비밀번호/).fill('fictional-only')
+  await page.getByRole('button',{name:'로그인',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'2단계 인증'})).toBeVisible()
+  expect(calls).toEqual(['/session','/csrf','/session/login'])
+  await page.getByLabel(/인증 코드/).fill('123456')
+  await page.getByRole('button',{name:'인증 후 계속'}).click()
+  await expect(page.getByRole('heading',{name:'대시보드'})).toBeVisible()
+  await expect(page.getByText('체험용')).toHaveCount(0)
+  await page.setViewportSize({width:1440,height:945})
+  await Promise.all([
+    page.waitForResponse('**/api/v1/session/logout'),
+    page.getByRole('button',{name:'로그아웃'}).click(),
+  ])
+  await expect(page.getByRole('heading',{name:'운영자 로그인'})).toBeVisible()
+  expect(state).toBe('anonymous')
+})
+
+test('권한 부족은 재확인할 수 있고 세션 만료는 로그인 화면으로 돌아간다',async ({page}) => {
+  let denied = true
+  await page.route('**/api/v1/**',route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/session')) return route.fulfill({json:{state:'active',name:'예시 운영자'}})
+    if (path.endsWith('/platforms')) return route.fulfill({json:[{id:'google',name:'Google'}]})
+    if (path.endsWith('/csrf')) return route.fulfill({json:{token:'demo-only'}})
+    if (path.endsWith('/activity') && denied) return route.fulfill({status:403,json:{code:'ACCESS_DENIED'}})
+    if (path.endsWith('/accounts/search')) return route.fulfill({status:401,json:{code:'AUTH_REQUIRED'}})
+    return route.fulfill({json:[]})
+  })
+  await page.goto('/activity')
+  await expect(page.getByRole('heading',{name:'접근 권한이 없습니다'})).toBeVisible()
+  denied = false
+  await page.getByRole('button',{name:'권한 다시 확인'}).click()
+  await expect(page.getByRole('heading',{name:'열람 기록'})).toBeVisible()
+  await page.getByRole('link',{name:'계정 관리'}).click()
+  await expect(page.getByRole('heading',{name:'운영자 로그인'})).toBeVisible()
+  await expect(page.getByText(/세션이 만료/)).toBeVisible()
+})
