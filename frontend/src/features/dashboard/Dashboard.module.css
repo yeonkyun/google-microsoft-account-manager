@@ -1,0 +1,86 @@
+.dashboard { gap: 16px; }
+.head a { gap: 8px; }
+.dashboard h2, .dashboard [data-summary] h2 { font-size: 18px; line-height: 24px; }
+.dashboard [data-summary] header { min-height: 58px; }
+.dashboard [data-summary] header > :first-child { display: flex; align-items: center; gap: 8px; }
+.dashboard [data-summary] header p { color: var(--orbit-dark); background: var(--orbit-lav); padding: 2px 6px; margin: 0; border-radius: 5px; font-size: 12px; }
+.metrics, .content, .plans, .cash, .chart { display: grid; gap: 16px; }
+.metrics { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.metrics > *, .cash, .dashboard .forecast {
+  background: white; padding: 18px 20px; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--orbit-line); color: var(--orbit-ink);
+}
+.metrics > *, .metrics > :where(div) > a, .dashboard .metrics > a { display: grid; gap: 8px; color: var(--orbit-ink); font-weight: 600; align-content: space-between; }
+.metrics strong, .forecast strong { display: block; font: 700 28px/1.15 var(--orbit-brand); letter-spacing: -1px; }
+.metrics small { color: var(--orbit-muted); font: 500 14px/1 var(--orbit-font); margin-left: 5px; }
+.metrics span, .flags { font-size: 13px; color: var(--orbit-muted); font-weight: 500; }
+.flags { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.flags [data-status="active"] { color: var(--orbit-teal); }
+.flags [data-status="verification"] { color: var(--orbit-gold); }
+.flags [data-status="suspended"] { color: var(--orbit-red); }
+.content { grid-template-columns: minmax(0,2fr) minmax(395px,1fr); grid-template-areas: 'expiry tasks' 'expiry forecast' 'supply forecast' 'supply cash'; }
+.expiry { grid-area: expiry; }
+.tasks { grid-area: tasks; }
+.expiry, .tasks, .content > * { min-width: 0; }
+.dashboard .forecast {
+  grid-area: forecast; display: grid; align-content: center; gap: 6px; min-height: 109px;
+  position: relative; isolation: isolate; overflow: hidden;
+  background: radial-gradient(circle at 94% 50%,#7961e1 0 36px,#553fab 37px 62px,#433687 63px 88px,#30286b 89px);
+  color: white; border-radius: 14px 14px 0 0;
+}
+.dashboard .forecast::before {
+  content: ""; position: absolute; z-index: -1; right: -55px; top: 31%;
+  width: 255px; height: 45px; border: 1px solid #ffffff88; border-radius: 50%; transform: rotate(-33deg);
+}
+.dashboard .forecast::after { content: ""; position: absolute; right: 146px; top: 62%; width: 8px; height: 8px; background: #8ce8d3; border-radius: 50%; }
+.forecast strong { font-size: 32px; font-family: inherit; }
+.cash { grid-area: cash; border-radius: 0 0 14px 14px; margin-top: -16px; }
+.dashboard .cash a { display: flex; justify-content: space-between; gap: 12px; color: var(--orbit-body); }
+.supply { grid-area: supply; padding: 20px; align-content: start; }
+.plans { grid-template-columns: repeat(auto-fit,minmax(min(210px,100%),1fr)); }
+.dashboard .plans a { display: grid; grid-template-columns: minmax(0,1fr) auto; color: var(--orbit-ink); gap: 8px; padding: 6px; border-radius: 6px; }
+.cash a:hover, .flags a:hover { text-decoration: underline; }
+.metrics > :hover, .plans a:hover { box-shadow: 0 0 0 1px var(--orbit-main); }
+.plans i { display: block; background: var(--orbit-line); border-radius: 4px; height: 6px; grid-column: 1/-1; }
+.plans span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plans small { color: var(--orbit-muted); }
+.chart { width: 100%; margin: 0; padding: 4px 0; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); align-items: end; gap: 4px; }
+.chart div { display: grid; justify-items: center; gap: 5px; color: var(--orbit-muted); font-size: 13px; }
+.chart i { width: min(58%,42px); border-radius: 6px 6px 0 0; background: #d8d1ff; }
+.plans i i { background: var(--orbit-main); }
+.chart div:first-child i { background: var(--orbit-main); }
+.plans a:nth-child(2n) i i { background: var(--orbit-blue); }
+.plans a:nth-child(3n) i i { background: var(--orbit-teal); }
+@media (max-width: 1279px) {
+  .content { grid-template-columns: minmax(344px,1.2fr) minmax(0,1fr); grid-template-areas: 'expiry expiry' 'tasks forecast' 'tasks cash' 'supply supply'; }
+  .metrics { gap: 10px; }
+  .metrics > *, .cash { padding: 14px; }
+  .metrics span, .flags { font-size: 12px; }
+}
+@media (max-width: 767px) {
+  .content { display: contents; }
+  .dashboard .content > * { grid-area: auto; }
+  .dashboard .forecast { order: -2; border-radius: 14px; }
+  .metrics { order: -1; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .metrics > :nth-child(2), .metrics > :nth-child(4) { order: -1; }
+  .metrics strong { font-size: 24px; }
+  .tasks { order: 1; }
+  .expiry { order: 2; }
+  .supply { order: 3; }
+  .cash { order: 4; margin: 0; border-radius: 14px; }
+  .chart { display: none; }
+  .expiry [data-cards] > :has(> .chart), .dashboard .head > div { display: none; }
+  .dashboard .head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tasks tr:nth-child(n+4) { display: none; }
+  .tasks [data-cards] > table tr:has(td), .expiry [data-cards] > table tr:has(td) {
+    display: grid; align-items: center; grid-template-columns: auto minmax(0,1fr); gap: 4px 12px; padding-block: 10px;
+  }
+  .dashboard [data-cards] > table tr > td { display: block; }
+  .dashboard [data-cards] > table td > span { display: none; }
+  .dashboard [data-cards] > table td > div { text-align: left; }
+  .tasks [data-cards] tr td:last-child { display: none; }
+  .expiry [data-cards] tr td:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .expiry [data-cards] > table tr:has(td) { grid-template-columns: minmax(0,1fr) auto; }
+  .expiry [data-cards] > table td:nth-child(even) > div { font-size: 13px; }
+  .expiry [data-cards] > table td:nth-child(n+3) > div { text-align: right; }
+}

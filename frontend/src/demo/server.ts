@@ -184,7 +184,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
     }
     if (url.pathname === '/account-options') return accounts
       .filter(a => a.platformId === url.searchParams.get('platformId') && !a.archivedAt)
-      .map(({ id,email }) => ({ id,email }))
+      .map(({ id,email,accountStatus }) => ({ id,email,accountStatus }))
     if (body && /^\/subscriptions(\/[^/]+)?$/.test(url.pathname)) {
       const item = saveSubscription(contracts,accounts,plans,url.pathname.split('/')[2],body as Contract)
       audit.record(item.platformId,item.id,'계정 구독',method === 'PATCH' ? '수정':'등록')

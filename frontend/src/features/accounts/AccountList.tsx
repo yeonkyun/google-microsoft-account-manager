@@ -20,7 +20,8 @@ export function AccountList() {
   const { platform } = usePlatform()
   const tablet = useViewport() === 'tablet'
   const [params, setParams] = useSearchParams()
-  const [filters, setFilters] = useView('accounts', initial)
+  const status = params.get('status')
+  const [filters, setFilters] = useView('accounts', initial,status ? {status:Object.hasOwn(statuses,status) ? status:''}:undefined)
   const [selected, setSelected] = useState(new Set<string>())
   const [assigning, assign] = useState(false)
   const size = 10
@@ -44,6 +45,7 @@ export function AccountList() {
     setParams({ ...Object.fromEntries(params), platform: platform.id, sort: key, direction: dir, page: String(next) }, { replace: true })
   }
   function filter(values: Partial<typeof initial>) {
+    params.delete('status')
     setFilters({ ...filters, ...values })
     setSelected(new Set())
     move(1)
