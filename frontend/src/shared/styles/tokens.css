@@ -1,0 +1,38 @@
+@import "@fontsource/ibm-plex-sans-kr/400.css";
+@import "@fontsource/ibm-plex-sans-kr/500.css";
+@import "@fontsource/ibm-plex-sans-kr/600.css";
+@import "@fontsource/ibm-plex-sans-kr/700.css";
+@import "@fontsource/inter/latin-700.css";
+
+:root {
+  --orbit-font: "IBM Plex Sans KR", sans-serif;
+  --orbit-brand: "Inter", sans-serif;
+  --orbit-canvas: #f6f7fb;
+  --orbit-white: #fff;
+  --orbit-subtle: #f8f9fc;
+  --orbit-ink: #191b30;
+  --orbit-body: #393d54;
+  --orbit-muted: #666d85;
+  --orbit-disabled: #858ca3;
+  --orbit-line: #e5e7f0;
+  --orbit-edge: #d6d9e6;
+  --orbit-main: #6045d9;
+  --orbit-dark: #4e36bf;
+  --orbit-lav: #f0edff;
+  --orbit-mist: #f8f7ff;
+  --orbit-teal: #087d67;
+  --orbit-mint: #e1f7f0;
+  --orbit-gold: #98550a;
+  --orbit-amber: #fff2db;
+  --orbit-red: #bd3646;
+  --orbit-rose: #ffecef;
+  --orbit-blue: #225ac2;
+  --orbit-sky: #e7f2ff;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+}

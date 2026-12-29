@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["**", "!!dist"] },
+  "overrides": [
+    {
+      // Figma 장식 아이콘의 이름은 아이콘을 사용하는 버튼과 입력란에서 제공한다.
+      "includes": ["src/shared/ui/icons/*.svg"],
+      "linter": { "rules": { "a11y": { "noSvgWithoutTitle": "off" } } }
+    }
+  ]
+}
