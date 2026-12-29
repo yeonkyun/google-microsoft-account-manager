@@ -1,6 +1,7 @@
 import { ApiError, type Transport } from '../shared/http/request'
 import type { Account, Search } from '../features/accounts/model'
 import { createAccounts, editAccount, searchAccounts } from './accounts'
+import { importAccounts, type ImportRequest } from './import'
 
 export function createDemo(): Transport {
   let signedIn = true
@@ -13,6 +14,9 @@ export function createDemo(): Transport {
     if (path.startsWith('/session')) return { state: signedIn ? 'active' : 'anonymous', name: '운영자' }
     if (!signedIn) throw new ApiError('AUTH_REQUIRED', '다시 로그인해 주세요.', 401)
     if (path === '/accounts/search') return searchAccounts(accounts, body as Search)
+    if (path === '/accounts/import' || path === '/accounts/import/preview') {
+      return importAccounts(accounts, body as ImportRequest, path.endsWith('/preview'))
+    }
     if (path === '/accounts' || path.startsWith('/accounts/')) {
       const id = path.split('/')[2]
       if (body) return editAccount(accounts, id, body as Partial<Account>)
