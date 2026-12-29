@@ -16,6 +16,7 @@ export const Paid = meta.story({
 })
 export const List = meta.story({ name:'구매자 목록',render:() => <Demo path="/buyers" /> })
 export const Expiring = meta.story({name:'기간별 만료와 연장 예상액',render:() => <Demo path="/buyers/expiring" />})
+export const Tasks = meta.story({name:'오늘 할 일과 기한',render:() => <Demo path="/tasks" />})
 export const Active = meta.story({name:'이용이 확인된 구매자',render:() => <Demo path="/buyers?show=active" />})
 export const Refund = meta.story({
   name:'환불 요청 접수',render:() => <Demo path="/buyers/buyer-00127" />,

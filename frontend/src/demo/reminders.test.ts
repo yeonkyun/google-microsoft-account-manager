@@ -10,6 +10,7 @@ test('구매자 만료와 구독 알림을 구분하고 다른 플랫폼의 알�
   await send('/plans/1', { ...plan, reminderIds:[next.id,'billing'] }, 'PATCH')
   await expect(send('/plans/1',{ ...plan, version:1, reminderIds:['buyer'] },'PATCH')).rejects.toMatchObject({ code:'INVALID_REMINDER' })
   await expect(send(`/reminders/${next.id}`,{ ...next,days:-1 },'PATCH')).rejects.toMatchObject({ code:'INVALID_REMINDER' })
+  await expect(send(`/reminders/${next.id}`,{ ...next,days:Number.MAX_SAFE_INTEGER },'PATCH')).rejects.toMatchObject({ code:'INVALID_REMINDER' })
   await send(`/reminders/${next.id}`,{ ...next, days:5, active:false },'PATCH')
   const other = await send('/reminders?platformId=microsoft') as Reminder[]
   expect(other.some(r => r.name === next.name)).toBe(false)

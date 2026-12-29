@@ -22,6 +22,7 @@ import { Groups } from '../features/groups/Groups'
 import { Buyers } from '../features/buyers/Buyers'
 import { Expiring } from '../features/buyers/Expiring'
 import { Cash } from '../features/cash/Cash'
+import { Bell,TaskList } from '../features/dashboard/TaskList'
 import cash from '../shared/ui/icons/cash.svg'
 import { BuyerPage } from '../features/buyers/BuyerPage'
 import { Offer } from '../features/buyers/Offer'
@@ -52,7 +53,7 @@ export function App() {
   return (
     <PlatformScope>
     <Navigation items={items} selector={<PlatformSelect />}
-      tools={session.demo && <span className={styles.demo}>체험용</span>}
+      tools={<>{session.demo && <span className={styles.demo}>체험용</span>}<Bell /></>}
       operator={<div className={styles.operator}>
         <strong>{session.name}</strong>
         <button type="button" onClick={session.logout} aria-label="로그아웃"><img src={logout} alt="" /></button>
@@ -72,6 +73,7 @@ export function App() {
         <Route path="/settings/platforms" element={<Platforms />} />
         <Route path="/activity" element={<ActivityLog />} />
         <Route path="/cash" element={<Cash />} />
+        <Route path="/tasks" element={<TaskList />} />
         <Route path="/subscriptions" element={<Subscriptions />} />
         <Route path="/subscriptions/new" element={<SubscriptionEditor />} />
         <Route path="/subscriptions/:id/edit" element={<SubscriptionEditor />} />
