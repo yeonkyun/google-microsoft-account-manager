@@ -123,10 +123,12 @@ const sections = [
     ['accounts--impact','인증이 필요한 계정'],
     ['accounts--conflict','다른 화면의 수정과 내 메모 비교'],
     ['plans--benefit','혜택 종료와 결제 일정'],
+    ['accounts--archived-billing','보관 계정의 결제 일정'],
     ['accounts--blocked','영구 삭제 보류'],
   ]],
   ['자리 배정', '가족과 팀', [
     ['groups--shared','구독 두 개를 공유하는 그룹'],
+    ['groups--per-plan','상품별 배정 제외 사유'],
     ['groups--address-check','초대 주소와 이전 구매자 대조'],
     ['groups--invite','초대 만료와 자리 유지'],
     ['groups--unknown','외부 점유가 미확인인 그룹'],
@@ -136,6 +138,7 @@ const sections = [
   ['구매자 응대', '문의와 입금', [
     ['dashboard--search','같은 이름의 구매자 찾기'],
     ['buyers--quote','배정 후보와 일할 계산'],
+    ['buyers--existing-seat','기존 자리에 구독 추가'],
     ['buyers--paid','이메일보다 먼저 받은 입금'],
     ['buyers--lost-response','입금 저장 후 응답이 끊긴 경우'],
     ['buyers--transfer','안내 금액과 다른 입금'],
@@ -144,6 +147,7 @@ const sections = [
   ['이용 기간', '만료와 연장', [
     ['buyers--expiring','만료 예정 구매자'],
     ['buyers--renew','연장할 두 구독 합산'],
+    ['buyers--prepaid','미리 받은 연장료 연결'],
     ['buyers--renewed','입금 확인 후 두 구독 연장'],
     ['buyers--correction','연장하지 않는 구독'],
     ['groups--in-use','이용 기간이 남은 자리'],
@@ -152,6 +156,7 @@ const sections = [
   ['운영 관리', '정산과 설정', [
     ['cash--overview','월별 입출금과 결제 예정'],
     ['plans--expense','카드 청구액 확정'],
+    ['plans--recorded','구독비 중복 등록 방지'],
     ['settings--platforms','플랫폼 추가'],
     ['settings--channels','구매자 연락 채널 설정'],
     ['plans--reminders','종류별 알림 설정'],
@@ -162,6 +167,7 @@ const sections = [
     ['dashboard--retry','조회 실패 후 다시 시도'],
     ['session--expired','세션 만료와 다시 로그인'],
     ['session--denied','접근 권한 다시 확인'],
+    ['buyers--returned','전액 환불한 신청 취소'],
     ['navigation--not-found','잘못된 주소에서 복귀'],
     ['datatable--loading','목록을 불러오는 중'],
   ]],
