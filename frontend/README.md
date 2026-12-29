@@ -1,23 +1,39 @@
-# Orbit 프론트엔드 개발 환경
+# Orbit 프론트엔드
 
-공통 UI와 컴포넌트 테스트를 제공한다. 업무 앱의 진입점과 서버 연동은 아직 없다. 로컬 검증 환경은 Node.js 26.9.0과 npm 11.19.1이다.
+React 19와 TypeScript로 만든 운영자용 웹 앱이다. React Router가 화면 이동을, TanStack Query가 요청 결과를 관리한다. 로컬 검증 환경은 Node.js 26.9.0과 npm 11.19.1이다.
 
-## 초기화 확인
+## 앱 실행
 
-프로젝트 루트에서 실행한다.
+저장소 루트에서 실행한다.
 
 ```bash
 cd frontend
 npm ci
-npm run check
-npm test
-npm run build-storybook
+npm run dev
 ```
 
-[Frontend 검사](../.github/workflows/ci.yml)는 위 순서대로 의존성 설치, TypeScript·Biome 검사, Vitest 테스트와 Storybook 정적 빌드를 실행한다. 정적 파일은 `build/storybook/`에 생성하고 앱 배포용 `dist/`와 분리한다.
+[대시보드](http://127.0.0.1:5173/)로 들어가 [이용 안내](http://127.0.0.1:5173/guide)에서 업무를 골라 시작한다. 변경을 이어서 보려면 앱 안의 메뉴로 이동한다.
 
-- React 19와 TypeScript 7을 사용한다. 화면 경로는 React Router, 서버 데이터는 TanStack Query로 관리할 계획이다.
-- Vite의 React 플러그인을 사용한다. Vitest는 jsdom 환경에서 실행하도록 설정했다. 컴포넌트 테스트에는 React Testing Library를 쓴다.
+- **체험 모드**에서는 가상 운영자로 시작한다. 로그아웃한 뒤 ‘체험 시작’과 ‘체험 인증 완료’로 다시 들어갈 수 있다. 예시 자료는 현재 탭의 메모리에만 있어 새로고침하면 초기화된다. 실제 개인정보와 증빙은 입력하지 않는다.
+- **서버 모드**는 `VITE_MODE=server npm run dev`로 실행한다. [운영 빌드](src/main.tsx)도 항상 같은 출처의 [`/api/v1`](src/shared/http/request.ts)을 사용한다. 서버가 없으면 연결 오류가 표시된다. 운영자 인증·영구 저장·동시 요청 처리는 별도 API 서버가 필요하다.
+- **운영 파일**은 `npm run build`로 `dist/`에 만든다. `npm run preview`로 빌드 결과를 확인한다. 배포할 때는 화면 경로를 새로 열어도 `index.html`을 제공하고 `/api/`와 정적 파일은 이 규칙에서 제외한다.
+
+## 검증
+
+설치 후 `frontend/`에서 실행한다. 브라우저 설치는 처음 한 번과 Playwright 버전 변경 시 필요하다.
+
+```bash
+npm run check
+npm test
+npm run build
+npm run build-storybook
+npx playwright install --only-shell chromium
+npm run test:browser
+```
+
+[CI](../.github/workflows/ci.yml)는 타입·린트와 Vitest 검사를 실행하고 앱과 Storybook을 각각 빌드한다. Linux CI에서는 브라우저 설치에 `--with-deps`를 추가한다.
+
+[브라우저 테스트](playwright.config.ts)는 앞에서 빌드한 `build/storybook/`과 `dist/`를 각각 6127·6128 포트에서 임시로 연다. [업무 화면](browser/stories.pw.ts)에서는 선택 유지, 입금 중복 방지와 일부 화면의 접근성을 검사한다. [운영 빌드](browser/production.pw.ts)에서는 미연결 상태와 가상 API를 통한 로그인·권한 거부·세션 만료를 확인한다.
 
 ## 공통 컨트롤
 
@@ -34,7 +50,22 @@ npm run build-storybook
 
 ## Storybook에서 확인하기
 
-`frontend/`에서 `npm run storybook`을 실행한 뒤 [전체 보기](http://127.0.0.1:6006/?path=/story/orbit-overview--showcase)를 연다. 가상 데이터만 사용하며 입력값을 서버에 저장하지 않는다.
+별도 터미널에서 `frontend/`로 이동해 `npm run storybook -- --ci`를 실행하고 [업무별 둘러보기](http://127.0.0.1:6006/?path=/story/orbit-overview--workflows)를 연다. 각 사례는 독립된 가상 데이터로 시작한다.
+
+![계정 운영부터 환불 예외까지 여섯 종류의 업무 바로가기](previews/workflows.png)
+
+| 예시 | 확인할 결과 |
+| --- | --- |
+| [받아 둔 연장료 연결](http://127.0.0.1:6006/?path=/story/orbit-buyers--prepaid) | 구매자와 입금을 대조한 뒤 연장한다. 기존 입금이 한 번만 합산된다. |
+| [기존 자리에 구독 추가](http://127.0.0.1:6006/?path=/story/orbit-buyers--existing-seat) | 등록을 확정하면 같은 자리에 두 구독이 연결된다. |
+| [저장 후 응답 유실](http://127.0.0.1:6006/?path=/story/orbit-buyers--lost-response) | ‘같은 요청 재시도’를 누르면 한 건의 구매와 입금을 확인할 수 있다. |
+| [전액 환불한 신청 취소](http://127.0.0.1:6006/?path=/story/orbit-buyers--returned) | 사유를 입력해 변경한다. 입금·환불 기록은 남으며 자리 반환을 별도로 확인한다. |
+
+도구 모음에서 **Viewport size**를 눌러 PC 1920×945, 노트북 1280×800, 태블릿 820×1180, 아이폰 390×844, 소형 화면 320×720으로 전환한다. 미리보기 공간이 작으면 높이가 줄어들 수 있다. 하단 패널을 닫고, 실제 브라우저 크기로 확인할 때는 앱을 별도 창으로 연다. **Reset viewport**로 창에 맞춰 보는 상태로 돌아간다.
+
+![Storybook 도구 모음에서 태블릿 크기를 고른 화면](previews/viewports.png)
+
+[공통 컴포넌트](http://127.0.0.1:6006/?path=/story/orbit-overview--showcase)에서는 다음 동작을 비교한다.
 
 - 복구 이메일을 `contact@example.invalid`로 바꾸면 오류가 사라진다. 창 폭을 줄였을 때 입력값과 선택이 남는지 확인한다.
 - 업무 구분에서 ‘계정’을 선택하고 ‘정상’을 검색한다. ‘필터 초기화’는 검색 조건만 지우고, ‘예시 초기화’는 모든 값을 처음 상태로 돌린다.
