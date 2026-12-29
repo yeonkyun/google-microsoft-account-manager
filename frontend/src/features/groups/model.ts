@@ -1,6 +1,6 @@
 import { day } from '../../shared/dates'
 import type { Account } from '../accounts/model'
-import { active, through } from '../subscriptions/calendar'
+import { active, cycleAt, through } from '../subscriptions/calendar'
 import type { Subscription } from '../subscriptions/model'
 
 export const invitations = { ready:'발송 전', sent:'수락 대기', joined:'가입 완료', expired:'초대 만료', failed:'가입 확인 필요', released:'반환 확인' }
@@ -43,6 +43,6 @@ export function vacancies(group:Group, subscriptionId?:string, date = day()) {
     s.sharing && !s.plan.workspace && s.plan.mode !== 'none' && active(s,date))
   if (!matching.length) return excluded('공유 구독 없음')
   if (!matching.some(s => s.verified)) return excluded('제공 조건 확인')
-  if (!matching.some(s => s.verified && through(s) >= date)) return excluded('제공 기한 확인')
+  if (!matching.some(s => s.verified && through(s) >= cycleAt(s,date).end(1))) return excluded('제공 기한 확인')
   return { count, reason:'후보' }
 }
