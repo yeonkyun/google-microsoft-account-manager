@@ -25,9 +25,10 @@ export function Summary({buyer:b}:{buyer:Buyer}) {
       { header:'구독',min:145,max:340,cell:t => t.name },
       { header:'초대 이메일',min:195,max:350,cell:t => b.seats.find(m => m.id === t.memberId)?.email || '미등록' },
       { header:'이용 기간',min:206,max:345,cell:t => `${t.start} ~ ${t.end}` },
-      { header:'입금',min:80,max:115,cell:t => !t.amount ? '무료':due.includes(t) ? '대기':'완료' },
+      { header:'상태',min:100,max:152,cell:t => t.canceled ? '신청 취소':due.includes(t) ? '입금 대기'
+        :t.declined ? '연장 안 함':!t.amount ? '무료':t.end < day() ? '만료':'입금 완료' },
       { header:'이용료',min:100,max:150,align:'right',cell:t => won(t.amount) },
-    ]} footer={`청구 합계 ${won(b.terms.reduce((n,t) => n+t.amount,0))} · 입금 합계 ${won(b.payments.reduce((n,p) => n+p.amount,0))}`} />
+    ]} footer={`청구 합계 ${won(b.terms.reduce((n,t) => t.canceled ? n:n+t.amount,0))} · 입금 합계 ${won(b.payments.reduce((n,p) => n+p.amount,0))}`} />
 }
 
 export const buyerColumns:TableColumn<Buyer>[] = [
@@ -61,7 +62,7 @@ export function Buyers() {
   const today = day()
   const rows = (data || []).filter(b => (!channel || b.contacts.some(c => c.channelId === channel)) &&
     (!filter || (filter === 'waiting' ? unpaid(b).length : filter === 'active'
-      ? b.terms.some(t => t.start <= today && t.end >= today):!closest(b))) && matches(b,search))
+      ? b.terms.some(t => !t.canceled && t.start <= today && t.end >= today):!closest(b))) && matches(b,search))
   if (sort === 'expiry') rows.sort((a,b) => (closest(a) || 'z').localeCompare(closest(b) || 'z'))
   else rows.sort((a,b) => sort === 'recent' ? b.number.localeCompare(a.number):a.number.localeCompare(b.number))
   const size = 12

@@ -14,6 +14,7 @@ import { enroll } from './enrollment'
 import { transactionLog } from './transactions'
 import { addReceipt, type ReceiptInput } from './receipts'
 import { renew, type RenewalInput } from './renewals'
+import { type Correction, editTerm, stillInUse } from './terms'
 import { type ProfileInput, saveProfile } from './contacts'
 import { createGroups, projectGroups, saveGroup } from './groups'
 import type { Family, MemberChange } from '../features/groups/model'
@@ -89,6 +90,14 @@ export function createDemo(example?:'send'|'accept'): Transport {
     }
     const subscriptions = projectSubscriptions(contracts, accounts, plans)
     const groups = projectGroups(families,accounts,subscriptions)
+    const correction = /^\/buyers\/([^/]+)\/terms$/.exec(url.pathname)
+    if (correction && body) {
+      const buyer = buyers.find(b => b.id === correction[1])
+      if (!buyer) throw new ApiError('NOT_FOUND','구매자를 찾을 수 없습니다.',404)
+      const result = editTerm(buyer,groups,body as Correction)
+      audit.record(buyer.platformId,buyer.id,'약정 기간','변경')
+      return result
+    }
     const renewal = /^\/buyers\/([^/]+)\/renewals$/.exec(url.pathname)
     if (renewal && body) return once(path,key,body,() => {
       const buyer = buyers.find(b => b.id === renewal[1])
@@ -115,7 +124,11 @@ export function createDemo(example?:'send'|'accept'): Transport {
     if (member && body) {
       const family = families.find(g => g.id === member[1])
       if (!family) throw new ApiError('NOT_FOUND','그룹을 찾을 수 없습니다.',404)
-      const saved = saveMember(family,body as MemberChange)
+      const input = body as MemberChange
+      if (input.status === 'released' && input.id && stillInUse(buyers,input.id)) {
+        throw new ApiError('LIVE_TERM','남은 이용 기간이 있습니다. 이 자리의 구독을 모두 확인하세요.',409)
+      }
+      const saved = saveMember(family,input)
       audit.record(family.platformId,saved.id,'초대 상태',saved.status === 'released' ? '자리 반환':'기록')
       return saved
     }

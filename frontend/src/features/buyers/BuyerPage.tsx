@@ -12,7 +12,8 @@ import { type Group, invitations } from '../groups/model'
 import { MemberDialog } from '../groups/Members'
 import { ProfileDialog } from './Contacts'
 import { Summary } from './Buyers'
-import type { Buyer } from './model'
+import { type Buyer, latestTerms } from './model'
+import { TermEditor } from './TermEditor'
 
 export function BuyerPage() {
   const {id} = useParams()
@@ -20,6 +21,7 @@ export function BuyerPage() {
   const groups = useCollection<Group>('/groups')
   const [edit,set] = useState<'add'|'memo'>()
   const [renew,open] = useState(false)
+  const [correct,manage] = useState(false)
   const [invite,select] = useState<Buyer['seats'][number]>()
   const group = groups.data?.find(g => g.id === invite?.groupId)
   const {save,error:failure,busy} = useSave()
@@ -29,6 +31,7 @@ export function BuyerPage() {
   if (isPending) return <p role="status">구매자 정보를 불러오는 중입니다.</p>
   const back = <Link to="/buyers" className={s.secondary}>구매자 목록</Link>
   if (!b) return <p>구매자를 찾을 수 없습니다. {back}</p>
+  const terms = latestTerms(b)
   const events = [...b.events,...b.seats.flatMap(m => m.events.map(e => ({
     title:`${invitations[e.status]} · ${e.email || '이메일 미등록'}${e.previous ? ` · 이전 주소 ${e.previous} · ${e.reason} · ${e.confirmation}`:''}`,
     time:e.time,
@@ -36,10 +39,13 @@ export function BuyerPage() {
   return <div className={s.page}>
     {edit && <ProfileDialog buyer={b} contact={edit === 'add'} close={() => set(undefined)} />}
     {renew && <Renew buyer={b} groups={groups.data || []} close={() => open(false)} />}
+    {correct && terms.length > 0 && <TermEditor buyer={b} close={() => manage(false)} />}
     {invite && group && <MemberDialog group={group} member={invite} send={invite.status === 'ready' && !!invite.email} close={() => select(undefined)} />}
     <div className={s.heading}><h1>{b.contacts[0].value} · {b.number}</h1>
       <div className={s.actions}>{back}<Link className={s.secondary} to="/buyers/new" state={{buyer:b.id}}>추가 신청</Link>
-        {b.seats.some(m => m.status !== 'released') && <Button disabled={!groups.data} onClick={() => open(true)}>이용 연장</Button>}
+        {terms.length > 0 && <Button variant="secondary" onClick={() => manage(true)}>기간 관리</Button>}
+        {terms.some(t => !t.declined && b.seats.some(m => m.id === t.memberId && m.status !== 'released')) &&
+          <Button disabled={!groups.data} onClick={() => open(true)}>이용 연장</Button>}
       </div>
     </div>
     {b.payments.some(p => !p.orderId) && <p role="status" className={s.note}>미배정 입금이 있습니다. 배정 조건을 확인한 뒤 기존 입금을 연결하거나 환불을 기록하세요.</p>}

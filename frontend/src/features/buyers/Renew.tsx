@@ -18,7 +18,7 @@ export function Renew({buyer,groups,initialId,close}:{
   const {saveOnce,busy,error} = useSave()
   const [version] = useState(buyer.version)
   const due = unpaid(buyer)
-  const terms = latestTerms(buyer).filter(t => buyer.seats.some(m => m.id === t.memberId && m.status !== 'released'))
+  const terms = latestTerms(buyer).filter(t => !t.declined && buyer.seats.some(m => m.id === t.memberId && m.status !== 'released'))
   const [ids,set] = useState([initialId || terms.find(t => !due.includes(t))?.id])
   const [months,duration] = useState(1)
   const [starts,change] = useState<Record<string,string>>({})
