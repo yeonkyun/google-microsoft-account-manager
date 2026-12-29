@@ -18,6 +18,39 @@ async function setup() {
   return {groups,buyers,submit,order,send}
 }
 
+test('정원이 찬 그룹도 기존 자리에 다른 구독을 추가할 때 재초대나 이중 점유가 없다',async () => {
+  const {groups,buyers,send,submit,order} = await setup()
+  await send('/groups/2',{...(await groups())[1],capacity:2},'PATCH')
+  const group = (await groups())[1]
+  const seat = group.members[1]
+  const line = order.lines[1]
+  const input = {...order,version:group.version,lines:[line],buyerId:seat.buyerId,memberId:seat.id,
+    confirmed:true,email:seat.email,payment:{...order.payment,amount:line?.amount}}
+  const result = await submit(input)
+  expect(result).toEqual({id:seat.buyerId,unassigned:false})
+  expect(await submit(input)).toEqual(result)
+  expect((await groups())[1].members).toEqual(group.members)
+  const saved = (await buyers()).find(b => b.id === seat.buyerId)
+  expect(saved?.terms.map(t => t.memberId)).toEqual([seat.id,seat.id])
+  expect(saved?.payments).toHaveLength(2)
+  expect(saved?.events.at(-1)?.title).toBe('입금 확인')
+  await expect(submit({...input,payment:undefined},'again')).rejects.toThrow()
+})
+
+test('다른 구매자 자리나 같은 구독을 재사용할 수 없고 새 자리는 명시적으로 고른다',async () => {
+  const {groups,submit,order} = await setup()
+  const g = (await groups())[1]
+  const seat = g.members[1]
+  const input = {...order,buyerId:seat.buyerId,confirmed:true,lines:order.lines.slice(1),payment:undefined}
+  for (const changes of [{},{memberId:g.members[0].id,email:g.members[0].email},{memberId:seat.id,email:'wrong@example.invalid'},
+    {memberId:seat.id,email:seat.email,lines:order.lines.slice(0,1)}]) {
+    await expect(submit({...input,...changes})).rejects.toThrow()
+  }
+  expect((await groups())[1].members).toEqual(g.members)
+  expect(await submit({...input,newSeat:true})).toEqual({id:seat.buyerId,unassigned:false})
+  expect((await groups())[1].members).toHaveLength(3)
+})
+
 test('구매자와 연결되지 않은 가족 명단의 주소도 대조 후 등록한다',async () => {
   const {send,order,submit} = await setup()
   const email = 'manual@example.invalid'

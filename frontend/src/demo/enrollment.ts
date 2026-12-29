@@ -1,4 +1,4 @@
-import type { BuyerRecord, Enrollment, Payment } from '../features/buyers/model'
+import {type BuyerRecord, type Enrollment, existingSeat, type Payment} from '../features/buyers/model'
 import { quote } from '../features/buyers/quote'
 import { type Family, type Group, occupied, usedAddress, vacancies } from '../features/groups/model'
 import type { Channel } from '../features/settings/channels'
@@ -41,8 +41,12 @@ export function enroll(buyers:BuyerRecord[],channels:Channel[],families:Family[]
   })
   const different = fresh.some((q,i) => !q || q.end !== lines[i].end || q.amount !== lines[i].amount ||
     q.monthlyWon !== lines[i].monthlyWon || q.months !== lines[i].months || q.name !== lines[i].name)
-  const blocked = family.version !== version || lines.some(q => !vacancies(group,q.subscriptionId,q.start).count) ||
-    occupied(family).some(m => email && m.email.toLowerCase() === email.toLowerCase())
+  const reuse = existing && input.memberId ? existingSeat(group,existing,input.memberId,lines[0].start):undefined
+  const target = reuse?.group || group
+  const seatConflict = input.memberId ? !reuse || !!input.newSeat || reuse.seat.email !== email :
+    occupied(family).some(m => (email && m.email.toLowerCase() === email.toLowerCase()) ||
+      (existing && m.buyerId === existing.id && !input.newSeat))
+  const blocked = seatConflict || family.version !== version || lines.some(q => !vacancies(target,q.subscriptionId,q.start).count)
   const unassigned = different || blocked
   if (unassigned && !payment) {
     if (blocked) throw new ApiError('SEAT_TAKEN','자리나 가입 정보가 변경되었습니다. 다른 자리 또는 기존 배정을 확인하세요.',409)
@@ -50,15 +54,18 @@ export function enroll(buyers:BuyerRecord[],channels:Channel[],families:Family[]
   }
   if (!unassigned) {
     const orderId = crypto.randomUUID()
-    const member = saveMember(family,{version,label:buyer.contacts[0].value,email,status:'ready'})
-    const assigned = family.members.find(m => m.id === member.id)
-    if (assigned) assigned.buyerId = buyer.id
+    const member = reuse?.seat || saveMember(family,{version,label:buyer.contacts[0].value,email,status:'ready'})
+    if (!reuse) {
+      const assigned = family.members.find(m => m.id === member.id)
+      if (assigned) assigned.buyerId = buyer.id
+    }
     for (const q of fresh) {
       if (q) buyer.terms.push({id:crypto.randomUUID(),orderId,memberId:member.id,subscriptionId:q.subscriptionId,
         name:q.name,start:q.start,end:q.end,monthlyWon:q.monthlyWon,amount:q.amount,quote:q})
     }
     if (payment) payment.orderId = orderId
-    buyer.events.push({time,title:`${family.name} · 자리 ${member.slot} 배정 · ${email ? '이메일 등록':'이메일 미등록'}`})
+    buyer.events.push({time,title:reuse ? `${family.name} · 기존 자리 ${member.slot} · ${lines.map(q => q.name).join(' · ')} 추가` :
+      `${family.name} · 자리 ${member.slot} 배정 · ${email ? '이메일 등록':'이메일 미등록'}`})
   }
   if (payment) {
     buyer.payments.push(payment)

@@ -1,6 +1,6 @@
 import { day } from '../../shared/dates'
 import { won } from '../../shared/money'
-import type { Member } from '../groups/model'
+import { type Group, type Member, occupied } from '../groups/model'
 import type { Quote } from './quote'
 import type { Refund } from './refunds'
 import type { Adjustment } from './invitation'
@@ -17,6 +17,7 @@ export type PaymentInput = { amount:number; date:string; memo:string }
 export type Receipt = (PaymentInput & {payer:string}) | {paymentId:string; agreed:boolean; memo:string}
 export type Enrollment = {
   groupId:string; version:number; platformId:string; buyerId?:string; confirmed?:boolean
+  memberId?:string; newSeat?:boolean
   contact?:Pick<Contact,'channelId'|'value'>; payer:string; email:string; lines:Quote[]; payment?:PaymentInput
 }
 export type Payment = PaymentInput & { id:string; orderId?:string; payer:string; confirmedAt?:string; refunds?:Refund[] }
@@ -31,6 +32,16 @@ export type BuyerRecord = {
 export type Buyer = Omit<BuyerRecord,'contacts'> & {
   contacts:(Contact & { channel:string })[]
   seats:(Member & { groupId:string; group:string })[]
+}
+
+export function existingSeat(group:Group,buyer:BuyerRecord,memberId:string,date:string) {
+  const seat = occupied(group).find(m => m.id === memberId && m.buyerId === buyer.id)
+  if (!seat) return
+  // 이미 점유한 한 자리는 정원 검증에서 한 번만 센다.
+  const members = group.members.filter(m => m.id !== seat.id)
+  const subscriptions = group.subscriptions.filter(s => !buyer.terms.some(t =>
+    t.memberId === seat.id && t.subscriptionId === s.id && !t.canceled && t.end >= date))
+  return {seat,group:{...group,members,subscriptions}}
 }
 
 export function matches(b:Buyer,query:string) {

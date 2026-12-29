@@ -6,6 +6,16 @@ import { Demo } from './Demo'
 const meta = preview.meta({ title:'Orbit/Buyers',parameters:{layout:'fullscreen'} })
 export const Quote = meta.story({ name:'배정 가능 계정별 금액',render:() => <Demo path="/quotes?plan=2" /> })
 export const Enroll = meta.story({ name:'구매자 등록',render:() => <Demo path="/buyers/new" /> })
+export const ExistingSeat = meta.story({
+  name:'기존 자리에 구독 추가',render:() => <Demo path="/buyers/buyer-00413" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('link',{name:'추가 신청'}))
+    await userEvent.selectOptions(await canvas.findByRole('combobox',{name:'배정할 자리'}),'3')
+    await userEvent.click(canvas.getByRole('checkbox',{name:/기존 정보와 대조/}))
+    await userEvent.click(canvas.getByRole('button',{name:'금액 확인'}))
+    await canvas.findByText(/기존 자리 2 · 추가 점유 없음/)
+  },
+})
 export const Paid = meta.story({
   name:'초대 이메일보다 먼저 받은 입금',render:() => <Demo path="/buyers/new" />,
   play:async ({canvas,userEvent}) => {
