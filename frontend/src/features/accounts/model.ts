@@ -1,3 +1,5 @@
+import type { Member } from '../groups/model'
+
 export const fields = [
   ['email', '계정 이메일', 'email'], ['name', '계정 이름', 'text'], ['country', '국가', 'text'],
   ['recoveryEmail', '복구 이메일', 'email'], ['phone', '전화번호', 'tel'], ['memo', '메모', 'text'],
@@ -17,6 +19,8 @@ export type Account = {
   recoveryEmail?: string
   phone?: string
   accountStatus: keyof typeof statuses
+  checkedAt?: string
+  checkedIn?: string
   allowNew: boolean
   archivedAt: string | null
   version: number
@@ -24,6 +28,14 @@ export type Account = {
   plans: { subscriptionId:string; name:string }[]
   used?: number
   capacity?: number
+}
+
+export type AccountDetail = Account & {
+  family: {
+    id:string; name:string; extra:number|null
+    members:(Pick<Member,'id'|'slot'|'label'|'status'|'buyerId'> & {number?:string})[]
+  } | null
+  workspaces: {id:string;name:string;people:number}[]
 }
 
 export type Search = {

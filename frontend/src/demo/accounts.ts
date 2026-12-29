@@ -1,7 +1,7 @@
-import type { Account, Search } from '../features/accounts/model'
+import { type Account, type Search, statuses } from '../features/accounts/model'
 import { ApiError } from '../shared/http/request'
 
-export function editAccount(rows: Account[], id: string | undefined, data: Partial<Account>) {
+export function editAccount(rows: Account[], id: string | undefined, {checkedProfileId,...data}: Partial<Account> & {checkedProfileId?:string}) {
   const current = rows.find(row => row.id === id)
   if (current?.archivedAt) throw new ApiError('ARCHIVED', '보관함에서 복원한 뒤 수정하세요.', 409)
   if (id && !current) throw new ApiError('ACCOUNT_NOT_FOUND', '계정을 찾을 수 없습니다.', 404)
@@ -17,6 +17,13 @@ export function editAccount(rows: Account[], id: string | undefined, data: Parti
   const saved: Account = {
     allowNew: true, accountStatus: 'unverified', archivedAt: null, positions: [], plans: [],
     ...current, ...data, id: current?.id || crypto.randomUUID(), email, platformId, version: current ? current.version + 1 : 0,
+  }
+  if (!Object.hasOwn(statuses,saved.accountStatus)) throw new ApiError('INVALID_STATUS','계정 상태를 확인하세요.',400)
+  if (data.accountStatus !== undefined) {
+    const position = current?.positions.find(p => p.id === checkedProfileId)
+    if (checkedProfileId && !position) throw new ApiError('INVALID_PROFILE','계정이 속한 프로필을 다시 선택하세요.',409)
+    saved.checkedAt = data.accountStatus === 'unverified' ? undefined : new Date().toISOString()
+    saved.checkedIn = saved.checkedAt ? position?.name : undefined
   }
   if (current) Object.assign(current, saved)
   else rows.push(saved)

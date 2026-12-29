@@ -28,4 +28,12 @@ export const Preview = meta.story({
 })
 export const Create = meta.story({ name: '계정 등록', render: () => <Demo path="/accounts/new" /> })
 export const Detail = meta.story({ name: '프로필이 두 개인 계정', render: () => <Demo path="/accounts/1" /> })
+export const Impact = meta.story({ name: '인증 필요 계정의 구독과 구성원', render: () => <Demo path="/accounts/3" /> })
+export const Recheck = meta.story({
+  name: '같은 상태 재확인과 프로필 선택', render: () => <Demo path="/accounts/1/edit" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('checkbox',{name:'같은 상태를 다시 확인함'}))
+    await userEvent.selectOptions(canvas.getByRole('combobox',{name:'확인한 프로필'}),'local')
+  },
+})
 export const Edit = meta.story({ name: '추가 확인이 필요한 계정 수정', render: () => <Demo path="/accounts/3/edit" /> })

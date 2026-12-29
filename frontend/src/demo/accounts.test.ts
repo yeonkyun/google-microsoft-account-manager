@@ -1,7 +1,28 @@
 import { expect, test } from 'vitest'
 import { createAccounts, searchAccounts } from './accounts'
 import { createDemo } from './server'
-import type { Account } from '../features/accounts/model'
+import type { Account, AccountDetail } from '../features/accounts/model'
+
+test('상태를 다시 확인해도 같은 프로필의 다른 계정은 바뀌지 않고, 메모 수정은 확인 시각을 유지한다', async () => {
+  const api = createDemo()
+  const account = await api('/accounts/3') as Account
+  await api('/accounts/3', {version:account.version,accountStatus:'verification',checkedProfileId:'01'}, 'PATCH')
+  const saved = await api('/accounts/3') as Account
+  expect(saved).toMatchObject({checkedAt:expect.any(String), checkedIn:'서버 01', accountStatus:'verification'})
+  await api('/accounts/3', {version:saved.version,memo:'일반 메모'}, 'PATCH')
+  await expect(api('/accounts/3')).resolves.toMatchObject({checkedAt:saved.checkedAt})
+  await expect(api('/accounts/2')).resolves.toMatchObject({accountStatus:'active'})
+  await expect(api('/accounts/3', {version:saved.version+1,accountStatus:'active',checkedProfileId:'local'}, 'PATCH'))
+    .rejects.toMatchObject({code:'INVALID_PROFILE'})
+})
+
+test('묶음 이용도 구성원 한 명으로 표시하고 구매자 상세를 연결한다',async () => {
+  const api = createDemo()
+  const detail = await api('/accounts/2') as AccountDetail
+  expect(detail.family?.members).toHaveLength(2)
+  expect(detail.family?.members[0]).toMatchObject({label:'하늘',buyerId:'buyer-00127',number:'00127'})
+  await expect(api('/accounts/123')).resolves.toMatchObject({family:null})
+})
 
 test('최소 등록, 중복과 이전 버전 충돌을 구분하고 다른 플랫폼은 허용한다', async () => {
   const api = createDemo()
