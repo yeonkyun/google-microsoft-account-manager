@@ -14,6 +14,16 @@ export const Export = meta.story({
   },
 })
 export const Archive = meta.story({ name: '보관함과 복원', render: () => <Demo path="/accounts/archive" /> })
+export const Blocked = meta.story({
+  name:'남은 이용 기간과 자리로 삭제 보류', render:() => <Demo path="/accounts/2" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('button',{name:'보관함으로 이동'}))
+    await userEvent.click(await canvas.findByRole('button',{name:'보관하기'}))
+    await userEvent.type(await canvas.findByRole('searchbox',{name:'보관 계정 검색'}),'orbit.002')
+    await userEvent.click(await canvas.findByRole('button',{name:'영구 삭제'}))
+    await canvas.findByRole('link',{name:'그룹 확인'})
+  },
+})
 export const Profiles = meta.story({ name: '서버와 로컬 프로필', render: () => <Demo path="/profiles" /> })
 export const Import = meta.story({ name: '표와 파일 가져오기', render: () => <Demo path="/accounts/import" /> })
 export const Preview = meta.story({

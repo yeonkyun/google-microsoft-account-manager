@@ -1,6 +1,45 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
+import { day, shiftDay } from '../shared/dates'
+import type { Buyer } from '../features/buyers/model'
+import type { Group } from '../features/groups/model'
+import type { Subscription } from '../features/subscriptions/model'
 import { createDemo } from './server'
 import type { Account, Results } from '../features/accounts/model'
+
+test('묶음 주문을 한 번 세고 미처리 업무가 남은 동안 삭제를 차단한다', async () => {
+  const api = createDemo()
+  await api('/buyers/buyer-00127/refunds',{version:0,paymentId:'buyer-00127',action:'request',
+    reason:'failure',due:day(),memo:'서비스 확인'},'POST','refund')
+  await api('/accounts/2/archive',{version:0})
+  const rows = await api('/archive?platformId=google') as {id:string;trades:number;blockers:string[]}[]
+  expect(rows.find(a => a.id === '2')).toMatchObject({
+    trades:2, blockers:expect.arrayContaining(['이용 중인 구독','남은 이용 기간','반환할 자리','처리 중인 환불']),
+  })
+  await api('/session/confirm',{action:'erase',target:'2'})
+  await expect(api('/accounts/2/erase',{version:1})).rejects.toMatchObject({code:'ACTIVE'})
+})
+
+test('기한 종료와 자리 반환 후 삭제하면 관리 정보만 지우고 구매 이력을 유지한다',async () => {
+  const api = createDemo()
+  const [g] = await api('/groups?platformId=google') as Group[]
+  const subs = await api('/subscriptions?platformId=google') as Subscription[]
+  const buyer = async () => (await api('/buyers?platformId=google') as Buyer[]).find(b => b.id === g.members[0].buyerId)
+  const original = await buyer()
+  vi.useFakeTimers()
+  try {
+    vi.setSystemTime(new Date(shiftDay(day(),60)))
+    for (const s of subs.filter(s => s.accountId === '1')) await api(`/subscriptions/${s.id}`,{...s,endsOn:s.paidThrough},'PATCH')
+    await api('/groups/1/members',{...g.members[0],version:g.version,status:'released',returned:true})
+    await api('/accounts/1/archive',{version:0})
+    await api('/session/confirm',{action:'erase',target:'1'})
+    await api('/accounts/1/erase',{version:1})
+    await expect(api('/accounts/1')).rejects.toMatchObject({status:404})
+    expect(await buyer()).toMatchObject({terms:original?.terms,payments:original?.payments,seats:[{status:'released'}]})
+    await expect(api('/groups/1/members',{label:'신규',email:'',status:'ready',version:1})).rejects.toMatchObject({status:409})
+    const records = await api('/subscriptions?platformId=google') as Subscription[]
+    expect(records[0]).toMatchObject({deleted:true,email:'삭제된 계정'})
+  } finally { vi.useRealTimers() }
+})
 
 test('보관·복원은 묶음을 보존하고 버전, 보관 여부와 재확인을 검사한다', async () => {
   const send = createDemo()

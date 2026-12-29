@@ -77,7 +77,7 @@ export function Groups() {
         <div className={s.actions}>
           <Link className={s.secondary} to="/groups">그룹 목록</Link>
           {!group.archived && <Link className={s.secondary} to={`/accounts/${group.accountId}`}>계정 상세</Link>}
-          <Button onClick={() => open(true)}>그룹 수정</Button>
+          {!group.deleted && <Button onClick={() => open(true)}>그룹 수정</Button>}
         </div>
       </div>
       <div className={s.tiles}>

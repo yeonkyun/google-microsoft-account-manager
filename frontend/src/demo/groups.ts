@@ -28,7 +28,7 @@ export function projectGroups(groups:Family[],accounts:Account[],subscriptions:S
       account.used = occupied(group).length
       account.capacity = group.capacity
     }
-    return { ...group, email:account?.email || '삭제된 계정', archived:!account || !!account.archivedAt,
+    return { ...group, email:account?.email || '삭제된 계정', archived:!account || !!account.archivedAt, deleted:!account,
       allowNew:!!account?.allowNew, accountStatus:account?.accountStatus || 'unverified',
       subscriptions:group.subscriptionIds.flatMap(id => byId.get(id) || []) }
   })

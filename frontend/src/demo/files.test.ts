@@ -3,6 +3,23 @@ import { expect, test } from 'vitest'
 import { createDemo } from './server'
 import { send } from '../shared/http/request'
 import { vi } from 'vitest'
+import type { Subscription } from '../features/subscriptions/model'
+
+test('영구 삭제 이후 해당 계정의 증빙을 다시 열거나 올릴 수 없다',async () => {
+  const api = createDemo()
+  const path = '/subscriptions/11/files'
+  const subscription = (await api('/subscriptions?platformId=google') as Subscription[])[10]
+  expect(subscription.id).toBe('11')
+  const data = new FormData()
+  data.set('file',new File(['%PDF-1.6\n예시'],'demo.pdf',{type:'application/pdf'}))
+  const file = await api(path,data) as {id:string}
+  await api('/subscriptions/11',{...subscription,endsOn:subscription.start},'PATCH')
+  await api('/accounts/11/archive',{version:0})
+  await api('/session/confirm',{action:'erase',target:'11'})
+  await api('/accounts/11/erase',{version:1})
+  await expect(api(`${path}/${file.id}/preview`)).rejects.toMatchObject({status:404})
+  await expect(api(path,data)).rejects.toMatchObject({status:404})
+})
 
 test('첨부 파일은 해당 구독에서만 찾고 파일명과 원문은 열람 로그에서 제외한다', async () => {
   const transport = createDemo()

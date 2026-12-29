@@ -165,6 +165,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
     if (staff && body) {
       const item = contracts.find(c => c.id === staff[1] && c.workspaceName)
       if (!item) throw new ApiError('NOT_FOUND','워크스페이스를 찾을 수 없습니다.',404)
+      if (!accounts.some(a => a.id === item.accountId)) throw new ApiError('DELETED','삭제된 계정입니다.',409)
       const saved = saveStaff(item,body as StaffInput)
       audit.record(item.platformId,item.id,'팀 구성원','명단 변경')
       return saved
@@ -173,6 +174,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
     if (member && body) {
       const family = families.find(g => g.id === member[1])
       if (!family) throw new ApiError('NOT_FOUND','그룹을 찾을 수 없습니다.',404)
+      if (!accounts.some(a => a.id === family.accountId)) throw new ApiError('DELETED','삭제된 계정입니다.',409)
       const input = body as MemberChange
       if (input.status === 'released' && input.id && stillInUse(buyers,input.id)) {
         throw new ApiError('LIVE_TERM','남은 이용 기간이 있습니다. 이 자리의 구독을 모두 확인하세요.',409)
@@ -190,8 +192,8 @@ export function createDemo(example?:'send'|'accept'): Transport {
     const file = /^\/subscriptions\/([^/]+)\/files(?:\/([^/]+)\/(preview|download))?$/.exec(path)
     if (file) {
       const sub = subscriptions.find(s => s.id === file[1])
-      if (!sub) throw new ApiError('NOT_FOUND','구독이 없습니다.',404)
-      return files(sub.platformId,sub.id,body,file[2],file[3])
+      if (!sub || sub.deleted) throw new ApiError('NOT_FOUND','구독이 없습니다.',404)
+      return files.request(sub.platformId,sub.id,body,file[2],file[3])
     }
     if (url.pathname === '/account-options') return accounts
       .filter(a => a.platformId === url.searchParams.get('platformId') && !a.archivedAt)
@@ -230,14 +232,16 @@ export function createDemo(example?:'send'|'accept'): Transport {
       audit.record(account.platformId,account.id,field[1],'복사')
       return { recorded:true }
     }
+    const history = {subscriptions,families,buyers}
     if (url.pathname === '/archive') return accounts
-      .filter(a => a.platformId === url.searchParams.get('platformId') && a.archivedAt).map(archiveInfo)
+      .filter(a => a.platformId === url.searchParams.get('platformId') && a.archivedAt).map(a => archiveInfo(a,history))
     const action = /^\/accounts\/([^/]+)\/(archive|restore|erase)$/.exec(path)
     if (action && body) {
       const confirmed = confirmation === `${action[2]}/${action[1]}`
       confirmation = ''
       const target = accounts.find(row => row.id === action[1])
-      const result = changeArchive(accounts, profiles, action[1], action[2], (body as Account).version, confirmed)
+      const result = changeArchive(accounts, profiles, action[1], action[2], (body as Account).version, confirmed, history)
+      if (action[2] === 'erase') files.removeFor(new Set(contracts.filter(s => s.accountId === result.id).map(s => s.id)))
       if (target) audit.record(target.platformId, target.id,'관리 계정', action[2] === 'erase' ? '삭제' : action[2] === 'restore' ? '복원' : '보관')
       return result
     }
