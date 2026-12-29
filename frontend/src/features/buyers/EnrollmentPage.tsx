@@ -1,0 +1,137 @@
+import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { usePlatform } from '../../app/Platform'
+import { useCollection } from '../../app/useCollection'
+import { useSave } from '../../app/useSave'
+import { day } from '../../shared/dates'
+import { won } from '../../shared/money'
+import { Button } from '../../shared/ui/Button'
+import { Dialog } from '../../shared/ui/Dialog'
+import { SelectField, TextField } from '../../shared/ui/Field'
+import s from '../../shared/ui/Page.module.css'
+import { type Group, vacancies } from '../groups/model'
+import { through } from '../subscriptions/calendar'
+import { type Plan, planName } from '../subscriptions/model'
+import { Identify } from './Identify'
+import type { Buyer, Enrollment } from './model'
+import { Adjust, Duration, PriceSummary } from './Offer'
+import { PaymentFields, paymentFrom } from './PaymentFields'
+import { candidates, firstPlan, quote, type Quote } from './quote'
+
+type Options = {plan:string; id:string; months:number; date:string; basis:string; buyer?:string}
+
+export function EnrollmentPage() {
+  const { state } = useLocation()
+  const {platform} = usePlatform()
+  const navigate = useNavigate()
+  const groups = useCollection<Group>('/groups')
+  const buyers = useCollection<Buyer>('/buyers')
+  const plans = useCollection<Plan>('/plans')
+  const {busy,error,clear,saveOnce} = useSave()
+  const [draft,set] = useState<Options>({plan:'',id:'',months:3,date:day(),basis:'',...state})
+  const [more,add] = useState<string[]>([])
+  const [paid,pay] = useState(false)
+  const [pending,confirm] = useState<Enrollment>()
+  const available = plans.data?.filter(p => !p.workspace && p.mode !== 'none') || []
+  const {date,months,id,basis} = draft
+  const plan = draft.plan || firstPlan(available,groups.data || [])
+  const rows = candidates(groups.data || [],plan,date,months).filter(r => r.count > 0)
+  const selected = id ? rows.find(r => r.id === id):rows[0]
+  const group = selected?.group
+  const extras = group?.subscriptions.filter(s => s.id !== selected?.id && vacancies(group,s.id,date).count > 0) || []
+  const lines = [selected && quote(selected.sub,date,months,basis || date),
+    ...extras.filter(s => more.includes(s.id)).map(s => quote(s,date,months))].filter((q):q is Quote => !!q)
+  const invalid = !selected || lines.length !== 1+more.length
+  const total = lines.reduce((n,q) => n+q.amount,0)
+
+  function update(change:Partial<Options>) {
+    add([])
+    set({...draft,plan,id:'',basis:'',...change})
+  }
+  function review(form:HTMLFormElement) {
+    if (!group || invalid) return
+    clear()
+    const data = new FormData(form)
+    const buyerId = String(data.get('buyerId') || '')
+    confirm({platformId:platform.id,groupId:group.id,version:group.version,lines,
+      email:String(data.get('email')).trim(),payer:String(data.get('payer')).trim(),
+      buyerId:buyerId || undefined,confirmed:data.has('confirmed'),
+      contact:buyerId ? undefined:{channelId:String(data.get('channelId')),value:String(data.get('value'))},
+      payment:paid ? paymentFrom(data):undefined})
+  }
+  async function submit(input:Enrollment) {
+    const saved = await saveOnce<{id:string;unassigned:boolean}>('/enrollments',input)
+    if (saved) navigate(`/buyers/${saved.id}`,{replace:true})
+  }
+  if (buyers.isPending || groups.isPending || plans.isPending) return <p role="status">등록 정보를 불러오는 중입니다.</p>
+  if (buyers.error || groups.error || plans.error) return <Button onClick={() => {
+    void buyers.refetch(); void groups.refetch(); void plans.refetch()
+  }}>등록 정보 다시 불러오기</Button>
+  return <div className={s.page}>
+    <div className={s.heading}>
+      <h1>구매자 등록</h1>
+      <div className={s.actions}>
+        <Link className={s.secondary} to="/buyers">취소</Link>
+        <Button className={s.wideConfirm} type="submit" form="enroll" disabled={invalid}>금액 확인</Button>
+      </div>
+    </div>
+    <form className={s.split} onSubmit={e => {e.preventDefault(); review(e.currentTarget)}} id="enroll">
+      <div className={s.page}>
+        <Identify buyers={buyers.data || []} initial={buyers.data?.find(b => b.id === draft.buyer)} />
+        <section className={s.panel}>
+          <h2>구독 및 자리 배정</h2>
+          <div className={s.criteria}>
+            <SelectField label="요금제" value={plan} onChange={e => update({plan:e.target.value})}>
+              {available.map(p => <option value={p.id} key={p.id}>{planName(p)}</option>)}
+            </SelectField>
+            <TextField label="초대 예정일" type="date" required value={date} onChange={e => update({date:e.target.value})} />
+            <Duration months={months} onChange={months => update({months})} />
+          </div>
+          <SelectField label="가족 그룹 관리 계정" value={selected?.id || ''} onChange={e => update({id:e.target.value})}>
+            {!selected && <option value="">배정할 계정을 확인하세요</option>}
+            {rows.map(r => <option key={r.id} value={r.id}>{r.group.email} · {r.count}석 · 첫 종료 {r.price?.firstEnd}</option>)}
+          </SelectField>
+          {selected?.price ? <>
+            <p className={s.muted}>{group?.name} · 제공 가능 기한 {through(selected.sub)}</p>
+            <Adjust basis={basis || date} price={selected.price} change={basis => set({...draft,basis})} />
+            {extras.map(sub => <label key={sub.id} className={s.check}>{planName(sub.plan)} 함께 신청
+              <input type="checkbox" checked={more.includes(sub.id)}
+                onChange={e => add(e.target.checked ? [...more,sub.id] : more.filter(i => i !== sub.id))} />
+            </label>)}
+          </> : <p className={s.note}>해당 기간에 배정 가능한 계정을 선택하세요. <Link to="/quotes">후보와 제외 사유 확인</Link></p>}
+        </section>
+      </div>
+      <div className={s.page}>
+        <section className={s.panel}>
+          <h2>청구 내역</h2>
+          {invalid ? <p role="status">배정 후보와 차감 기준일을 확인하세요.</p> :
+            lines.map(q => <div className={s.page} key={q.subscriptionId}>
+              {q.months < months && <p className={s.note}>제공 기한에 따라 첫 회차만 청구합니다.</p>}
+              <PriceSummary item={q} />
+            </div>)}
+          {!invalid && <div className={s.heading}>합계<strong>{won(total)}</strong></div>}
+        </section>
+        <section className={s.panel}>
+          <h2>입금 정보</h2>
+          {total || paid ? <>
+            <label className={s.check}>입금을 확인했습니다<input type="checkbox" checked={paid} onChange={e => pay(e.target.checked)} /></label>
+            {paid && <PaymentFields total={total} />}
+          </>:<p>{invalid ? '배정 조건을 먼저 확인하세요.':'0원 회차 · 입금 기록 없이 등록합니다.'}</p>}
+        </section>
+        <Button className={s.smallConfirm} type="submit" disabled={invalid}>금액 확인</Button>
+      </div>
+    </form>
+    {pending && <Dialog title="금액과 배정 확인" busy={busy} close={() => confirm(undefined)}>
+      <p>{pending.payer} · {pending.email || '초대 이메일 미등록'}</p>
+      <p>{groups.data?.find(g => g.id === pending.groupId)?.email} · 1자리</p>
+      {pending.lines.map(q => <PriceSummary key={q.subscriptionId} item={q} />)}
+      <strong>청구 합계 {won(pending.lines.reduce((n,q) => n+q.amount,0))}</strong>
+      <p>{pending.payment ? `실제 입금 ${won(pending.payment.amount)} · ${pending.payment.date}` :
+        pending.lines.some(q => q.amount) ? '입금 대기':'입금 불필요'}</p>
+      <p className={s.muted}>초대는 상세에서 별도로 기록합니다. 자리나 금액이 바뀌면 확인한 입금은 미배정으로 남깁니다.</p>
+      {error && <p role="alert" className={s.error}>{error.message}</p>}
+      {error?.status === 409 ? <Button onClick={() => { void groups.refetch(); void buyers.refetch(); confirm(undefined) }}>다시 확인</Button> :
+        <Button loading={busy} onClick={() => void submit(pending)}>{error?.status === 0 ? '같은 요청 재시도':'등록 확정'}</Button>}
+    </Dialog>}
+  </div>
+}

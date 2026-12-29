@@ -1,7 +1,7 @@
 import { shiftDay, shiftMonth } from '../../shared/dates'
 import { type Group, occupied, vacancies } from '../groups/model'
 import { through } from '../subscriptions/calendar'
-import type { Subscription } from '../subscriptions/model'
+import type { Plan, Subscription } from '../subscriptions/model'
 
 function difference(a:string,b:string) {
   return (Number(b.slice(0,4))-Number(a.slice(0,4)))*12 + Number(b.slice(5,7))-Number(a.slice(5,7))
@@ -45,6 +45,11 @@ export function quote(s:Subscription,date:string,months:number,basis=date) {
 }
 
 export type Quote = NonNullable<ReturnType<typeof quote>>
+
+export function firstPlan(plans:Plan[],groups:Group[]) {
+  const open = new Set(groups.flatMap(g => g.subscriptions.filter(s => vacancies(g,s.id).count).map(s => s.planId)))
+  return plans.find(p => open.has(p.id))?.id || plans[0]?.id || ''
+}
 
 export function candidates(groups:Group[],planId:string,date:string,months:number) {
   return groups.flatMap(group => group.subscriptions.filter(s => s.plan.id === planId).map(sub => {

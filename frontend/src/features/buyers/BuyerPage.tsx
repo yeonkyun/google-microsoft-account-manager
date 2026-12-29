@@ -34,7 +34,11 @@ export function BuyerPage() {
   return <div className={s.page}>
     {edit && <ProfileDialog buyer={b} contact={edit === 'add'} close={() => set(undefined)} />}
     {invite && group && <MemberDialog group={group} member={invite} send={invite.status === 'ready' && !!invite.email} close={() => select(undefined)} />}
-    <div className={s.heading}><h1>{b.contacts[0].value} · {b.number}</h1>{back}</div>
+    <div className={s.heading}><h1>{b.contacts[0].value} · {b.number}</h1>
+      <div className={s.actions}>{back}<Link className={s.secondary} to="/buyers/new" state={{buyer:b.id}}>추가 신청</Link></div>
+    </div>
+    {b.payments.some(p => !p.orderId) && <p role="status" className={s.note}>미배정 입금이 있습니다. 배정 조건을 확인한 뒤 기존 입금을 연결하거나 환불을 기록하세요.</p>}
+    {b.terms.some(t => t.amount && !b.payments.some(p => p.orderId === t.orderId)) && <p className={s.note}>입금 대기 · 은행에서 실제 입금을 확인하세요.</p>}
     <Summary buyer={b} />
     <div className={s.split}>
       <div className={s.page}>

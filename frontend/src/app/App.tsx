@@ -22,6 +22,7 @@ import { Groups } from '../features/groups/Groups'
 import { Buyers } from '../features/buyers/Buyers'
 import { BuyerPage } from '../features/buyers/BuyerPage'
 import { Offer } from '../features/buyers/Offer'
+import { EnrollmentPage } from '../features/buyers/EnrollmentPage'
 import buyers from '../shared/ui/icons/buyers.svg'
 import groups from '../shared/ui/icons/groups.svg'
 import { Profiles } from '../features/accounts/Profiles'
@@ -31,6 +32,7 @@ import styles from './Navigation.module.css'
 const items: Destination[] = [
   { path: '/', title: '홈', group: '홈' },
   { path: '/buyers', title:'구매자 관리', short:'구매자', group:'홈', icon:buyers },
+  { path: '/buyers/new', title:'구매자 등록', short:'등록', group:'홈' },
   { path: '/accounts', title: '계정 관리', short: '계정', icon: accounts, group: '계정 및 구독' },
   { path: '/profiles', title: '브라우저 프로필', icon: profiles, group: '계정 및 구독' },
   { path: '/subscriptions', title: '구독 관리', icon: subscriptions, group: '계정 및 구독' },
@@ -56,6 +58,7 @@ export function App() {
         <Route path="/" element={<Menu items={items} />} />
         <Route path="/menu" element={<Menu items={items} />} />
         <Route path="/buyers" element={<Buyers />} />
+        <Route path="/buyers/new" element={<EnrollmentPage />} />
         <Route path="/quotes" element={<Offer />} />
         <Route path="/buyers/:id" element={<BuyerPage />} />
         <Route path="/settings" element={<Navigate to="/settings/platforms" replace />} />

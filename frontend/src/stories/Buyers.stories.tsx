@@ -3,6 +3,17 @@ import { Demo } from './Demo'
 
 const meta = preview.meta({ title:'Orbit/Buyers',parameters:{layout:'fullscreen'} })
 export const Quote = meta.story({ name:'배정 가능 계정별 금액',render:() => <Demo path="/quotes?plan=2" /> })
+export const Enroll = meta.story({ name:'구매자 등록',render:() => <Demo path="/buyers/new" /> })
+export const Paid = meta.story({
+  name:'초대 이메일보다 먼저 받은 입금',render:() => <Demo path="/buyers/new" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.selectOptions(await canvas.findByRole('combobox',{name:'요금제'}),'2')
+    await userEvent.type(await canvas.findByRole('textbox',{name:'카카오톡 닉네임'}),'새봄')
+    await userEvent.type(canvas.getByRole('textbox',{name:'입금자명'}),'예시 입금자')
+    await userEvent.click(await canvas.findByRole('checkbox',{name:'입금을 확인했습니다'}))
+    await userEvent.click(canvas.getByRole('button',{name:'금액 확인'}))
+  },
+})
 export const List = meta.story({ name:'구매자 목록',render:() => <Demo path="/buyers" /> })
 export const Profile = meta.story({ name:'한 번 입금한 두 구독',render:() => <Demo path="/buyers/buyer-00127" /> })
 export const Contact = meta.story({
