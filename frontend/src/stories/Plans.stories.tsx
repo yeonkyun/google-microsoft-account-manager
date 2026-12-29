@@ -21,6 +21,13 @@ export const Expense = meta.story({
     await userEvent.click(await canvas.findByRole('button',{name:'카드 청구액 입력'}))
   },
 })
+export const Recorded = meta.story({
+  name:'같은 결제 회차 중복 방지',render:() => <Demo path="/subscriptions/3" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('button',{name:'구독비 기록'}))
+    await canvas.findByText(/이미 기록한 회차/)
+  },
+})
 export const Reminders = meta.story({ name:'결제·혜택·만료 알림', render:() => <Demo path="/settings/reminders" /> })
 export const Catalog = meta.story({ name:'통화별 요금제', render:() => <Demo path="/plans" /> })
 export const Editor = meta.story({ name:'요금제 수정', render:() => <Demo path="/plans/1/edit" /> })

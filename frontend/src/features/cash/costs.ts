@@ -1,4 +1,5 @@
-import {day,shiftMonth} from '../../shared/dates'
+import {day,shiftDay} from '../../shared/dates'
+import {cycleAt} from '../subscriptions/calendar'
 import {validCost} from '../../shared/money'
 import {validDay} from '../buyers/quote'
 import type {Subscription} from '../subscriptions/model'
@@ -22,9 +23,18 @@ export function estimate(cost:string,currency:string,rate?:Rate) {
 }
 
 export function following(s:Subscription) {
-  const months = (Number(s.nextBill.slice(0,4))-Number(s.start.slice(0,4)))*12+
-    Number(s.nextBill.slice(5,7))-Number(s.start.slice(5,7))
-  return shiftMonth(s.start,months) === s.nextBill ? shiftMonth(s.start,months+s.cycle) : shiftMonth(s.nextBill,s.cycle)
+  return shiftDay(cycleAt(s,s.nextBill,s.cycle).end(1),1)
+}
+
+export function previousBill(s:Subscription) {
+  return s.nextBill > s.start ? cycleAt(s,shiftDay(s.nextBill,-1),s.cycle).start:s.start
+}
+
+export function alreadyRecorded(s:Subscription,due:string,charges:Charge[]) {
+  if (!validDay(due)) return false
+  const period = cycleAt(s,due,s.cycle)
+  const end = period.end(1)
+  return charges.some(c => c.subscriptionId === s.id && c.due >= period.start && c.due <= end)
 }
 
 export function billable(s:Subscription) {

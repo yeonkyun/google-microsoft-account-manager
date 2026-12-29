@@ -66,6 +66,7 @@ export function saveSubscription(records:Contract[],accounts:Account[],plans:Pla
       (plan.workspace && (!workspaceName || !tiers.length || new Set(tiers.map(t => t.id)).size !== tiers.length ||
       new Set(tiers.map(t => t.name)).size !== tiers.length || tiers.some(t => !t.name || !Number.isSafeInteger(t.count) || t.count < 1)))) throw invalid
   const saved:Contract = { id:id || crypto.randomUUID(), version:current ? current.version+1 : 0, platformId, accountId,planId,
+    billingAnchor:current?.start === start && current.cycle === cycle && (!nextBill || nextBill >= (current.billingAnchor || start)) ? current.billingAnchor:undefined,
     start,paidThrough,nextBill,maintainUntil,endsOn,cycle,cost,deal,benefitEnd,custom:{...custom},workspaceName,tiers,
     sharing:plan.mode !== 'none' && !plan.workspace && input.sharing, verified:!plan.workspace && !!input.verified }
   if (current) Object.assign(current,saved)

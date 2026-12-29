@@ -1,14 +1,14 @@
 import {useState} from 'react'
 import {useCollection} from '../../app/useCollection'
 import {useSave} from '../../app/useSave'
-import {day,shiftMonth} from '../../shared/dates'
+import {day} from '../../shared/dates'
 import {money,validCost,won} from '../../shared/money'
 import {Button} from '../../shared/ui/Button'
 import {Dialog} from '../../shared/ui/Dialog'
 import {TextField,SelectField} from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import type {Subscription} from '../subscriptions/model'
-import {type Charge,type Rate,billable,estimate,following} from './costs'
+import {type Charge,type Rate,alreadyRecorded,billable,estimate,following,previousBill} from './costs'
 
 export function RateFields({rate,set,required}:{rate:Rate;set:(r:Rate)=>void;required?:boolean}) {
   return <div className={s.fields}>
@@ -32,8 +32,9 @@ export function CostDialog({row,charge,close,defaultRate,scheduled}:{
   const {busy,error,saveOnce,recovery} = useSave()
   const currency = charge?.currency || row.plan.currency
   const today = day()
-  const [due,setDue] = useState(charge?.due || (row.nextBill && (scheduled || row.nextBill <= today) ? row.nextBill :
-    row.nextBill ? [row.start,shiftMonth(row.nextBill,-row.cycle)].sort()[1]:row.start))
+  const [due,setDue] = useState(charge?.due || (row.nextBill && (scheduled || row.nextBill <= today) ? row.nextBill : previousBill(row)))
+  const {data:charges} = useCollection<Charge>('/charges')
+  const duplicate = !charge && alreadyRecorded(row,due,charges || [])
   const [date,setDate] = useState(charge?.date || (scheduled && due < today ? due:today))
   const [cost,setCost] = useState(charge?.cost || row.cost)
   const [rate,setRate] = useState(charge?.rate || defaultRate || initialRate(currency))
@@ -66,11 +67,12 @@ export function CostDialog({row,charge,close,defaultRate,scheduled}:{
       {!charge && <label className={s.check}><input type="checkbox" checked={pending}
         onChange={e => setPending(e.target.checked)} />결제는 끝났고 카드 청구액은 나중에 입력</label>}
       {!pending && <TextField label="실제 청구액 (원)" required pattern="[0-9]+" inputMode="numeric" value={actual} onChange={e => setActual(e.target.value)} />}
-      <p className={s.note}>{pending ? '청구액을 확정할 때까지 지출 합계에서 제외합니다.':'확정액만 결제일의 지출에 반영합니다.'}
-        {next && ` 다음 결제일을 ${following(row)}로 갱신합니다.`}</p>
+      {duplicate ? <p role="status" className={s.note}>이미 기록한 회차입니다. 다른 회차 기준일을 선택하세요.</p> :
+        <p className={s.note}>{pending ? '청구액을 확정할 때까지 지출 합계에서 제외합니다.':'확정액만 결제일의 지출에 반영합니다.'}
+          {next && ` 다음 결제일을 ${following(row)}로 갱신합니다.`}</p>}
       {invalid && <p className={s.error}>통화별 소수 자릿수와 환율을 확인하세요.</p>}
       {error && <p role="alert" className={s.error}>{error.message}</p>}
-      <Button type="submit" disabled={invalid} loading={busy}>{pending ? '결제 기록':'지출 확정'}</Button>
+      <Button type="submit" disabled={invalid || duplicate} loading={busy}>{pending ? '결제 기록':'지출 확정'}</Button>
     </form>
   </Dialog>
 }
