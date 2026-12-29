@@ -14,6 +14,7 @@ export type MemberChange = {
   access?:Record<string,keyof typeof shares>; reason?:string; confirmation?:string; sentOn?:string
 }
 export type Member = {
+  buyerId?:string
   id:string; slot:number; label:string; email:string; status:keyof typeof invitations
   events:MemberEvent[]; access:Record<string,keyof typeof shares>
 }

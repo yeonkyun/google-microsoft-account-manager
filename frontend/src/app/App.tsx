@@ -19,6 +19,9 @@ import subscriptions from '../shared/ui/icons/subscriptions.svg'
 import { PlanEditor, Plans } from '../features/subscriptions/Plans'
 import plans from '../shared/ui/icons/plans.svg'
 import { Groups } from '../features/groups/Groups'
+import { Buyers } from '../features/buyers/Buyers'
+import { BuyerPage } from '../features/buyers/BuyerPage'
+import buyers from '../shared/ui/icons/buyers.svg'
 import groups from '../shared/ui/icons/groups.svg'
 import { Profiles } from '../features/accounts/Profiles'
 import { type Destination, Menu, Navigation } from './Navigation'
@@ -26,6 +29,7 @@ import styles from './Navigation.module.css'
 
 const items: Destination[] = [
   { path: '/', title: '홈', group: '홈' },
+  { path: '/buyers', title:'구매자 관리', short:'구매자', group:'홈', icon:buyers },
   { path: '/accounts', title: '계정 관리', short: '계정', icon: accounts, group: '계정 및 구독' },
   { path: '/profiles', title: '브라우저 프로필', icon: profiles, group: '계정 및 구독' },
   { path: '/subscriptions', title: '구독 관리', icon: subscriptions, group: '계정 및 구독' },
@@ -50,6 +54,8 @@ export function App() {
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/" element={<Menu items={items} />} />
         <Route path="/menu" element={<Menu items={items} />} />
+        <Route path="/buyers" element={<Buyers />} />
+        <Route path="/buyers/:id" element={<BuyerPage />} />
         <Route path="/settings" element={<Navigate to="/settings/platforms" replace />} />
         <Route path="/settings/reminders" element={<ReminderSettings />} />
         <Route path="/settings/channels" element={<Channels />} />

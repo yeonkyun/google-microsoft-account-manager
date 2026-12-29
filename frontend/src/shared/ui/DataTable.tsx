@@ -33,6 +33,7 @@ export function RowChoice({ label, description, radioGroup, ...input }: RowChoic
 
 type TableProps<Row extends { id: string | number }> = {
   title: string
+  heading?: 'h1'|'h2'
   description?: string
   actions?: ReactNode
   filters?: ReactNode
@@ -52,7 +53,7 @@ type TableProps<Row extends { id: string | number }> = {
 }
 
 export function DataTable<Row extends { id: number | string }>({
-  title, description, actions, filters, footer, columns, rows, summary, rowState, details,
+  title, heading:Heading = 'h2', description, actions, filters, footer, columns, rows, summary, rowState, details,
   loading, error, emptyText = '표시할 항목이 없습니다.',
 }: TableProps<Row>) {
   const heading = useId()
@@ -66,8 +67,11 @@ export function DataTable<Row extends { id: number | string }>({
     if (!row || !window.ResizeObserver) return
     const mobile = window.matchMedia('(max-width: 767px)')
     // 열 제목의 안쪽 여백을 뺀 실제 너비를 사용한다. 카드에서도 이 행은 측정할 수 있다.
-    let width = 0
+    // 첫 프레임에도 카드 높이가 맞아야 목록으로 돌아올 때 스크롤이 잘리지 않는다.
+    const css = getComputedStyle(row)
+    let width = row.clientWidth - Number.parseFloat(css.paddingLeft) - Number.parseFloat(css.paddingRight)
     const update = () => setCards(mobile.matches || width < minWidth)
+    update()
     const observer = new ResizeObserver(([entry]) => {
       width = entry.contentRect.width
       update()
@@ -90,7 +94,7 @@ export function DataTable<Row extends { id: number | string }>({
       data-summary={summary || undefined} data-expandable={details ? true : undefined}>
       <header>
         <div>
-          <h2 id={heading}>{title}</h2>
+          <Heading id={heading}>{title}</Heading>
           {description && <p>{description}</p>}
         </div>
         {actions}
