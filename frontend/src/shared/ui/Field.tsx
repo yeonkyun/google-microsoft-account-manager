@@ -9,7 +9,7 @@ type FieldProps = {
 }
 
 type TextProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'size'> & {
-  type?: 'text' | 'email' | 'search' | 'tel' | 'url' | 'password' | 'date'
+  type?: 'text' | 'email' | 'search' | 'tel' | 'url' | 'password' | 'date' | 'number'
 }
 
 type SelectProps = Omit<ComponentPropsWithRef<'select'>, 'multiple' | 'size'>
