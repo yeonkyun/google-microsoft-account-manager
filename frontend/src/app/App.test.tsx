@@ -4,6 +4,16 @@ import { Demo } from '../stories/Demo'
 
 afterEach(cleanup)
 
+test('이용 안내에 체험 데이터의 한계를 밝히고 선택한 플랫폼의 업무로 이동한다',async () => {
+  render(<Demo path="/guide?platform=microsoft" />)
+  await screen.findByRole('heading',{name:'이용 안내'})
+  expect(screen.getByText(/새로고침하면 변경 내용이 사라집니다/)).toBeTruthy()
+  const entry = screen.getByRole('link',{name:'시트 가져오기'})
+  expect(entry.getAttribute('href')).toBe('/accounts/import?platform=microsoft')
+  fireEvent.click(entry)
+  expect(await screen.findByLabelText('표 붙여넣기')).toBeTruthy()
+})
+
 test('다른 플랫폼의 링크에는 해당 플랫폼만 유지하고 현재 화면의 조건은 전달하지 않는다', async () => {
   render(<Demo path="/menu?platform=microsoft&status=active" />)
   await screen.findByRole('heading',{name:'전체 메뉴'})
