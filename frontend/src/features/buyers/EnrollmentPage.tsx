@@ -78,7 +78,7 @@ export function EnrollmentPage() {
     </div>
     <form className={s.split} onSubmit={e => {e.preventDefault(); review(e.currentTarget)}} id="enroll">
       <div className={s.page}>
-        <Identify buyers={buyers.data || []} initial={buyers.data?.find(b => b.id === draft.buyer)} />
+        <Identify groups={groups.data || []} buyers={buyers.data || []} initial={buyers.data?.find(b => b.id === draft.buyer)} />
         <section className={s.panel}>
           <h2>구독 및 자리 배정</h2>
           <div className={s.criteria}>

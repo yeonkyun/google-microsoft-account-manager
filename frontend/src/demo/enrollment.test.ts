@@ -15,8 +15,16 @@ async function setup() {
   const order = {groupId:group.id,version:group.version,platformId:'google',lines,email:'',
     contact:{channelId:'open',value:'하늘'},payer:'새 입금자',payment:{amount,date:day(),memo:''}}
   const submit = (body:object,key='request') => send('/enrollments',body,'POST',key) as Promise<{id:string;unassigned:boolean}>
-  return {groups,buyers,submit,order}
+  return {groups,buyers,submit,order,send}
 }
+
+test('구매자와 연결되지 않은 가족 명단의 주소도 대조 후 등록한다',async () => {
+  const {send,order,submit} = await setup()
+  const email = 'manual@example.invalid'
+  await send('/groups/1/members',{version:0,status:'joined',label:'직접 등록',email})
+  await expect(submit({...order,email})).rejects.toMatchObject({code:'CHECK_BUYER'})
+  await expect(submit({...order,email,confirmed:true})).resolves.toMatchObject({unassigned:false})
+})
 
 test('선입금 후 이메일 미등록, 구독 2개에 한 자리와 입금 한 건만 만든다',async () => {
   const {groups,buyers,submit,order} = await setup()

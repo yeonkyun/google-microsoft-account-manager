@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from '../../app/links'
 import { useSave } from '../../app/useSave'
+import { useCollection } from '../../app/useCollection'
+import type { Buyer } from '../buyers/model'
 import { day, timestamp } from '../../shared/dates'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
@@ -9,13 +11,32 @@ import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { planName } from '../subscriptions/model'
-import { type Group, invitations, type Member, occupied, shares } from './model'
+import { type Group, invitations, type Member, occupied, shares, unlinkedGroups, usedAddress } from './model'
+
+function AddressCheck({buyerId,address}:{buyerId:string;address:string}) {
+  const {data,error,refetch} = useCollection<Buyer>('/buyers')
+  const groups = useCollection<Group>('/groups')
+  if (error) return <Button variant="secondary" onClick={() => refetch()}>구매자 다시 확인</Button>
+  if (groups.error) return <Button variant="secondary" onClick={() => groups.refetch()}>그룹 다시 확인</Button>
+  if (!data || !groups.data) return <p role="status">기존 초대 이메일 확인 중</p>
+  const matches = data.filter(b => b.id !== buyerId && b.seats.some(m => usedAddress(m,address)))
+  const manual = unlinkedGroups(groups.data,address)
+  if (!matches.length && !manual.length) return null
+  return <div className={s.note}>
+    {matches.length > 0 && <p>같은 주소를 사용한 구매자 · {matches.map(b => b.number).join(', ')}</p>}
+    {manual.length > 0 && <p>같은 주소를 직접 등록한 그룹 · {manual.join(', ')}</p>}
+    <label className={s.check}>{matches.length ? '다른 구매자의 기록과 대조했습니다.':'가족 명단과 대조했습니다.'}
+      <input key={address} type="checkbox" required name="confirmedAddress" value={address} />
+    </label>
+  </div>
+}
 
 export function MemberDialog({ group, member, close, send }: { group:Group; member?:Member; close:() => void; send?:boolean }) {
   const [status,set] = useState<Member['status']>(send ? 'sent' : member?.status || 'ready')
   const [email,change] = useState(member?.email || '')
   const [version] = useState(group.version)
-  const { save, busy, error } = useSave()
+  const { save, busy, error,clear } = useSave()
+  const address = email.trim().toLowerCase()
   const changed = member?.email && member.email !== email.trim()
   const individual = group.subscriptions.filter(sub => sub.plan.mode === 'member')
   async function submit(form:HTMLFormElement) {
@@ -23,6 +44,7 @@ export function MemberDialog({ group, member, close, send }: { group:Group; memb
     const access = Object.fromEntries(individual.map(sub => [sub.id,data.get(`access-${sub.id}`)]))
     const result = await save(`/groups/${group.id}/members`, {
       version, id:member?.id, label:data.get('label'), status, email, access, sentOn:data.get('sentOn'),
+      confirmedAddress:data.get('confirmedAddress'),
       returned:data.has('returned'), sent:data.has('sent'), reason:data.get('reason'), confirmation:data.get('confirmation'),
     })
     if (result) close()
@@ -31,8 +53,10 @@ export function MemberDialog({ group, member, close, send }: { group:Group; memb
     <p className={s.muted}>외부에서 직접 처리한 결과를 기록합니다. 저장해도 초대 메일은 발송되지 않습니다.</p>
     {member?.status !== 'released' && <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
       <TextField label="표시 이름" name="label" required maxLength={80} defaultValue={member?.label} />
-      <TextField label="초대 이메일" type="email" value={email} onChange={e => change(e.target.value)}
+      <TextField label="초대 이메일" type="email" value={email} onChange={e => {change(e.target.value); clear()}}
         required={!!member?.email || !['ready','released'].includes(status)} />
+      {member?.buyerId && address && member.email.toLowerCase() !== address &&
+        <AddressCheck buyerId={member.buyerId} address={address} />}
       {changed && <>
         <p className={s.note}>기존 주소 {member.email}의 외부 변경 결과와 중복 점유 여부를 확인하세요.</p>
         <TextField label="변경 사유" name="reason" required />
