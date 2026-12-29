@@ -5,6 +5,7 @@ import { useCollection } from '../../app/useCollection'
 import { day } from '../../shared/dates'
 import { won } from '../../shared/money'
 import { Button } from '../../shared/ui/Button'
+import { ExportButton } from '../../shared/ui/Export'
 import { DataTable, type TableColumn } from '../../shared/ui/DataTable'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
@@ -79,6 +80,7 @@ export function Buyers() {
   return <div className={s.page}>
     <DataTable title="구매자 관리" heading="h1" description={`전체 ${data?.length || 0}명 · 검색 결과 ${rows.length}명`}
       actions={<div className={s.actions}>
+        <ExportButton kind="buyers" rows={rows.map(b => ({id:b.id,label:`${b.number} · ${b.contacts[0].value}`}))} />
         <Link className={s.secondary} to="/buyers/expiring">만료 예정</Link>
         <Link className={s.secondary} to="/quotes">배정 후보</Link>
         <Link className={s.primary} to="/buyers/new">구매자 등록</Link>

@@ -11,6 +11,7 @@ import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { TablePagination } from '../../shared/ui/TablePagination'
 import type { Reminder } from '../settings/reminders'
 import { Files } from './Files'
+import { ExportButton } from '../../shared/ui/Export'
 import { Costs } from '../cash/CostDialog'
 import { Workspace } from './Workspace'
 import { active, deals, reminderDates, through } from './calendar'
@@ -60,6 +61,7 @@ export function Subscriptions() {
       </button>)}
     </div>}
     <DataTable title="계정별 구독" summary rows={items.slice((page-1)*size,page*size)}
+      actions={<ExportButton kind="subscriptions" rows={items.map(s => ({id:s.id,label:`${s.email} · ${planName(s.plan)}`}))} />}
       description={`${new Set(items.map(r => r.accountId)).size}개 계정 · ${items.length}건`}
       loading={isPending} error={error ? {message:'구독을 불러오지 못했습니다.',retry:() => void refetch()}:undefined}
       emptyText={all.length ? '일치하는 구독이 없습니다.':'등록한 구독이 없습니다.'}

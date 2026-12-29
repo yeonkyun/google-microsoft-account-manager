@@ -6,6 +6,7 @@ import {useSave} from '../../app/useSave'
 import {day,shiftMonth} from '../../shared/dates'
 import {money,won} from '../../shared/money'
 import {Button} from '../../shared/ui/Button'
+import {ExportButton} from '../../shared/ui/Export'
 import {DataTable} from '../../shared/ui/DataTable'
 import {Dialog} from '../../shared/ui/Dialog'
 import {TextField,SelectField} from '../../shared/ui/Field'
@@ -89,6 +90,8 @@ export function Cash() {
     <div className={s.split}>
       <div className={s.page}>
         <DataTable title="거래 내역" summary description={`${results.length}건 · ${month}`}
+          actions={<ExportButton kind="cash" month={month}
+            rows={results.map(r => ({id:r.id,label:`${r.date} · ${r.type} · ${won(r.value)} · ${r.target}`}))} />}
           filters={<>
             <SelectField compact label="거래 구분" value={type} onChange={e => set({...view,type:e.target.value,page:1})}>
               <option value="">전체 거래</option><option>입금</option><option>환불</option><option>구독비</option>
