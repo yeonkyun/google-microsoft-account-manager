@@ -80,6 +80,19 @@ export const Renew = meta.story({
     await expect(canvas.getByRole('button',{name:'입금 및 연장 확정'})).toBeDisabled()
   },
 })
+export const Prepaid = meta.story({
+  name:'먼저 받은 연장료 연결',render:() => <Demo path="/buyers/buyer-00127" />,
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('button',{name:'미배정 입금 등록'}))
+    await userEvent.type(canvas.getByRole('spinbutton',{name:'실제 입금액'}),'4800')
+    await userEvent.click(canvas.getByRole('button',{name:'입금 완료'}))
+    await canvas.findByText(/미배정 입금이 있습니다/)
+    await userEvent.click(canvas.getByRole('button',{name:'이용 연장'}))
+    await userEvent.click(canvas.getByRole('checkbox',{name:'입금을 확인했습니다'}))
+    await userEvent.selectOptions(canvas.getByRole('combobox',{name:'입금 선택'}),canvas.getByRole('option',{name:/4,800원/}))
+    await expect(canvas.getByText(/기존 입금액은 한 번만/)).toBeVisible()
+  },
+})
 export const Renewed = meta.story({
   name:'입금 확인 후 두 구독 연장', render:() => <Demo path="/buyers/buyer-00127" />,
   play:async ({canvas,userEvent}) => {
