@@ -47,7 +47,8 @@ export function Subscriptions() {
   return <div className={s.page}>
     <div className={s.heading}>
       <div><h1>구독 관리</h1><p className={s.muted}>계정별 결제 일정과 혜택 종료일을 확인합니다.</p></div>
-      <div className={s.actions}><Link className={s.secondary} to="/plans">요금제 목록</Link></div>
+      <div className={s.actions}><Link className={s.secondary} to="/plans">요금제 목록</Link>
+        <Link className={s.primary} to="/subscriptions/new">구독 추가</Link></div>
     </div>
     {data && <div className={s.tiles}>
       {filters.map(f => <button key={f.key} type="button" aria-pressed={focus === f.key}
@@ -103,10 +104,12 @@ export function SubscriptionDetail() {
   const dates = reminderDates(row,rules.data || [])
   return <div className={s.page}>
     <div className={s.heading}>
-      <div><h1>{planName(plan)}</h1><p className={s.muted}>{row.email} · {deals[row.deal]}</p></div>
+      <div><h1>{planName(plan)}</h1><p className={s.muted}>{row.archived ? row.email :
+        <Link to={`/accounts/${row.accountId}`}>{row.email}</Link>} · {deals[row.deal]}</p></div>
       <div className={s.actions}>
         <Link className={s.secondary} to="/subscriptions">구독 목록</Link>
         <Link className={s.secondary} to={`/plans/${row.planId}/edit`}>요금제 보기</Link>
+        <Link className={s.primary} to={`/subscriptions/${row.id}/edit`}>구독 수정</Link>
       </div>
     </div>
     {row.deal !== 'regular' && <p className={s.note}>혜택 기한 {row.benefitEnd || '미확인'} · 일반 요금 연장을 가정하지 않습니다. 실제 갱신 설정은 결제처에서 확인하세요.</p>}
@@ -114,6 +117,8 @@ export function SubscriptionDetail() {
       <section className={s.panel}>
         <div className={s.heading}><h2>결제와 제공 기간</h2><StatusBadge>{shareLabel(row)}</StatusBadge></div>
         <dl className={s.values}>
+          {plan.workspace && <div><dt>워크스페이스</dt><dd>{row.workspaceName}</dd></div>}
+          {row.tiers.map(t => <div key={t.id}><dt>{t.name}</dt><dd>{t.count}석 {plan.perSeat && ` · ${money(t.cost,plan.currency)} / 석`}</dd></div>)}
           <div><dt>공유 방식</dt><dd>{modes[plan.mode]} · {shareLabel(row)}</dd></div>
           <div><dt>구독 시작일</dt><dd>{row.start}</dd></div>
           <div><dt>확보한 이용일</dt><dd>{row.paidThrough}까지</dd></div>

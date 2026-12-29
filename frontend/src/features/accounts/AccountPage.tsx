@@ -58,7 +58,9 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
             {account.positions.length ? account.positions.map(p => <p key={p.id}>{p.name} · {p.slot}번</p>) : '미배정'}
           </section>
           <section className={s.panel}><h2>구독 {account.plans.length}건</h2>
-            {account.plans.join(', ') || '등록된 구독이 없습니다.'}
+            {account.plans.length ? account.plans.map(({subscriptionId,name}) =>
+              <Link key={subscriptionId} to={`/subscriptions/${subscriptionId}`}>{name}</Link>) : '등록된 구독이 없습니다.'}
+            <Link className={s.secondary} to={`/subscriptions/new?account=${account.id}`}>구독 추가</Link>
           </section>
         </div>
       </div>

@@ -12,6 +12,7 @@ import { Archive } from '../features/accounts/Archive'
 import { AccountForm, AccountPage } from '../features/accounts/AccountPage'
 import accounts from '../shared/ui/icons/accounts.svg'
 import profiles from '../shared/ui/icons/profiles.svg'
+import { SubscriptionEditor } from '../features/subscriptions/SubscriptionEditor'
 import { SubscriptionDetail, Subscriptions } from '../features/subscriptions/Subscriptions'
 import subscriptions from '../shared/ui/icons/subscriptions.svg'
 import { PlanEditor, Plans } from '../features/subscriptions/Plans'
@@ -50,6 +51,8 @@ export function App() {
         <Route path="/settings/platforms" element={<Platforms />} />
         <Route path="/activity" element={<ActivityLog />} />
         <Route path="/subscriptions" element={<Subscriptions />} />
+        <Route path="/subscriptions/new" element={<SubscriptionEditor />} />
+        <Route path="/subscriptions/:id/edit" element={<SubscriptionEditor />} />
         <Route path="/subscriptions/:id" element={<SubscriptionDetail />} />
         <Route path="/plans" element={<Plans />} />
         <Route path="/plans/new" element={<PlanEditor />} />

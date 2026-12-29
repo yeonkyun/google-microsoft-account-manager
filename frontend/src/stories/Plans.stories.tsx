@@ -2,6 +2,8 @@ import preview from '../../.storybook/preview'
 import { Demo } from './Demo'
 
 const meta = preview.meta({ title:'Orbit/Plans', parameters:{ layout:'fullscreen' } })
+export const AddSubscription = meta.story({ name:'계정에서 구독 추가', render:() => <Demo path="/subscriptions/new?account=25" /> })
+export const EditSubscription = meta.story({ name:'학생 혜택과 유지 계획', render:() => <Demo path="/subscriptions/1/edit" /> })
 export const Subscriptions = meta.story({ name:'계정별 구독 일정', render:() => <Demo path="/subscriptions" /> })
 export const Benefit = meta.story({ name:'혜택 기한과 결제 일정', render:() => <Demo path="/subscriptions/1" /> })
 export const Reminders = meta.story({ name:'결제·혜택·만료 알림', render:() => <Demo path="/settings/reminders" /> })

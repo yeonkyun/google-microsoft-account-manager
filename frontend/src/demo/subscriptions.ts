@@ -1,9 +1,9 @@
 import type { Account } from '../features/accounts/model'
-import { active } from '../features/subscriptions/calendar'
-import { type Plan, planName, type Subscription } from '../features/subscriptions/model'
+import { active, deals, seatCost } from '../features/subscriptions/calendar'
+import { type Contract, type Plan, planName } from '../features/subscriptions/model'
+import { validCost } from '../shared/money'
+import { ApiError } from '../shared/http/request'
 import { day, shiftDay, shiftMonth } from '../shared/dates'
-
-export type Contract = Omit<Subscription,'email' | 'plan' | 'archived'>
 
 export function createSubscriptions():Contract[] {
   const today = day()
@@ -18,7 +18,7 @@ export function createSubscriptions():Contract[] {
       maintainUntil:shiftDay(shiftMonth(nextBill,6),-1), endsOn:'', cycle:i === 14 ? 12 : 1,
       cost:deal === 'regular' ? ['2900','29000','9500','1000','9500'][Number(planId)-1] : '0',
       deal, benefitEnd:deal === 'regular' ? '' : shiftDay(today,i === 0 ? 28 : 7), custom:{},
-      sharing:i%4 !== 3, verified:i%4 !== 3 && i !== 0, workspaceName:'',
+      sharing:i%4 !== 3, verified:i%4 !== 3 && i !== 0, workspaceName:'', tiers:[],
     }
   })
 }
@@ -34,11 +34,37 @@ export function projectSubscriptions(contracts:Contract[], accounts:Account[], p
     if (!plan) throw new Error('연결된 요금제가 없습니다.')
     const row = { ...item, plan, email:account?.email || '삭제된 계정', archived:!account || !!account.archivedAt }
     if (account && active(row,today)) {
-      account.plans.push(planName(plan))
+      account.plans.push({ subscriptionId:row.id, name:planName(plan) })
       usage.get(plan.id)?.add(account.id)
     }
     return row
   })
   for (const p of plans) p.accountCount = usage.get(p.id)?.size || 0
   return rows
+}
+
+export function saveSubscription(records:Contract[],accounts:Account[],plans:Plan[],id:string|undefined,input:Contract) {
+  const current = records.find(r => r.id === id)
+  if (id && (!current || input.version !== current.version)) throw new ApiError('VERSION_CONFLICT','구독 일정이 변경되었습니다.',409)
+  const { platformId,accountId,planId,cycle,start,paidThrough,nextBill,maintainUntil,endsOn,deal,custom } = input
+  const plan = plans.find(p => p.id === planId && p.platformId === platformId)
+  const owner = accounts.find(a => a.id === accountId && a.platformId === platformId)
+  const invalid = new ApiError('INVALID_SUBSCRIPTION','관리 계정, 요금제, 비용과 일정 순서를 확인하세요.',400)
+  if (!plan || !owner || (!current && owner.archivedAt) ||
+      (current && (accountId !== current.accountId || planId !== current.planId))) throw invalid
+  const tiers = plan.workspace ? input.tiers.map(t => ({id:t.id, name:t.name.trim(), count:t.count,cost:plan.perSeat ? t.cost:'0'})) : []
+  const cost = plan.perSeat ? seatCost(tiers,plan.currency) : input.cost
+  const workspaceName = plan.workspace ? input.workspaceName.trim() : ''
+  const benefitEnd = deal === 'regular' ? '' : input.benefitEnd
+  const dates = [start,paidThrough,nextBill,maintainUntil,endsOn,benefitEnd,...Object.values(custom)]
+  if (!Object.hasOwn(deals,deal) || !validCost(cost,plan.currency) || ![1,12].includes(cycle) || !start || !paidThrough ||
+      dates.some(d => d && (!/^\d{4}-\d\d-\d\d$/.test(d) || !Number.isFinite(Date.parse(d)) || shiftDay(d,0) !== d || d < start)) ||
+      (plan.workspace && (!workspaceName || !tiers.length || new Set(tiers.map(t => t.id)).size !== tiers.length ||
+      new Set(tiers.map(t => t.name)).size !== tiers.length || tiers.some(t => !t.name || !Number.isSafeInteger(t.count) || t.count < 1)))) throw invalid
+  const saved:Contract = { id:id || crypto.randomUUID(), version:current ? current.version+1 : 0, platformId, accountId,planId,
+    start,paidThrough,nextBill,maintainUntil,endsOn,cycle,cost,deal,benefitEnd,custom:{...custom},workspaceName,tiers,
+    sharing:plan.mode !== 'none' && !plan.workspace && input.sharing, verified:!plan.workspace && !!input.verified }
+  if (current) Object.assign(current,saved)
+  else records.push(saved)
+  return structuredClone(saved)
 }
