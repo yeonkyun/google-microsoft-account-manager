@@ -33,6 +33,15 @@ export const Blocked = meta.story({
     await canvas.findByRole('link',{name:'그룹 확인'})
   },
 })
+export const ArchivedBilling = meta.story({
+  name:'보관한 계정의 결제 일정',render:() => <Demo path="/accounts/2" />,
+  play:async context => {
+    await Blocked.play(context)
+    const {canvas,userEvent} = context
+    await userEvent.click(await canvas.findByRole('link',{name:'Google AI Pro (KRW)'}))
+    await canvas.findByText(/보관한 계정의 구독/)
+  },
+})
 export const Profiles = meta.story({ name: '서버와 로컬 프로필', render: () => <Demo path="/profiles" /> })
 export const Import = meta.story({ name: '표와 파일 가져오기', render: () => <Demo path="/accounts/import" /> })
 export const Preview = meta.story({

@@ -67,13 +67,13 @@ function PlanForm({ item }: { item?:Plan }) {
   const navigate = useNavigate()
   const { save, busy, error } = useSave()
   const [plan,set] = useState<Plan>(() => item || { id:'', platformId:platform.id, version:0, name:'', currency:'KRW',
-    cost:'0', cycle:1, mode:'none', monthlyWon:0, accountCount:0, workspace:false, perSeat:false, reminderIds:[] })
+    cost:'0', cycle:1, mode:'none', monthlyWon:0, accountCount:0, hasSubscriptions:false, workspace:false, perSeat:false, reminderIds:[] })
   const { mode, currency, workspace, perSeat, cost } = plan
-  const locked = !!plan.accountCount
+  const locked = plan.hasSubscriptions
   const valid = validCost(cost,currency)
   function update(changes: Partial<Plan>) { set({ ...plan,...changes }) }
   async function submit() {
-    const { id, accountCount, ...body } = plan
+    const { id, accountCount, hasSubscriptions, ...body } = plan
     const result = await save<Plan>(id ? `/plans/${id}` : '/plans', {
       ...body, name:plan.name.trim(), cost:perSeat ? '0':cost,
       monthlyWon:mode === 'none' || workspace ? 0:plan.monthlyWon,
@@ -120,12 +120,12 @@ function PlanForm({ item }: { item?:Plan }) {
             <SelectField label="공급사 과금 기준" value={perSeat ? 'seat':'fixed'} disabled={locked} onChange={e => update({perSeat:e.target.value === 'seat'})}>
               <option value="fixed">고정 요금</option><option value="seat">좌석별 과금</option>
             </SelectField>
-            <SelectField label="초대 대기 중 좌석 처리" value={plan.pendingSeats} onChange={e => update({pendingSeats:e.target.value as Plan['pendingSeats']})}>
+            <SelectField label="초대 대기 중 좌석 처리" disabled={locked} value={plan.pendingSeats} onChange={e => update({pendingSeats:e.target.value as Plan['pendingSeats']})}>
               <option value="send">발송할 때 차감</option><option value="accept">수락할 때 차감</option>
             </SelectField>
           </>}
         </div>
-        <p className={s.muted}>{locked ? '연결된 구독이 있어 통화와 공유 방식이 잠겨 있습니다.' :
+        <p className={s.muted}>{locked ? '이 요금제를 선택한 구독이 있습니다. 통화나 공유 조건이 다르면 새 요금제로 등록하세요.' :
           mode === 'none' ? '결제일과 비용만 관리합니다.' : workspace ? '좌석 수와 등급은 구독을 등록할 때 입력합니다.' :
           mode === 'group' ? '그룹에 속한 모든 구성원에게 적용합니다.' : '구성원마다 실제 공유 상태를 기록합니다.'}</p>
       </section>

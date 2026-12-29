@@ -120,6 +120,7 @@ export function SubscriptionDetail() {
       </div>
     </div>
     {row.deleted && <p className={s.note}>관리 계정이 삭제되어 구독과 거래 이력만 남아 있습니다.</p>}
+    {row.archived && !row.deleted && <p className={s.note}>보관한 계정의 구독입니다. 결제 일정과 알림은 구독의 실제 종료일을 따릅니다.</p>}
     {plan.workspace && !row.deleted && <Workspace key={row.id} row={row} />}
     {row.deal !== 'regular' && <p className={s.note}>혜택 기한 {row.benefitEnd || '미확인'} · 일반 요금 연장을 가정하지 않습니다. 실제 갱신 설정은 결제처에서 확인하세요.</p>}
     <div className={s.split}>
