@@ -106,3 +106,23 @@ test('두 구독을 한 번에 연장해도 한 건의 합산 입금만 기록�
   await expect(page.getByText(/청구 합계 15,600원 · 입금 합계 15,600원/)).toBeVisible()
   await checkLayout(page)
 })
+
+test('미배정 연장료와 전액 반환된 신청은 기존 입출금 이력을 남긴다',async ({page}) => {
+  await story(page,'buyers--prepaid')
+  await page.getByRole('checkbox',{name:/구매자와 대조/}).check()
+  await page.getByRole('button',{name:'입금 및 연장 확정'}).click()
+  await expect(page.getByText(/청구 합계 12,600원 · 입금 합계 12,600원/)).toBeVisible()
+  await story(page,'buyers--returned')
+  await expect(page.getByRole('checkbox',{name:'전액 환불한 신청 취소'})).toBeChecked()
+  await page.getByRole('textbox',{name:'변경 사유'}).fill('이용 전 전액 환불 확인')
+  await page.getByRole('button',{name:'기간 변경 저장'}).click()
+  await expect(page.getByRole('button',{name:'자리 반환 확인'})).toBeVisible()
+  await expect(page.getByText(/청구 합계 0원 · 입금 합계 .+ · 환불 합계/)).toBeVisible()
+})
+
+test('기존 자리에 다른 상품을 등록해도 같은 초대가 두 번 생기지 않는다',async ({page}) => {
+  await story(page,'buyers--existing-seat')
+  await page.getByRole('button',{name:'등록 확정'}).click()
+  await expect(page.getByText(/기존 자리 2 · Google One 2TB 추가/)).toBeVisible()
+  await expect(page.getByRole('link',{name:/그룹 02 · 자리/})).toHaveCount(1)
+})

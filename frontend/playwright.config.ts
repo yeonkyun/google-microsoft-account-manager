@@ -1,14 +1,18 @@
 import { defineConfig } from '@playwright/test'
 
-const baseURL = 'http://127.0.0.1:6127'
+const stories = 'http://127.0.0.1:6127'
+const production = 'http://127.0.0.1:6128'
 
 export default defineConfig({
   testDir: './browser',
-  testMatch: '**/*.pw.ts',
   forbidOnly: true,
-  use: { baseURL, locale:'ko-KR', timezoneId:'Asia/Seoul', reducedMotion:'reduce' },
-  webServer: {
-    command: 'npm run preview -- --outDir build/storybook --port 6127 --strictPort',
-    url: baseURL,
-  },
+  use: { locale:'ko-KR', timezoneId:'Asia/Seoul', reducedMotion:'reduce' },
+  projects: [
+    {name:'storybook',testMatch:'**/stories.pw.ts',use:{baseURL:stories}},
+    {name:'production',testMatch:'**/production.pw.ts',use:{baseURL:production}},
+  ],
+  webServer: [
+    {command:'npm run preview -- build/storybook --outDir . --port 6127 --strictPort',url:stories},
+    {command:'npm run preview -- dist --outDir . --port 6128 --strictPort',url:production},
+  ],
 })
