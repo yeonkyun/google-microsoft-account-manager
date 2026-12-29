@@ -20,6 +20,7 @@ import { PlanEditor, Plans } from '../features/subscriptions/Plans'
 import plans from '../shared/ui/icons/plans.svg'
 import { Groups } from '../features/groups/Groups'
 import { Buyers } from '../features/buyers/Buyers'
+import { Expiring } from '../features/buyers/Expiring'
 import { Cash } from '../features/cash/Cash'
 import cash from '../shared/ui/icons/cash.svg'
 import { BuyerPage } from '../features/buyers/BuyerPage'
@@ -62,6 +63,7 @@ export function App() {
         <Route path="/menu" element={<Menu items={items} />} />
         <Route path="/buyers" element={<Buyers />} />
         <Route path="/buyers/new" element={<EnrollmentPage />} />
+        <Route path="/buyers/expiring" element={<Expiring />} />
         <Route path="/quotes" element={<Offer />} />
         <Route path="/buyers/:id" element={<BuyerPage />} />
         <Route path="/settings" element={<Navigate to="/settings/platforms" replace />} />
