@@ -11,6 +11,11 @@ export const Shortcuts = meta.story({
   render: () => <Demo path="/menu" />,
 })
 
+export const Guide = meta.story({
+  name:'처음 등록부터 정산까지 이용 안내',
+  render:() => <Demo path="/guide" />,
+})
+
 export const NotFound = meta.story({
   name: '잘못된 주소에서 복귀',
   render: () => <Demo path="/unknown" />,

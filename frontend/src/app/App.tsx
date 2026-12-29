@@ -30,6 +30,7 @@ const AccountList = lazy(() => import('../features/accounts/AccountList').then(m
 const AccountImport = lazy(() => import('../features/accounts/AccountImport').then(m => ({default:m.AccountImport})))
 const Archive = lazy(() => import('../features/accounts/Archive').then(m => ({default:m.Archive})))
 const AccountForm = lazy(() => import('../features/accounts/AccountPage').then(m => ({default:m.AccountForm})))
+const Guide = lazy(() => import('./Guide').then(m => ({default:m.Guide})))
 const AccountPage = lazy(() => import('../features/accounts/AccountPage').then(m => ({default:m.AccountPage})))
 const SubscriptionEditor = lazy(() => import('../features/subscriptions/SubscriptionEditor').then(m => ({default:m.SubscriptionEditor})))
 const SubscriptionDetail = lazy(() => import('../features/subscriptions/Subscriptions').then(m => ({default:m.SubscriptionDetail})))
@@ -106,17 +107,7 @@ function Workspace() {
         <Route path="/accounts/new" element={<AccountForm />} />
         <Route path="/accounts/:id" element={<AccountPage />} />
         <Route path="/accounts/:id/edit" element={<AccountPage edit />} />
-        <Route path="/guide" element={
-          <section className={styles.sheet}>
-            <h1>이용 안내</h1>
-            <h2>계정과 구매자</h2>
-            <p>직접 관리하는 계정을 등록하고, 구독에 초대한 사람은 구매자로 구분합니다. 같은 구매자에게 여러 연락처를 연결할 수 있습니다.</p>
-            <h2>구독과 요금제</h2>
-            <p>요금제에 통화와 월 이용료를 정하고, 계정별 구독에 결제일과 혜택 종료일을 기록합니다.</p>
-            <h2>입금과 초대</h2>
-            <p>입금과 초대를 따로 기록합니다. 초대 이메일을 나중에 받아도 입금 내역을 먼저 남길 수 있습니다.</p>
-          </section>
-        } />
+        <Route path="/guide" element={<Guide />} />
         <Route path="*" element={
           <section className={styles.sheet}>
             <h1>페이지를 찾을 수 없습니다</h1>
