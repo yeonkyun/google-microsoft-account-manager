@@ -13,6 +13,7 @@ import { TablePagination } from '../../shared/ui/TablePagination'
 import { invitations } from '../groups/model'
 import { useChannels } from '../settings/channels'
 import { type Buyer, currentTerms, matches, unpaid } from './model'
+import { balance } from './refunds'
 
 const initial = { search:'', channel:'', filter:'', sort:'number', page:1, expanded:'' }
 const closest = (b:Buyer) => currentTerms(b)[0]?.end || ''
@@ -36,7 +37,7 @@ export const buyerColumns:TableColumn<Buyer>[] = [
   { header:'기본 연락처',min:140,max:225,cell:b => b.contacts[0].channel },
   { header:'초대 이메일',min:205,max:357,cell:b => activeSeat(b)?.email || '미등록' },
   { header:'가까운 만료일',min:120,max:185,cell:b => closest(b) || '이용 종료' },
-  { header:'입금',min:88,max:144,cell:b => b.payments.some(p => !p.orderId) ? <StatusBadge tone="warning">미배정</StatusBadge>
+  { header:'입금',min:88,max:144,cell:b => b.payments.some(p => !p.orderId && balance(p) > 0) ? <StatusBadge tone="warning">미배정</StatusBadge>
     :unpaid(b).length ? <StatusBadge tone="warning">대기</StatusBadge>:<StatusBadge tone="success">{b.payments.length ? '완료':'무료'}</StatusBadge> },
   { header:'초대 및 가입',min:120,max:194,cell:b => {
     const seat = activeSeat(b)

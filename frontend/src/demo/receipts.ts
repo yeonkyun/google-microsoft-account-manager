@@ -14,7 +14,8 @@ export function addReceipt(b:BuyerRecord,input:ReceiptInput) {
   let payment:Payment
   if (paymentId) {
     const previous = b.payments.find(p => p.id === paymentId)
-    if (!previous || previous.orderId || !orderId || !input.agreed || (previous.amount !== total && !input.memo?.trim())) {
+    if (!previous || previous.orderId || previous.refunds?.some(r => r.status !== 'withdrawn') ||
+      !orderId || !input.agreed || (previous.amount !== total && !input.memo?.trim())) {
       throw new ApiError('INVALID_LINK','본인의 미배정 입금과 연결 동의, 차액 처리 메모를 확인하세요.',409)
     }
     payment = previous

@@ -6,7 +6,9 @@ import { Button } from '../../shared/ui/Button'
 import { Dialog } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
-import { type Buyer, unpaid } from './model'
+import { type Buyer, type Payment, unpaid } from './model'
+import { RefundDialog } from './RefundDialog'
+import { balance, pendingRefund, reasons } from './refunds'
 import { PaymentFields, paymentFrom } from './PaymentFields'
 
 function Recorder({b,orderId,close}:{b:Buyer;orderId:string;close:() => void}) {
@@ -15,7 +17,7 @@ function Recorder({b,orderId,close}:{b:Buyer;orderId:string;close:() => void}) {
   const [id,set] = useState('')
   const amounts = b.terms.filter(t => !t.canceled && t.orderId === orderId)
   const total = amounts.reduce((n,t) => n+t.amount,0)
-  const options = b.payments.filter(p => !p.orderId)
+  const options = b.payments.filter(p => !p.orderId && !p.refunds?.some(r => r.status !== 'withdrawn'))
   const saved = options.find(p => p.id === id)
   async function submit(form:HTMLFormElement) {
     const data = new FormData(form)
@@ -49,6 +51,7 @@ function Recorder({b,orderId,close}:{b:Buyer;orderId:string;close:() => void}) {
 
 export function Receipts({buyer:b}:{buyer:Buyer}) {
   const [id,set] = useState<string>()
+  const [refund,open] = useState<Payment>()
   const orders = [...new Set(unpaid(b).map(t => t.orderId))]
   return <section className={s.panel}>
     <div className={s.heading}>
@@ -56,6 +59,7 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
       <Button variant="secondary" onClick={() => set('')}>미배정 입금 등록</Button>
     </div>
     {id !== undefined && <Recorder b={b} orderId={id} close={() => set(undefined)} />}
+    {refund && <RefundDialog buyer={b} payment={refund} close={() => open(undefined)} />}
     {orders.map(key => {
       const terms = b.terms.filter(t => !t.canceled && t.orderId === key)
       return <div className={s.heading} key={key}>
@@ -67,12 +71,24 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
     {b.payments.slice().sort((a,b) => b.date.localeCompare(a.date)).map(p => {
       const lines = b.terms.filter(t => !t.canceled && t.orderId === p.orderId)
       const diff = p.amount-lines.reduce((n,t) => n+t.amount,0)
+      const status = pendingRefund(p)?.status
       return <div key={p.id}>
-        <div className={s.heading}>{p.date} · {p.payer}<strong>{won(p.amount)}</strong></div>
+        <div className={s.heading}>{p.date} · {p.payer}<strong>{won(p.amount)}</strong>
+          {balance(p) > 0 && <Button variant="secondary" onClick={() => open(p)}>
+            {status === 'confirmed' ? '송금 확인':status === 'requested' ? '환불 금액 확인':'환불 접수'}
+          </Button>}
+        </div>
         <p>{p.orderId ? lines.map(t => t.name).join(' · '):'미배정 입금'}
           {p.orderId && diff !== 0 && ` · ${won(Math.abs(diff))} ${diff > 0 ? '초과':'부족'}`}</p>
         {p.memo && <p>{p.memo}</p>}
         {p.confirmedAt && <small className={s.muted}>{timestamp(p.confirmedAt)} 확인</small>}
+        {p.refunds?.map(r => <details key={r.id}>
+          <summary>{r.status === 'sent' ? `송금 완료 · ${won(r.amount)} · ${r.date}`:
+            r.status === 'withdrawn' ? '요청 철회':r.status === 'confirmed' ? `송금 대기 · ${won(r.amount)}`:'환불 접수 중'}</summary>
+          <p>{reasons[r.reason]} · {r.memo}</p>
+          <p>{timestamp(r.requestedAt)} 접수 · 처리 기한 {r.due}</p>
+          <p>제공분 {won(r.used)} · 공제 {won(r.fee)} · {r.basis || r.withdrawn}</p>
+        </details>)}
       </div>
     })}
     {!b.payments.length && <p className={s.muted}>아직 확인한 입금이 없습니다.</p>}
