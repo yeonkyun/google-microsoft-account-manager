@@ -72,6 +72,7 @@
   border-bottom: 1px solid var(--orbit-line);
 }
 .menu { font-weight: 600; padding-block: 12px; }
+.menu svg, .grid .signOut { display: none; }
 .platform { position: relative; min-width: 0; }
 .platform img { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); pointer-events: none; }
 .compact .platform img { display: none; }
@@ -123,7 +124,10 @@
   .compact:first-child { flex: 1; justify-content: space-between; }
   .compact .platform { max-width: 138px; }
   .compact .platform div select { padding-inline: 6px 24px; background-position: right 8px center; }
-  .menu { white-space: nowrap; }
+  .menu { width: 44px; display: grid; place-items: center; flex: none; }
+  .menu svg { display: block; }
+  .menu span, .top .compact:last-child { display: none; }
+  .grid .signOut { display: inline-flex; }
   .demo { position: absolute; left: 52px; top: 45px; font-size: 10px; padding: 0 4px; }
 }
 @media (max-width: 379px) {
