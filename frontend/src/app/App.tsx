@@ -3,6 +3,7 @@ import logout from '../shared/ui/icons/logout.svg'
 import { useSession } from './Session'
 import { PlatformScope, PlatformSelect } from './Platform'
 import { ReminderSettings } from '../features/settings/ReminderSettings'
+import { Channels } from '../features/settings/ChannelSettings'
 import { Platforms } from '../features/settings/Platforms'
 import { ActivityLog } from '../features/settings/Activity'
 import activity from '../shared/ui/icons/activity.svg'
@@ -51,6 +52,7 @@ export function App() {
         <Route path="/menu" element={<Menu items={items} />} />
         <Route path="/settings" element={<Navigate to="/settings/platforms" replace />} />
         <Route path="/settings/reminders" element={<ReminderSettings />} />
+        <Route path="/settings/channels" element={<Channels />} />
         <Route path="/settings/platforms" element={<Platforms />} />
         <Route path="/activity" element={<ActivityLog />} />
         <Route path="/subscriptions" element={<Subscriptions />} />
