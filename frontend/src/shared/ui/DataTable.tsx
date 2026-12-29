@@ -1,12 +1,15 @@
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from './Button'
 import styles from './DataTable.module.css'
+import closedIcon from './icons/row-closed.svg'
+import openIcon from './icons/row-open.svg'
 
 export type TableColumn<Row> = {
   header: string
   min: number
   max: number
   align?: 'right'
+  sort?: 'ascending' | 'descending'
   cell: (row: Row) => ReactNode
 }
 
@@ -28,7 +31,7 @@ export function RowChoice({ label, description, radioGroup, ...input }: RowChoic
   )
 }
 
-type TableProps<Row> = {
+type TableProps<Row extends { id: string | number }> = {
   title: string
   description?: string
   actions?: ReactNode
@@ -36,6 +39,11 @@ type TableProps<Row> = {
   footer?: ReactNode
   columns: readonly TableColumn<Row>[]
   rows: readonly Row[]
+  details?: {
+    openId: Row['id'] | null
+    onChange: (id: Row['id'] | null) => void
+    render: (row: Row) => ReactNode
+  }
   summary?: boolean
   loading?: boolean
   error?: { message: string; retry: () => void }
@@ -44,10 +52,11 @@ type TableProps<Row> = {
 }
 
 export function DataTable<Row extends { id: number | string }>({
-  title, description, actions, filters, footer, columns, rows, summary, rowState,
+  title, description, actions, filters, footer, columns, rows, summary, rowState, details,
   loading, error, emptyText = '표시할 항목이 없습니다.',
 }: TableProps<Row>) {
   const heading = useId()
+  const detailId = `${heading}-details`
   const header = useRef<HTMLTableRowElement>(null)
   const [cards, setCards] = useState(false)
   const minWidth = columns.reduce((total, column) => total + column.min, 0)
@@ -77,7 +86,8 @@ export function DataTable<Row extends { id: number | string }>({
   }))
   const ready = !loading && !error && rows.length > 0
   return (
-    <section className={styles.list} data-cards={cards || undefined} data-summary={summary || undefined}>
+    <section className={styles.list} data-cards={cards || undefined}
+      data-summary={summary || undefined} data-expandable={details ? true : undefined}>
       <header>
         <div>
           <h2 id={heading}>{title}</h2>
@@ -89,20 +99,41 @@ export function DataTable<Row extends { id: number | string }>({
       <table aria-labelledby={heading}>
         <thead>
           <tr ref={header}>
-            {cells.map(({ header, style }) => <th key={header} style={style} scope="col">{header}</th>)}
+            {cells.map(({ header, style, sort }) => (
+              <th key={header} style={style} scope="col" aria-sort={sort}>{header}</th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {ready && rows.map(row => (
-            <tr key={row.id} data-state={rowState?.(row)}>
-              {cells.map(({ header, style, cell }) => (
-                <td key={header} style={style}>
-                  {cards && <span aria-hidden="true">{header}</span>}
-                  <div>{cell(row)}</div>
-                </td>
-              ))}
-            </tr>
-          ))}
+          {ready && rows.map(row => {
+            const open = details?.openId === row.id
+            return (
+              <Fragment key={row.id}>
+                <tr className={cards ? styles.card : undefined} data-state={open ? 'selected' : rowState?.(row)}>
+                  {cells.map(({ header, style, cell }, index) => (
+                    <td key={header} style={style}>
+                      {details && index === 0 ? (
+                        <button className={styles.disclosure} type="button" aria-expanded={open}
+                          aria-controls={open ? detailId : undefined}
+                          onClick={() => details.onChange(open ? null : row.id)}>
+                          <img src={open ? openIcon : closedIcon} alt="" />
+                          <span>{cell(row)}</span>
+                        </button>
+                      ) : (
+                        <>
+                          {cards && <span aria-hidden="true">{header}</span>}
+                          <div>{cell(row)}</div>
+                        </>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+                {open && <tr className={styles.detail}>
+                  <td colSpan={columns.length} id={detailId}>{details.render(row)}</td>
+                </tr>}
+              </Fragment>
+            )
+          })}
         </tbody>
       </table>
       {ready && footer}

@@ -49,3 +49,9 @@ npm run build-storybook
 [페이지 이동 예시](http://127.0.0.1:6006/?path=/story/orbit-datatable--pages)에서 페이지를 넘겨도 선택한 계정은 유지된다. 필터를 바꾸면 첫 페이지로 돌아가고 선택을 해제한다. [TablePagination](src/shared/ui/TablePagination.tsx)에 현재 페이지와 전체 검색 결과의 선택 가능한 ID를 구분해서 전달한다. 전체 대상 목록이 확정된 경우에만 `allIds`를 제공한다.
 
 ![가상 계정 128개 중 첫 페이지와 선택 범위](previews/pagination.png)
+
+[구매자 요약 예시](http://127.0.0.1:6006/?path=/story/orbit-datatable--details)에서 같은 이름의 두 구매자를 번갈아 선택해 본다. 만료일 정렬이나 화면 폭이 바뀌어도 같은 구매자의 구독과 입금 합계를 표시한다. 새로 검색하면 요약을 닫는다.
+
+`details`를 지정하면 첫 번째 열이 펼침 버튼이 된다. 첫 셀에는 이름과 번호처럼 읽을 내용만 넣는다. 호출 화면에서 `openId`와 정렬을 관리하고 정렬 기준 열에 `sort`를 지정한다. 긴 이메일은 펼친 영역의 [CopyValue](src/shared/ui/CopyValue.tsx)에서 원문을 확인하고 복사할 수 있다.
+
+![이름이 같은 가상 구매자 중 한 명의 구독 두 건과 입금 합계](previews/row-details.png)

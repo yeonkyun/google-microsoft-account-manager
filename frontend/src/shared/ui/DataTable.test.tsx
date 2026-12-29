@@ -50,3 +50,26 @@ test('선택 가능한 항목에만 변경을 알리고 단일 선택과 다중 
   expect(select).toHaveBeenCalledOnce()
   expect(screen.getByRole('radio', { name: '나' }).hasAttribute('disabled')).toBe(true)
 })
+
+test('같은 이름이 있어도 한 행의 요약만 열고, 다시 누르면 닫는다', () => {
+  const onChange = vi.fn()
+  const rows = [{ id: 7, name: '하늘' }, { id: 8, name: '하늘' }]
+  const table = (openId: number | null, items = rows) => (
+    <DataTable {...props} rows={items} details={{ openId, onChange, render: row => `구독 ${row.id}` }} />
+  )
+  const view = render(table(null))
+  const [first, second] = screen.getAllByRole('button', { name: '하늘', expanded: false })
+  fireEvent.click(first)
+  expect(onChange).toHaveBeenLastCalledWith(7)
+  view.rerender(table(7, [...rows].reverse()))
+  expect(screen.getAllByRole('button', { name: '하늘' })[1]).toBe(first)
+  expect(first.getAttribute('aria-expanded')).toBe('true')
+  expect(document.getElementById(first.getAttribute('aria-controls') ?? '')?.textContent).toBe('구독 7')
+  fireEvent.click(second)
+  expect(onChange).toHaveBeenLastCalledWith(8)
+  view.rerender(table(8))
+  expect(screen.queryByText('구독 7')).toBeNull()
+  expect(screen.getByText('구독 8')).toBeTruthy()
+  fireEvent.click(second)
+  expect(onChange).toHaveBeenLastCalledWith(null)
+})

@@ -103,7 +103,22 @@
 .field :disabled { color: var(--orbit-muted); opacity: 1; cursor: not-allowed; }
 .field :is(input, select):focus { border-color: var(--orbit-main); }
 .field :is(input, select)[aria-invalid="true"] { border-color: var(--orbit-red); }
-.button:focus-visible, .field :focus-visible {
+.copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; max-width: 100%; }
+.copy span { min-width: 0; overflow-wrap: anywhere; }
+.copy [role="status"] { grid-column: 1 / -1; color: var(--orbit-muted); font-size: 13px; }
+.copy button {
+  display: flex;
+  align-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  padding: 0 0 0 7px;
+  background: transparent;
+  cursor: pointer;
+}
+.copy button:hover { background: var(--orbit-lav); }
+.button:focus-visible, .field :focus-visible, .copy button:focus-visible {
   outline: 2px solid var(--orbit-main);
   outline-offset: 2px;
 }
@@ -131,6 +146,7 @@
 
 @media (max-width: 1279px), (pointer: coarse) {
   .button, .field[data-compact] :is(input, select) { min-height: 44px; }
+  .copy button { width: 44px; height: 44px; }
 }
 @media (max-width: 767px) {
   .field input, .field select, .field[data-compact] :is(input, select) { font-size: 16px; }
