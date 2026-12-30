@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -51,6 +52,7 @@ class AccountController {
     }
 
     @GetMapping("/{id}")
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     View detail(@PathVariable long id) {
         var account = registry.find(id);
         activity.account(account.provider, id, "관리 계정", "조회");

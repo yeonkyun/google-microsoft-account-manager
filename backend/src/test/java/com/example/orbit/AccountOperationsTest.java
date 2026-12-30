@@ -10,7 +10,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -223,6 +225,43 @@ class AccountOperationsTest {
         assertEquals("서버 · Work", api.get(path).get("checkedIn").asString());
         assertEquals("서버 · Work", search(provider, "none").get("items").get(0).get("checkedIn").asString());
         change("PATCH", path, Map.of("version", 1, "accountStatus", "active", "checkedProfileId", server), 409);
+    }
+
+    @Test
+    void detailReadsAccountAndCheckedProfileFromTheSameSnapshot() throws Exception {
+        var provider = platform("Detail snapshot");
+        var id = account(provider, "snapshot");
+        var profile = profile(provider, "server");
+        assign(profile, 0, 200, id);
+        var path = "/accounts/" + id;
+        var detail = app.getBean(TransactionTemplate.class).execute(status -> {
+            // 계정 조회 후 활동 기록이 대기하는 사이에 다른 트랜잭션에서 상태를 바꾼다.
+            jdbc.execute("LOCK TABLE account_event IN SHARE MODE");
+            var read = api.sendAsync("GET", path, null, null);
+            jdbc.execute("""
+                    DO $$ BEGIN
+                        FOR n IN 1..250 LOOP
+                            IF EXISTS (SELECT FROM pg_locks WHERE NOT granted
+                                AND pg_backend_pid() = ANY(pg_blocking_pids(pid))) THEN RETURN; END IF;
+                            PERFORM pg_sleep(0.02);
+                        END LOOP;
+                        RAISE EXCEPTION '계정 조회와 상태 변경이 겹치지 않음';
+                    END $$;
+                    """);
+            jdbc.update("""
+                    UPDATE managed_account SET account_status = 'active', checked_at = now(),
+                        checked_profile_id = ?, version = version + 1 WHERE id = ?
+                    """, profile, Long.valueOf(id));
+            return read;
+        }).get();
+        assertEquals(200, detail.statusCode());
+        var before = app.getBean(ObjectMapper.class).readTree(detail.body());
+        assertEquals(0, before.get("version").asInt());
+        assertEquals("unverified", before.get("accountStatus").asString());
+        assertFalse(before.hasNonNull("checkedAt"));
+        assertFalse(before.hasNonNull("checkedIn"));
+        assertEquals("조회", api.get("/activity?platformId=" + provider).get(0).get("action").asString());
+        assertEquals("Work", api.get(path).get("checkedIn").asString());
     }
 
     @Test
