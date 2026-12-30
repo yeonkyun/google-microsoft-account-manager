@@ -96,3 +96,30 @@ test('그룹 편집 중 백그라운드 조회가 저장 기준 버전을 바꾸
   await expect(page.getByRole('alert')).toHaveText('그룹 정보가 변경됐습니다.')
   await expect(draft).toHaveValue('입력 중인 그룹')
 })
+
+test('구매자 목록 응답이 늦어도 가입 완료한 구성원을 발송 전으로 편집하지 않는다',async ({page}) => {
+  const seat = {id:'3',buyerId:'1',label:'예시',groupId:'2',group:'가족',email:'member@example.invalid',
+    status:'ready',slot:1,events:[],access:{}}
+  const buyer = {id:'1',number:'00001',payer:'예시',contacts:[{id:'1',value:'예시',channel:'채팅'}],
+    terms:[{id:'4',orderId:'5',memberId:seat.id,name:'이용권',start:'2026-09-01',end:'2026-09-30',amount:4800}],
+    seats:[seat],payments:[],events:[]}
+  let current = false
+  const group = {id:'2',name:'가족',email:'owner@example.invalid',version:2,subscriptions:[],
+    members:[{...seat,status:'joined'}]}
+  await page.route('**/api/v1/**',route => {
+    const path = new URL(route.request().url()).pathname.slice('/api/v1'.length)
+    if (path === '/session') return route.fulfill({json:{state:'active',name:'예시 운영자'}})
+    if (path === '/platforms') return route.fulfill({json:[{id:'google',name:'Google'}]})
+    if (path === '/groups') return route.fulfill({json:[current ? group : {...group,members:[]}]})
+    if (path === '/buyers') return route.fulfill({json:[buyer]})
+    return route.fulfill({json:[]})
+  })
+  await page.goto('/buyers/1')
+  const reload = page.getByRole('button',{name:'그룹 다시 불러오기'})
+  await expect(reload).toBeVisible()
+  current = true
+  await reload.click()
+  await expect(page.getByText('가입 완료',{exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'초대 관리'}).click()
+  await expect(page.getByLabel('초대 상태')).toHaveValue('joined')
+})
