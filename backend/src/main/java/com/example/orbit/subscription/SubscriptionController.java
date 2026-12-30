@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/subscriptions")
 class SubscriptionController {
     // 문자열 "true"를 공급 권한 확인으로 해석하지 않도록 JSON 원래 자료형을 검사한다.
-    record Input(@NotBlank String platformId, @NotBlank String accountId, @NotBlank String planId, Object version,
+    record Input(@NotBlank String platformId, @NotBlank String accountId, @NotBlank String planId, Object planVersion, Object version,
                  @NotBlank String start, @NotBlank String paidThrough, String nextBill, String maintainUntil,
                  String endsOn, @NotBlank String deal, String benefitEnd, Object cycle, Object cost, Object sharing,
                  Object verified, @NotNull Map<String, String> custom, String workspaceName, List<Tier> tiers) {}
@@ -117,6 +117,10 @@ class SubscriptionController {
         if (owners.isEmpty() || plans.isEmpty() || !(input.cycle() instanceof Integer cycle) || (cycle != 1 && cycle != 12)
                 || !List.of("regular", "trial", "student").contains(input.deal())) throw invalid();
         var plan = plans.getFirst();
+        if (!(input.planVersion() instanceof Integer version) || version < 0) throw invalid();
+        if (version != plan.version()) {
+            throw new ApiProblem(HttpStatus.CONFLICT, "VERSION_CONFLICT", "요금제가 변경됐습니다. 최신 정보를 확인한 뒤 다시 저장하세요.");
+        }
         if (!(input.sharing() instanceof Boolean sharing) || !(input.verified() instanceof Boolean confirmed)
                 || sharing && (plan.workspace() || plan.mode().equals("none"))) throw invalid();
         var start = date(input.start(), LocalDate.MIN);

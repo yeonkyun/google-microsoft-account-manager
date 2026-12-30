@@ -59,6 +59,7 @@ class SubscriptionTest {
         var input = new HashMap<String, Object>(Map.of("platformId", provider, "accountId", owner, "planId", plan,
                 "start", "2025-12-31", "paidThrough", "2026-01-30", "nextBill", "2026-01-31", "cost", "0",
                 "deal", "regular", "cycle", 1, "version", 0));
+        input.put("planVersion", 0);
         input.putAll(Map.of("sharing", true, "verified", true, "custom", Map.of(), "endsOn", "", "maintainUntil", "",
                 "benefitEnd", "", "tiers", List.of(), "workspaceName", "", "id", ""));
         return input;
@@ -114,6 +115,48 @@ class SubscriptionTest {
             api.post("/plans", bad, 400);
         }
         assertEquals(2, api.get("/plans?platformId=" + provider).size());
+    }
+
+    @Test
+    void aStalePlanCannotReinterpretTheInitialCostInAnotherCurrency() throws Exception {
+        var provider = platform("Plan change");
+        var plan = plan(provider);
+        var id = create("/plans", plan);
+        var input = subscription(provider, account(provider, "owner"), id);
+        input.put("cost", "29000");
+        plan.putAll(Map.of("version", 0, "currency", "JPY", "cost", "2900"));
+        change("PATCH", "/plans/" + id, plan, 200);
+        assertEquals("VERSION_CONFLICT", api.post("/subscriptions", input, 409).get("code").asString());
+        input.remove("planVersion");
+        api.post("/subscriptions", input, 400);
+        assertTrue(api.get("/subscriptions?platformId=" + provider).isEmpty());
+        input.putAll(Map.of("planVersion", 1, "cost", "2900"));
+        assertEquals("JPY", api.post("/subscriptions", input, 201).get("plan").get("currency").asString());
+    }
+
+    @Test
+    void staleSubscriptionEditCannotClearARelinkedReminderDate() throws Exception {
+        var provider = platform("Reminder relink");
+        var reminder = create("/reminders", Map.of("platformId", provider, "name", "재확인", "days", 1, "active", true));
+        var plan = plan(provider);
+        plan.put("reminderIds", List.of(reminder));
+        var id = create("/plans", plan);
+        var input = subscription(provider, account(provider, "owner"), id);
+        input.put("custom", Map.of(reminder, "2026-01-15"));
+        var sub = create("/subscriptions", input);
+        var path = "/plans/" + id;
+        plan.putAll(Map.of("version", 0, "reminderIds", List.of()));
+        change("PATCH", path, plan, 200);
+        var draft = api.get("/subscriptions?platformId=" + provider).get(0);
+        assertTrue(draft.get("custom").isEmpty());
+        input.putAll(Map.of("planVersion", draft.get("plan").get("version").asInt(), "custom", Map.of()));
+        plan.putAll(Map.of("version", 1, "reminderIds", List.of(reminder)));
+        change("PATCH", path, plan, 200);
+        var result = change("PATCH", "/subscriptions/" + sub, input, 409);
+        assertEquals("VERSION_CONFLICT", result.get("code").asString());
+        var saved = api.get("/subscriptions?platformId=" + provider).get(0);
+        assertEquals("2026-01-15", saved.get("custom").get(reminder).asString());
+        assertEquals(0, saved.get("version").asInt());
     }
 
     @Test

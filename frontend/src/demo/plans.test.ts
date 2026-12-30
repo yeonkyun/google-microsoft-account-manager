@@ -7,7 +7,7 @@ test('아직 사용 계정이 없어도 계약을 참조하는 요금제의 통�
   const send = createDemo()
   const plan = await send('/plans',{name:'예정',platformId:'google',currency:'KRW',cost:'29000',monthlyWon:4800,
     cycle:1,mode:'group',workspace:false,perSeat:false,reminderIds:[]}) as Plan
-  await send('/subscriptions',{accountId:'25',planId:plan.id,platformId:'google',cycle:1,deal:'regular',cost:'29000',
+  await send('/subscriptions',{accountId:'25',planId:plan.id,planVersion:plan.version,platformId:'google',cycle:1,deal:'regular',cost:'29000',
     start:shiftDay(day(),1),paidThrough:shiftDay(day(),21),nextBill:'',maintainUntil:'',endsOn:'',custom:{}})
   const path = `/plans/${plan.id}`
   await expect(send(path,{...plan,currency:'USD',cost:'20'},'PATCH')).rejects.toMatchObject({code:'PLAN_IN_USE'})

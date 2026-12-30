@@ -32,7 +32,7 @@ import { createPlans, savePlan } from './plans'
 import { defaults, saveReminder } from './reminders'
 import { createSubscriptions, projectSubscriptions, saveSubscription } from './subscriptions'
 import type { Reminder } from '../features/settings/reminders'
-import type { Contract, Plan } from '../features/subscriptions/model'
+import type { Plan, SubscriptionInput } from '../features/subscriptions/model'
 
 import { saveStaff, teamExample } from './seats'
 import type { StaffInput } from '../features/subscriptions/seats'
@@ -219,7 +219,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
       .filter(a => a.platformId === url.searchParams.get('platformId') && !a.archivedAt)
       .map(({ id,email,accountStatus }) => ({ id,email,accountStatus }))
     if (body && /^\/subscriptions(\/[^/]+)?$/.test(url.pathname)) {
-      const item = saveSubscription(contracts,accounts,plans,url.pathname.split('/')[2],body as Contract)
+      const item = saveSubscription(contracts,accounts,plans,url.pathname.split('/')[2],body as SubscriptionInput)
       audit.record(item.platformId,item.id,'계정 구독',method === 'PATCH' ? '수정':'등록')
       return item
     }

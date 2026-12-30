@@ -1,6 +1,6 @@
 import type { Account } from '../features/accounts/model'
 import { active, deals, seatCost } from '../features/subscriptions/calendar'
-import { type Contract, type Plan, planName } from '../features/subscriptions/model'
+import { type Contract, type Plan, planName, type SubscriptionInput } from '../features/subscriptions/model'
 import { validCost } from '../shared/money'
 import { ApiError } from '../shared/http/request'
 import { day, shiftDay, shiftMonth } from '../shared/dates'
@@ -47,7 +47,7 @@ export function projectSubscriptions(contracts:Contract[], accounts:Account[], p
   return rows
 }
 
-export function saveSubscription(records:Contract[],accounts:Account[],plans:Plan[],id:string|undefined,input:Contract) {
+export function saveSubscription(records:Contract[],accounts:Account[],plans:Plan[],id:string|undefined,input:SubscriptionInput) {
   const current = records.find(r => r.id === id)
   if (id && (!current || input.version !== current.version)) throw new ApiError('VERSION_CONFLICT','구독 일정이 변경되었습니다.',409)
   const { platformId,accountId,planId,cycle,start,paidThrough,nextBill,maintainUntil,endsOn,deal,custom } = input
@@ -56,6 +56,8 @@ export function saveSubscription(records:Contract[],accounts:Account[],plans:Pla
   const invalid = new ApiError('INVALID_SUBSCRIPTION','관리 계정, 요금제, 비용과 일정 순서를 확인하세요.',400)
   if (!plan || !owner || (!current && owner.archivedAt) ||
       (current && (accountId !== current.accountId || planId !== current.planId))) throw invalid
+  if (!Number.isSafeInteger(input.planVersion) || input.planVersion < 0) throw invalid
+  if (input.planVersion !== plan.version) throw new ApiError('VERSION_CONFLICT','요금제가 변경됐습니다. 최신 정보를 확인한 뒤 다시 저장하세요.',409)
   const tiers = plan.workspace ? input.tiers.map(t => ({id:t.id, name:t.name.trim(), count:t.count,cost:plan.perSeat ? t.cost:'0'})) : []
   const cost = plan.perSeat ? seatCost(tiers,plan.currency) : input.cost
   if (current?.team?.some(m => m.tierId && !tiers.some(t => t.id === m.tierId)) ||

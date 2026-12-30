@@ -37,7 +37,7 @@ test('월말 보정으로 원래 결제일을 잃지 않고 결제한 회차만 
   const read = async () => (await send('/subscriptions?platformId=google') as Subscription[])[1]
   const input = {...await read(),start:'2024-12-31',nextBill:'2025-02-28',paidThrough:'2025-02-27'}
   expect(following(input)).toBe('2025-03-31')
-  await send('/subscriptions/2',input,'PATCH')
+  await send('/subscriptions/2',{...input,planVersion:input.plan.version},'PATCH')
   await send('/charges',{subscriptionId:'2',version:1,due:input.nextBill,date:'2025-03-01',cost:'29000',won:29000},'POST','pay')
   expect(await read()).toMatchObject({paidThrough:'2025-03-30',nextBill:'2025-03-31'})
 })
@@ -46,7 +46,7 @@ async function paid(start:string,nextBill:string) {
   const send = createDemo()
   const read = async () => (await send('/subscriptions?platformId=google') as Subscription[])[1]
   const input = {...await read(),start,nextBill,paidThrough:shiftDay(nextBill,-1),maintainUntil:'2026-12-31'}
-  await send('/subscriptions/2',input,'PATCH')
+  await send('/subscriptions/2',{...input,planVersion:input.plan.version},'PATCH')
   const charge = (due:string,version:number) => send('/charges',{
     subscriptionId:'2',version,due,date:due,cost:'29000',won:29000,
   },'POST',String(version))
@@ -74,6 +74,6 @@ test('결제일을 바꾼 회차는 비용 확정과 구독 수정 뒤에도 같
   expect(price).toMatchObject({amount:4800,end:'2025-09-04'})
   const row = await read()
   expect(quote(row,'2025-08-05',1)).toEqual(price)
-  await send('/subscriptions/2',{...row,cost:'29500'},'PATCH')
+  await send('/subscriptions/2',{...row,planVersion:row.plan.version,cost:'29500'},'PATCH')
   expect(quote(await read(),'2025-08-05',1)).toEqual(price)
 })
