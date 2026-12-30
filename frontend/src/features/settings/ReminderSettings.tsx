@@ -32,7 +32,7 @@ export function ReminderSettings() {
     },current ? 'PATCH':'POST')
     if (saved) { edit(undefined); show(`${saved.name} 알림을 저장했습니다.`) }
   }
-  return <div className={s.page}>
+  return <div className={`${s.page} ${s.wide}`}>
     <div><h1>설정</h1><p className={s.muted}>{platform.name}에서 오늘 할 일에 표시할 항목과 시점을 정합니다.</p></div>
     <SettingsTabs />
     {notice && <p role="status" className={s.success}>{notice}</p>}

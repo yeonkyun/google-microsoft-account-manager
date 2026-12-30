@@ -81,7 +81,7 @@ export function EnrollmentPage() {
   if (buyers.error || groups.error || plans.error) return <Button onClick={() => {
     void buyers.refetch(); void groups.refetch(); void plans.refetch()
   }}>등록 정보 다시 불러오기</Button>
-  return <div className={s.page}>
+  return <div className={`${s.page} ${s.wide}`}>
     <div className={s.heading}>
       <h1>구매자 등록</h1>
       <div className={s.actions}>

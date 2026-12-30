@@ -8,6 +8,7 @@ import {SelectField} from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import {StatusBadge} from '../../shared/ui/StatusBadge'
 import {TablePagination} from '../../shared/ui/TablePagination'
+import {useViewport} from '../../shared/ui/useViewport'
 import type {Task} from './tasks'
 import styles from './Tasks.module.css'
 
@@ -39,6 +40,7 @@ const columns:TableColumn<Task>[] = [
 ]
 
 export function TaskList({compact=false}:{compact?:boolean}) {
+  const previewSize = useViewport() === 'mobile' ? 3 : 5
   const {data=[],isPending,error,refetch} = useCollection<Task>('/tasks')
   const [params] = useSearchParams()
   const [view,set] = useView('tasks',{kind:'',order:'priority',page:1},params.get('show') === 'all' ? {}:undefined)
@@ -61,7 +63,7 @@ export function TaskList({compact=false}:{compact?:boolean}) {
         </SelectField>
       </>}
       columns={compact ? compactColumns:columns}
-      rows={compact ? rows.slice(0,5):rows.slice((page-1)*10,page*10)}
+      rows={compact ? rows.slice(0,previewSize):rows.slice((page-1)*10,page*10)}
       emptyText="해당하는 할 일이 없습니다."
       footer={!compact && <TablePagination page={page} size={10} totalElements={rows.length} onPageChange={page => set({...view,page})} />} />
     {!compact && <Link to="/buyers/expiring">구매자 만료 일정 확인 ›</Link>}

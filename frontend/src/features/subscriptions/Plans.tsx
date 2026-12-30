@@ -22,7 +22,7 @@ export function Plans() {
   const [values, filter] = useView('plans',{ search:'', currency:'' })
   const rows = data?.filter(p => (!values.currency || p.currency === values.currency) &&
     planName(p).toLowerCase().includes(values.search.trim().toLowerCase())) || []
-  return <DataTable title="요금제" summary description={`${platform.name} · 결제 통화가 다르면 같은 상품도 따로 등록할 수 있습니다.`}
+  return <DataTable title="요금제" heading="h1" summary description={`${platform.name} · 결제 통화가 다르면 같은 상품도 따로 등록할 수 있습니다.`}
     actions={<Link className={s.primary} to="/plans/new">요금제 등록</Link>}
     filters={<>
       <TextField type="search" label="요금제 검색" compact placeholder="요금제 이름 검색" value={values.search}

@@ -67,6 +67,31 @@ test('사이드바의 하위 메뉴를 들여쓰고 화면에 맞는 빠른 이�
   await expect(page.getByRole('main').getByRole('link',{name:'브라우저 프로필'})).toBeVisible()
 })
 
+test('PC에서 목록과 두 영역을 같이 보는 화면의 폭을 구분한다',async ({page}) => {
+  await page.setViewportSize({width:1920,height:945})
+  for (const [id,width] of [
+    ['dashboard--default',1667],['buyers--enroll',1667],['accounts--profiles',1667],['cash--overview',1667],
+    ['accounts--list',1480],['accounts--archive',1480],['plans--catalog',1480],['activity--history',1480],
+  ] as const) {
+    await story(page,id)
+    await expect(page.locator('main h1'),id).toBeVisible()
+    await expect(page.locator('main > :first-child'),id).toHaveCSS('width',`${width}px`)
+  }
+})
+
+test('모바일 대시보드는 할 일 세 건을 하단 메뉴 위에 표시하고 전체 목록으로 연결한다',async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await story(page,'dashboard--default')
+  const tasks = page.getByRole('table',{name:'오늘 할 일'}).locator('tbody tr:visible')
+  await expect(tasks).toHaveCount(3)
+  await page.evaluate(() => document.fonts.ready)
+  const bottom = await tasks.last().evaluate(node => node.getBoundingClientRect().bottom)
+  const dock = page.getByRole('navigation',{name:'빠른 이동'})
+  expect(bottom).toBeLessThanOrEqual(await dock.evaluate(node => node.getBoundingClientRect().top))
+  await page.locator('main a[href="/tasks?show=all"]').click()
+  await expect(tasks.nth(3)).toBeVisible()
+})
+
 test('대시보드에서 화면 너비를 바꾼 후 인증 필요 계정으로 이동한다',async ({page}) => {
   await story(page,'dashboard--default')
   await expect(page.getByRole('link',{name:/월말까지 결제 예정/})).toBeVisible()

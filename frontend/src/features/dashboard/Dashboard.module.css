@@ -1,4 +1,5 @@
 .dashboard { gap: 16px; }
+.head { min-height: 46px; }
 .head a { gap: 8px; }
 .dashboard h2, .dashboard [data-summary] h2 { font-size: 18px; line-height: 24px; }
 .dashboard [data-summary] header { min-height: 58px; }
@@ -10,20 +11,42 @@
   background: white; padding: 18px 20px; border-radius: 14px;
   box-shadow: 0 0 0 1px var(--orbit-line); color: var(--orbit-ink);
 }
-.metrics > *, .metrics > :where(div) > a, .dashboard .metrics > a { display: grid; gap: 8px; color: var(--orbit-ink); font-weight: 600; align-content: space-between; }
+.metrics > *, .metrics > :where(div) > a, .dashboard .metrics > a { display: flex; flex-direction: column; gap: 8px; color: var(--orbit-ink); font-weight: 600; }
+.metrics > * { position: relative; min-height: 134px; box-sizing: border-box; }
+.metrics > :first-child { --symbol: var(--orbit-sky) url("../../shared/ui/icons/metric-accounts.svg"); }
+.metrics > :nth-child(2) { --symbol: var(--orbit-amber) url("../../shared/ui/icons/metric-calendar.svg"); }
+.metrics > :nth-child(3) { --symbol: var(--orbit-lav) url("../../shared/ui/icons/metric-buyers.svg"); }
+.metrics > :nth-child(4) { --symbol: var(--orbit-mint) url("../../shared/ui/icons/metric-capacity.svg"); }
+.metrics > *::before, .metrics > *::after { content: ''; position: absolute; pointer-events: none; }
+.metrics > *::before {
+  top: 16px; right: 20px; width: 32px; height: 32px; border-radius: 10px;
+  background: var(--symbol) center no-repeat;
+}
+.metrics > *::after {
+  bottom: 20px; right: 20px; width: 15px; height: 15px;
+  background: url("../../shared/ui/icons/metric-details.svg") center no-repeat;
+}
+.metrics > div > a::after { content: ''; position: absolute; inset: 0; }
 .metrics strong, .forecast strong { display: block; font: 700 28px/1.15 var(--orbit-brand); letter-spacing: -1px; }
 .metrics small { color: var(--orbit-muted); font: 500 14px/1 var(--orbit-font); margin-left: 5px; }
-.metrics span, .flags { font-size: 13px; color: var(--orbit-muted); font-weight: 500; }
-.flags { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.metrics span, .flags { margin-top: auto; font-size: 13px; color: var(--orbit-muted); font-weight: 500; }
+.flags { position: relative; display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .flags [data-status="active"] { color: var(--orbit-teal); }
 .flags [data-status="verification"] { color: var(--orbit-gold); }
 .flags [data-status="suspended"] { color: var(--orbit-red); }
-.content { grid-template-columns: minmax(0,2fr) minmax(395px,1fr); grid-template-areas: 'expiry tasks' 'expiry forecast' 'supply forecast' 'supply cash'; }
+.content {
+  grid-template-columns: minmax(0,1fr) clamp(370px,34%,560px);
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas: 'expiry tasks' 'expiry forecast' 'supply forecast' 'supply cash';
+  column-gap: 20px;
+}
 .expiry { grid-area: expiry; }
 .tasks { grid-area: tasks; }
+.tasks [data-summary] thead tr { height: 0; min-height: 0; overflow: hidden; }
+.tasks [data-summary] > table > tbody > tr { min-height: 56px; }
 .expiry, .tasks, .content > * { min-width: 0; }
 .dashboard .forecast {
-  grid-area: forecast; display: grid; align-content: center; gap: 6px; min-height: 109px;
+  grid-area: forecast; display: grid; align-content: center; gap: 6px; min-height: 132px; box-sizing: border-box;
   position: relative; isolation: isolate; overflow: hidden;
   background: radial-gradient(circle at 94% 50%,#7961e1 0 36px,#553fab 37px 62px,#433687 63px 88px,#30286b 89px);
   color: white; border-radius: 14px 14px 0 0;
@@ -52,16 +75,27 @@
 .plans a:nth-child(2n) i i { background: var(--orbit-blue); }
 .plans a:nth-child(3n) i i { background: var(--orbit-teal); }
 @media (max-width: 1279px) {
-  .content { grid-template-columns: minmax(344px,1.2fr) minmax(0,1fr); grid-template-areas: 'expiry expiry' 'tasks forecast' 'tasks cash' 'supply supply'; }
+  .content { grid-template-columns: minmax(344px,1.2fr) minmax(0,1fr); gap: 16px; grid-template-areas: 'expiry expiry' 'tasks forecast' 'tasks cash' 'supply supply'; }
   .metrics { gap: 10px; }
   .metrics > *, .cash { padding: 14px; }
   .metrics span, .flags { font-size: 12px; }
+  .metrics > *::before { right: 12px; top: 14px; width: 20px; height: 20px; background-color: transparent; }
+  .metrics > *::after { display: none; }
+  .flags { gap: 4px; }
 }
 @media (max-width: 767px) {
+  .dashboard { gap: 14px; }
   .content { display: contents; }
+  .dashboard .forecast { order: -2; min-height: 120px; padding-block: 14px; border-radius: 14px; }
+  .metrics {
+    order: -1; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1px;
+    border-radius: 16px; overflow: hidden; background: var(--orbit-line); box-shadow: 0 0 0 1px var(--orbit-line);
+  }
+  .metrics > * { min-height: 108px; padding: 12px 14px; border-radius: 0; font-size: 13px; }
+  .metrics > *::before { display: none; }
+  .metrics > *::after { display: block; right: 12px; top: 14px; }
+  .dashboard .metrics > a:focus-visible { outline-offset: -3px; }
   .dashboard .content > * { grid-area: auto; }
-  .dashboard .forecast { order: -2; border-radius: 14px; }
-  .metrics { order: -1; grid-template-columns: repeat(2,minmax(0,1fr)); }
   .metrics > :nth-child(2), .metrics > :nth-child(4) { order: -1; }
   .metrics strong { font-size: 24px; }
   .tasks { order: 1; }
@@ -71,11 +105,12 @@
   .chart { display: none; }
   .expiry [data-cards] > :has(> .chart), .dashboard .head > div { display: none; }
   .dashboard .head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .tasks tr:nth-child(n+4) { display: none; }
+  .dashboard [data-summary] header { min-height: 52px; }
   .tasks [data-cards] > table tr:has(td), .expiry [data-cards] > table tr:has(td) {
     display: grid; align-items: center; grid-template-columns: auto minmax(0,1fr); gap: 4px 12px; padding-block: 10px;
   }
   .dashboard [data-cards] > table tr > td { display: block; }
+  .tasks [data-cards] > table tbody tr { box-sizing: border-box; min-height: 62px; }
   .dashboard [data-cards] > table td > span { display: none; }
   .dashboard [data-cards] > table td > div { text-align: left; }
   .tasks [data-cards] tr td:last-child { display: none; }

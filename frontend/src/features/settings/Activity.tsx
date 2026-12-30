@@ -25,7 +25,7 @@ export function ActivityLog() {
     return (!action || action === e.action) && (!start || date >= start) && (!end || date <= end) &&
       [e.actor,e.item,e.target].some(field => field.toLowerCase().includes(search.trim().toLowerCase()))
   }) || []
-  return <DataTable title="열람 기록" summary description="값을 저장하지 않고 작업자, 대상 번호와 항목을 기록합니다. 한국 시각 기준입니다."
+  return <DataTable title="열람 기록" heading="h1" summary description="값을 저장하지 않고 작업자, 대상 번호와 항목을 기록합니다. 한국 시각 기준입니다."
     rows={results.slice((page-1)*size, page*size)} loading={isPending} emptyText="조건에 맞는 기록이 없습니다."
     error={error ? { message:'기록을 가져오지 못했습니다.', retry:() => void refetch() } : undefined}
     filters={<>
