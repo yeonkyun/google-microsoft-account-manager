@@ -173,6 +173,15 @@ class SubscriptionController {
                         verified = ?, workspace_name = ?, version = version + 1 WHERE id = ?
                     """, start, paid, next, anchor, maintain, end, input.deal(), benefit, cycle, cost, sharing,
                     verified, workspaceName, id);
+            if (jdbc.queryForObject("""
+                    SELECT EXISTS (
+                        SELECT FROM term t JOIN subscription_schedule s ON s.id = t.subscription_id
+                        WHERE s.id = ? AND t.ends_on >= ? AND (NOT s.sharing OR NOT s.verified
+                            OR s.through_date IS NULL OR s.through_date < t.ends_on OR s.starts_on > t.starts_on)
+                    )
+                    """, Boolean.class, id, registry.today())) {
+                throw new ApiProblem(HttpStatus.CONFLICT, "LIVE_TERM", "남은 이용 기간과 공유 조건을 먼저 확인하세요.");
+            }
             jdbc.update("""
                     DELETE FROM subscription_reminder WHERE subscription_id = ?
                         AND reminder_id IN (SELECT reminder_id FROM plan_reminder WHERE plan_id = ?)

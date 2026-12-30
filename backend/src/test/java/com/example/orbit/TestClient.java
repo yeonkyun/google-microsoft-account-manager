@@ -64,8 +64,13 @@ public final class TestClient implements AutoCloseable {
     }
 
     public CompletableFuture<HttpResponse<String>> sendAsync(String method, String path, Object body, String csrf) {
+        return sendAsync(method, path, body, csrf, null);
+    }
+
+    public CompletableFuture<HttpResponse<String>> sendAsync(String method, String path, Object body, String csrf, String key) {
         var request = HttpRequest.newBuilder(URI.create(base + path));
         if (csrf != null) request.header("X-CSRF-TOKEN", csrf);
+        if (key != null) request.header("Idempotency-Key", key);
         if (body != null) request.header("Content-Type", "application/json");
         request.method(method, body == null ? HttpRequest.BodyPublishers.noBody()
                 : HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
@@ -73,7 +78,11 @@ public final class TestClient implements AutoCloseable {
     }
 
     public JsonNode send(String method, String path, Object body, String csrf, int expected) throws Exception {
-        var response = sendAsync(method, path, body, csrf).get();
+        return send(method, path, body, csrf, expected, null);
+    }
+
+    public JsonNode send(String method, String path, Object body, String csrf, int expected, String key) throws Exception {
+        var response = sendAsync(method, path, body, csrf, key).get();
         assertEquals(expected, response.statusCode(), method + " " + path);
         var result = json.readTree(response.body());
         if (expected >= 400) {

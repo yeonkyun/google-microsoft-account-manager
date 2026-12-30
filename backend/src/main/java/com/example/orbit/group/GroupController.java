@@ -123,6 +123,11 @@ class GroupController {
             if (!input.version().equals(versions.getFirst())) {
                 throw new ApiProblem(HttpStatus.CONFLICT, "VERSION_CONFLICT", "그룹 정보가 변경됐습니다.");
             }
+            if (jdbc.queryForObject("""
+                    SELECT EXISTS (SELECT FROM term WHERE family_id = ? AND ends_on >= ? AND subscription_id <> ALL(?))
+                    """, Boolean.class, id, registry.today(), new SqlArrayValue("text", links.toArray()))) {
+                throw new ApiProblem(HttpStatus.CONFLICT, "LIVE_TERM", "남은 이용 기간이 있는 구독입니다. 구매자 이용 내역을 확인하세요.");
+            }
             version = versions.getFirst() + 1;
             if (jdbc.update("""
                     UPDATE family SET name = ?, capacity = ?, extra = ?, version = ?

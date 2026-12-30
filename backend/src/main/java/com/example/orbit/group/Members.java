@@ -25,13 +25,15 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/groups/{family}/members")
-class Members {
+public class Members {
     record Input(String id, Object version, @NotBlank @Size(max = 80) String label,
                  @NotNull @Email @Size(max = 254) String email, @NotBlank String status, Object returned,
-                 Map<String, String> access, String sentOn, String reason, String confirmation) {}
+                 Map<String, String> access, String sentOn, String reason, String confirmation, Object sent, String confirmedAddress) {}
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record Event(Instant time, String status, String email, String previous, String reason, String confirmation, String sentOn) {}
-    record Member(String id, long slot, String label, String email, String status, List<Event> events, Map<String, String> access) {}
+    public record Event(Instant time, String status, String email, String previous, String reason, String confirmation, String sentOn) {}
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Member(String id, long slot, String label, String email, String status, List<Event> events,
+                         Map<String, String> access, String buyerId) {}
     record Owner(boolean deleted, boolean archived, int version, long capacity, Long extra) {}
 
     private final JdbcTemplate jdbc;
@@ -44,7 +46,7 @@ class Members {
         this.activity = activity;
     }
 
-    Map<String, List<Member>> load(String provider, String family, String id) {
+    public Map<String, List<Member>> load(String provider, String family, String id) {
         var groups = new HashMap<String, List<Member>>();
         var members = new HashMap<String, Member>();
         jdbc.query("""
@@ -53,7 +55,7 @@ class Members {
                 ORDER BY a.created_at, a.id
                 """, row -> {
             var member = new Member(row.getString("id"), row.getLong("seat_no"), row.getString("label"),
-                    row.getString("email"), row.getString("status"), new ArrayList<>(), new HashMap<>());
+                    row.getString("email"), row.getString("status"), new ArrayList<>(), new HashMap<>(), row.getString("buyer_id"));
             members.put(member.id(), member);
             groups.computeIfAbsent(row.getString("family_id"), key -> new ArrayList<>()).add(member);
         }, provider, family, family, id, id);
@@ -101,11 +103,27 @@ class Members {
         var sent = status.equals("sent") ? sentOn(input.sentOn()) : null;
         String previous = null;
         if (id != null) {
-            var current = jdbc.queryForList("""
-                    SELECT email FROM assignment WHERE id = ? AND family_id = ? AND released_at IS NULL
-                    """, String.class, id, family);
+            record Recipient(String email, String buyer) {}
+            var current = jdbc.query("""
+                    SELECT email, buyer_id FROM assignment WHERE id = ? AND family_id = ? AND released_at IS NULL
+                    """, (row, i) -> new Recipient(row.getString("email"), row.getString("buyer_id")), id, family);
             if (current.isEmpty()) throw conflict();
-            var before = current.getFirst();
+            var before = current.getFirst().email();
+            var buyer = current.getFirst().buyer();
+            if (buyer != null) {
+                if (release && jdbc.queryForObject("""
+                        SELECT EXISTS (SELECT FROM term WHERE assignment_id = ? AND ends_on >= ?)
+                        """, Boolean.class, id, registry.today())) {
+                    throw new ApiProblem(HttpStatus.CONFLICT, "LIVE_TERM", "남은 이용 기간이 있습니다. 이 자리의 구독을 모두 확인하세요.");
+                }
+                if (sent != null && (!Boolean.TRUE.equals(input.sent()) || input.sentOn() == null || input.sentOn().isBlank())) {
+                    throw new ApiProblem(HttpStatus.BAD_REQUEST, "CONFIRM_SENT", "직접 초대를 발송한 날짜와 주소를 확인하세요.");
+                }
+                if (!before.equalsIgnoreCase(email) && !email.equalsIgnoreCase(input.confirmedAddress())
+                        && knownAddress(provider, email, buyer)) {
+                    throw new ApiProblem(HttpStatus.CONFLICT, "CHECK_BUYER", "이 주소의 기존 초대 기록을 먼저 대조하세요.");
+                }
+            }
             if (!before.isEmpty() && !before.equals(email)) {
                 if (email.isEmpty() || input.reason() == null || input.reason().isBlank() || input.reason().contains("\0")
                         || input.confirmation() == null || input.confirmation().isBlank() || input.confirmation().contains("\0")) {
@@ -132,11 +150,9 @@ class Members {
         }
         if (id == null) {
             if (owner.archived()) throw new ApiProblem(HttpStatus.CONFLICT, "ARCHIVED", "보관 중인 계정에는 추가할 수 없습니다.");
-            long slot = availableSeat(family, owner);
-            jdbc.update("INSERT INTO seat (family_id, seat_no) VALUES (?, ?) ON CONFLICT DO NOTHING", family, slot);
-            id = jdbc.queryForObject("""
-                    INSERT INTO assignment (family_id, seat_no, label, email, status) VALUES (?, ?, ?, ?, ?) RETURNING id
-                    """, String.class, family, slot, label, email, status);
+            long slot = availableSeat(family, owner.capacity(), owner.extra());
+            if (slot == 0) throw new ApiProblem(HttpStatus.CONFLICT, "FULL", "남은 자리와 외부 점유 수를 확인하세요.");
+            id = insert(family, slot, label, email, status, null, null);
         } else {
             jdbc.update("""
                     UPDATE assignment SET label = ?, email = ?, status = ?, released_at = CASE WHEN ? THEN now() END WHERE id = ?
@@ -160,13 +176,66 @@ class Members {
         return load(provider, family, id).get(family).getFirst();
     }
 
-    private long availableSeat(String family, Owner owner) {
+    public boolean knownAddress(String provider, String email, String exceptBuyer) {
+        return !email.isEmpty() && jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT FROM assignment a JOIN family f ON f.id = a.family_id
+                    LEFT JOIN invitation i ON i.assignment_id = a.id
+                    WHERE f.provider = ? AND (?::text IS NULL OR a.buyer_id IS DISTINCT FROM ?)
+                    AND lower(?) IN (lower(a.email), lower(i.email), lower(i.previous))
+                )
+                """, Boolean.class, provider, exceptBuyer, exceptBuyer, email);
+    }
+
+    public long candidate(String provider, String family, int version, String email,
+                          String buyer, String member, boolean newSeat, LocalDate date, List<String> subscriptions) {
+        record Vacancy(boolean allowed, long capacity, Long extra) {}
+        var rows = jdbc.query("""
+                SELECT f.capacity, f.extra, f.version = ? AND a.archived_at IS NULL
+                    AND a.allow_new AND a.account_status = 'active' AS allowed
+                FROM family f LEFT JOIN managed_account a ON a.id = f.owner_id
+                WHERE f.id = ? AND f.provider = ?
+                """, (row, i) -> new Vacancy(row.getBoolean("allowed"), row.getLong("capacity"),
+                row.getObject("extra", Long.class)), version, family, provider);
+        if (rows.isEmpty()) throw new ApiProblem(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "관리 계정과 그룹을 확인하세요.");
+        var owner = rows.getFirst();
+        if (!owner.allowed() || owner.extra() == null) return 0;
+        if (member != null) {
+            if (newSeat || buyer == null) return 0;
+            var seats = jdbc.queryForList("""
+                    SELECT seat_no FROM assignment a
+                    WHERE id = ? AND family_id = ? AND buyer_id = ? AND email = ? AND released_at IS NULL
+                    AND NOT EXISTS (SELECT FROM term WHERE assignment_id = a.id AND ends_on >= ? AND subscription_id = ANY(?))
+                    """, Long.class, member, family, buyer, email, date, new SqlArrayValue("text", subscriptions.toArray()));
+            return seats.isEmpty() ? 0 : seats.getFirst();
+        }
+        if (jdbc.queryForObject("""
+                SELECT EXISTS (SELECT FROM assignment WHERE released_at IS NULL
+                    AND ((family_id = ? AND email <> '' AND lower(email) = lower(?)) OR (buyer_id = ? AND NOT ?)))
+                """, Boolean.class, family, email, buyer, newSeat)) return 0;
+        return availableSeat(family, owner.capacity(), owner.extra());
+    }
+
+    public String assign(String provider, String family, long slot, String buyer, String label, String email) {
+        var id = insert(family, slot, label, email, "ready", buyer, provider);
+        jdbc.update("INSERT INTO invitation (assignment_id, status, email) VALUES (?, 'ready', ?)", id, email);
+        jdbc.update("UPDATE family SET version = version + 1 WHERE id = ?", family);
+        return id;
+    }
+
+    private String insert(String family, long slot, String label, String email, String status, String buyer, String provider) {
+        jdbc.update("INSERT INTO seat (family_id, seat_no) VALUES (?, ?) ON CONFLICT DO NOTHING", family, slot);
+        return jdbc.queryForObject("""
+                INSERT INTO assignment (family_id, seat_no, label, email, status, buyer_id, buyer_provider)
+                VALUES (?, ?, left(?, 80), ?, ?, ?, ?) RETURNING id
+                """, String.class, family, slot, label, email, status, buyer, provider);
+    }
+
+    private long availableSeat(String family, long capacity, Long extra) {
         var used = jdbc.queryForList("""
                 SELECT seat_no FROM assignment WHERE family_id = ? AND released_at IS NULL ORDER BY seat_no
                 """, Long.class, family);
-        if (owner.extra() == null || used.size() + owner.extra() >= owner.capacity()) {
-            throw new ApiProblem(HttpStatus.CONFLICT, "FULL", "남은 자리와 외부 점유 수를 확인하세요.");
-        }
+        if (extra == null || used.size() + extra >= capacity) return 0;
         long slot = 1;
         for (var number : used) {
             if (slot != number) break;
