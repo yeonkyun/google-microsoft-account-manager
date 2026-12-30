@@ -7,8 +7,12 @@ export const fields = [
 ] as const
 
 export const statuses = {
-  unverified: '미확인', active: '정상', verification: '인증 필요', suspended: '정지',
+  unverified: '미확인', active: '정상', verification: '인증 필요', recovery: '복구 필요', suspended: '정지',
 } as const
+
+export function needsAttention(status: keyof typeof statuses) {
+  return status === 'verification' || status === 'recovery' || status === 'suspended'
+}
 
 export type Account = {
   id: string

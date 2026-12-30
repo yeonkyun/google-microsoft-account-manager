@@ -67,3 +67,17 @@ test('정렬과 필터를 전체 계정에 적용한 뒤 마지막 페이지를 
   expect(searchAccounts(rows, { ...args, profileId: 'none', page: 1 }).totalElements).toBe(8)
   expect(searchAccounts(rows, { ...args, query: '128@', page: 1 }).items[0].id).toBe('128')
 })
+
+test('복구 필요 상태를 검색과 할 일에 표시하고 정상 확인 후 할 일에서 뺀다', async () => {
+  const api = createDemo()
+  const { id, version } = await api('/accounts', {
+    platformId: 'google', email: 'owner@example.invalid', accountStatus: 'recovery',
+  }) as Account
+  const target = { path: `/accounts/${id}`, category: '복구 필요' }
+  const list = () => api('/tasks?platformId=google')
+  await expect(api('/accounts/search', { platformId: 'google', query: '', status: 'recovery', page: 1, size: 10 }))
+    .resolves.toMatchObject({ matchingIds: [id] })
+  expect(await list()).toContainEqual(expect.objectContaining(target))
+  await api(target.path, { version, accountStatus: 'active' }, 'PATCH')
+  expect(await list()).not.toContainEqual(expect.objectContaining(target))
+})
