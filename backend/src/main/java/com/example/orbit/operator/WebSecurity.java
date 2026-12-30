@@ -13,18 +13,37 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import tools.jackson.databind.ObjectMapper;
 
 import static org.springframework.http.HttpMethod.GET;
+import static org.springframework.http.HttpMethod.HEAD;
 import static org.springframework.http.HttpMethod.POST;
 
 @Configuration
 @ConditionalOnWebApplication
-class WebSecurity {
+class WebSecurity implements WebMvcConfigurer {
+    private static final String[] PAGES = {
+            "/", "/login", "/menu", "/search", "/tasks", "/quotes", "/cash", "/activity", "/guide", "/profiles",
+            "/settings", "/settings/reminders", "/settings/channels", "/settings/platforms",
+            "/accounts", "/accounts/{id:[\\w-]+}", "/accounts/{id:[\\w-]+}/edit",
+            "/buyers", "/buyers/{id:[\\w-]+}", "/groups", "/groups/{id:[\\w-]+}",
+            "/plans", "/plans/new", "/plans/{id:[\\w-]+}/edit",
+            "/subscriptions", "/subscriptions/{id:[\\w-]+}", "/subscriptions/{id:[\\w-]+}/edit"
+    };
+    private static final String[] FILES = {"/*.*", "/assets/**"};
     private final ObjectMapper json;
 
     WebSecurity(ObjectMapper json) {
         this.json = json;
+    }
+
+    @Override
+    public void addViewControllers(ViewControllerRegistry registry) {
+        for (String page : PAGES) {
+            registry.addViewController(page).setViewName("forward:/index.html");
+        }
     }
 
     @Bean
@@ -35,6 +54,10 @@ class WebSecurity {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, HttpSessionSecurityContextRepository sessions) {
         return http.authorizeHttpRequests(auth -> auth
+                        .requestMatchers(GET, PAGES).permitAll()
+                        .requestMatchers(HEAD, PAGES).permitAll()
+                        .requestMatchers(GET, FILES).permitAll()
+                        .requestMatchers(HEAD, FILES).permitAll()
                         .requestMatchers(GET, "/api/v1/csrf", "/api/v1/session").permitAll()
                         .requestMatchers(POST, "/api/v1/session/login", "/api/v1/session/verify").permitAll()
                         .anyRequest().authenticated())
