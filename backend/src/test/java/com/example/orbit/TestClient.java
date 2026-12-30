@@ -92,6 +92,16 @@ public final class TestClient implements AutoCloseable {
         return result;
     }
 
+    HttpResponse<byte[]> file(String path, String csrf, HttpRequest.BodyPublisher body) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create(base + path));
+        if (body != null) {
+            request.header("Content-Type", "multipart/form-data; boundary=orbit-test").header("X-CSRF-TOKEN", csrf).POST(body);
+        } else {
+            request.header("Accept", "application/pdf, image/jpeg, image/png, application/problem+json");
+        }
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
+    }
+
     String cookie() {
         return cookies.getCookieStore().getCookies().getFirst().getValue();
     }

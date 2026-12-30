@@ -9,6 +9,8 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 @RestControllerAdvice
 class ApiErrors {
@@ -24,6 +26,14 @@ class ApiErrors {
         error.getFieldErrors().forEach(field -> fields.putIfAbsent(field.getField(), field.getDefaultMessage()));
         problem.setProperty("fieldErrors", fields);
         return problem;
+    }
+
+    @ExceptionHandler
+    ProblemDetail upload(MultipartException error) {
+        if (error instanceof MaxUploadSizeExceededException) {
+            return new ApiProblem(HttpStatus.CONTENT_TOO_LARGE, "INVALID_FILE", "파일은 10 MB까지 첨부할 수 있습니다.").body();
+        }
+        return new ApiProblem(HttpStatus.BAD_REQUEST, "INVALID_FILE", "첨부 파일을 확인하세요.").body();
     }
 
     @ExceptionHandler

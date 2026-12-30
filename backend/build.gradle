@@ -19,6 +19,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
     implementation 'com.eatthepath:java-otp:1.0.0'
     implementation 'commons-codec:commons-codec'
+    implementation 'org.apache.pdfbox:pdfbox:3.0.8'
     implementation 'com.google.zxing:javase:3.6.0'
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
     runtimeOnly 'org.postgresql:postgresql'

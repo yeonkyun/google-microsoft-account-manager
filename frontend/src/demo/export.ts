@@ -3,7 +3,9 @@ import {statuses} from '../features/accounts/model'
 import {type Buyer,currentTerms} from '../features/buyers/model'
 import type {Charge} from '../features/cash/costs'
 import {monthly} from '../features/cash/monthly'
+import {shareLabel} from '../features/subscriptions/calendar'
 import {type Subscription,planName} from '../features/subscriptions/model'
+import {day} from '../shared/dates'
 import {ApiError} from '../shared/http/request'
 import {type ExportRequest,type Sheet,lists} from '../shared/spreadsheet'
 
@@ -23,8 +25,9 @@ export function exportRows(input:ExportRequest,confirmed:string,accounts:Account
       a.plans.map(p => p.name).join(' · '),a.country || '',a.allowNew ? '허용':'중지',a.recoveryEmail || '',a.phone || '',a.memo || '',
     ])
   } else if (kind === 'subscriptions') {
+    const today = day()
     for (const s of subs.filter(match)) records.set(s.id,[s.email,planName(s.plan),s.start,s.cycle === 12 ? '연간':'월간',
-      s.nextBill,s.paidThrough,s.benefitEnd,s.plan.currency,s.cost,s.sharing ? '공유 중':'공유 안 함'])
+      s.nextBill,s.paidThrough,s.benefitEnd,s.plan.currency,s.cost,shareLabel(s,today)])
   } else if (kind === 'buyers') {
     for (const b of buyers.filter(match)) {
       const terms = currentTerms(b)

@@ -1,5 +1,7 @@
 import {expect,test} from 'vitest'
-import {day} from '../shared/dates'
+import type {Subscription} from '../features/subscriptions/model'
+import {day,shiftDay} from '../shared/dates'
+import {exportRows} from './export'
 import {createDemo} from './server'
 import type {Sheet} from '../shared/spreadsheet'
 
@@ -26,4 +28,23 @@ test('기록한 결제만 정산 파일로 선택하고 다른 달의 거래를 
   expect(await send('/exports',payload)).toEqual([payload.columns,[day(),'구독비',-9500]])
   await confirm()
   await expect(send('/exports',{...payload,month:'2000-01'})).rejects.toThrow()
+})
+
+test('구독 내보내기에 시작일과 종료일, 보관 여부, 워크스페이스를 반영한다',async () => {
+  const [base] = await createDemo()('/subscriptions?platformId=google') as Subscription[]
+  const today = day()
+  const active = {...base,start:today,endsOn:today,sharing:true}
+  const workspace = {...active,sharing:false,plan:{...base.plan,workspace:true}}
+  const rows = [
+    {...base,id:'future',start:shiftDay(today,1),sharing:true},
+    {...base,id:'ended',endsOn:shiftDay(today,-1),sharing:true,archived:true,deleted:true},
+    {...workspace,id:'archived',archived:true},
+    {...workspace,id:'team'},
+    {...active,id:'shared'},
+    {...active,id:'personal',sharing:false},
+  ]
+  const input = {kind:'subscriptions' as const,platformId:'google',ids:rows.map(row => row.id),columns:['공유']}
+  expect(exportRows(input,'export/google/subscriptions',[],rows,[],[])).toEqual([
+    ['공유'],['시작 전'],['종료'],['보관'],['워크스페이스'],['공유 중'],['개인'],
+  ])
 })
