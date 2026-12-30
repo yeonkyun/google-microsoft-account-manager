@@ -3,7 +3,7 @@
 .button, .field input, .field select, .badge {
   box-sizing: border-box;
   margin: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   font: 500 14px/21px var(--orbit-font);
   letter-spacing: -0.25px;
 }
@@ -32,6 +32,7 @@
 .button[data-variant="soft"] { background: var(--orbit-lav); color: var(--orbit-dark); }
 .button[data-variant="danger"] { background: var(--orbit-red); }
 .button:where(:enabled):hover { filter: brightness(0.96); }
+.button[data-variant="secondary"]:enabled:hover { background: var(--orbit-subtle); filter: none; }
 .button:where(:enabled):active { filter: brightness(0.90); }
 .button:disabled { color: var(--orbit-disabled); background: var(--orbit-line); cursor: not-allowed; }
 .button[aria-busy="true"] { color: var(--orbit-dark); background: var(--orbit-lav); cursor: progress; }
@@ -57,7 +58,7 @@
   font: 500 13px/19px var(--orbit-font);
   letter-spacing: -0.15px;
 }
-.field label { margin-bottom: 7px; }
+.field label { margin-bottom: var(--space-8); }
 .field > span { margin-top: var(--space-4); color: var(--orbit-muted); overflow-wrap: anywhere; }
 .field > [role="alert"] { color: var(--orbit-red); }
 .field input, .field select {
@@ -128,8 +129,8 @@
   align-items: center;
   gap: 5px;
   min-height: 25px;
-  padding: 0 9px;
-  border-radius: 6px;
+  padding: 0 var(--space-8);
+  border-radius: 5px;
   font-size: 12px;
   line-height: 18px;
   letter-spacing: -0.1px;

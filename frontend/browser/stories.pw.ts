@@ -128,6 +128,20 @@ test('작은 화면에서 계정 요약을 한 행으로 읽고 창을 넓혀도
   await expect(page.getByRole('heading',{name:'브라우저 프로필'})).toBeVisible()
 })
 
+test('계정 목록의 제목과 검색, 첫 열의 시작선을 맞춘다',async ({page}) => {
+  await story(page,'accounts--list')
+  const main = page.getByRole('main')
+  await expect(main.getByRole('checkbox',{name:/orbit.001/})).toBeVisible()
+  for (const width of [1920,1280,820,768]) {
+    await page.setViewportSize({width,height:945})
+    await expect.poll(() => main.locator('section').first().evaluate(list => {
+      const left = list.getBoundingClientRect().left
+      return [...list.querySelectorAll('h1, input[type="search"], thead th:first-child, tbody tr:first-child > td:first-child')]
+        .map(node => node.getBoundingClientRect().left - left)
+    })).toEqual(Array(4).fill(width >= 1280 ? 20:16))
+  }
+})
+
 test('동명이인 요약은 모바일 전환과 상세 화면 왕복 후에도 유지된다',async ({page}) => {
   await story(page,'buyers--list')
   const search = page.getByRole('searchbox',{name:'구매자 검색'})
