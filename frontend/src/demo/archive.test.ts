@@ -74,7 +74,7 @@ test('보관·복원은 묶음을 보존하고 버전, 보관 여부와 재확�
   await send(`${path}/restore`,{ version:1 })
   expect((await send(path) as Account).positions[0].slot).toBe(10)
   await send(archive, { version:2 })
-  await expect(send(`${path}/erase`, { version:3 })).rejects.toMatchObject({ code:'REAUTH_REQUIRED' })
+  await expect(send(`${path}/erase`, { version:3 })).rejects.toMatchObject({ code:'RECONFIRM_REQUIRED' })
   await send('/session/confirm', { action:'erase', target:id })
   await send(`${path}/erase`, { version:3 })
   await expect(send(path)).rejects.toMatchObject({ code:'ACCOUNT_NOT_FOUND' })

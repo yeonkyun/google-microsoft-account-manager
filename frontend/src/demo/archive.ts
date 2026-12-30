@@ -35,7 +35,7 @@ export function changeArchive(accounts: Account[], profiles: ReturnType<typeof c
   if (action !== 'archive' && !account.archivedAt) throw new ApiError('NOT_ARCHIVED', '보관 중인 계정만 처리할 수 있습니다.', 409)
   if (action === 'erase') {
     if (archiveInfo(account,records).blockers.length) throw new ApiError('ACTIVE', '남은 업무를 먼저 처리하세요.', 409)
-    if (!confirmed) throw new ApiError('REAUTH_REQUIRED','본인 확인이 필요합니다.', 403)
+    if (!confirmed) throw new ApiError('RECONFIRM_REQUIRED','본인 확인이 필요합니다.', 403)
     accounts.splice(accounts.indexOf(account), 1)
   } else {
     account.archivedAt = action === 'archive' ? new Date().toISOString() : null
