@@ -21,7 +21,7 @@ import static com.example.orbit.account.AccountInput.FIELDS;
 @Transactional
 class AccountController {
     record View(@JsonUnwrapped AccountSearch.Row account, String country, String recoveryEmail,
-                String phone, String memo, Object family, List<?> workspaces) {}
+                String phone, String memo, AccountRegistry.Family family, List<AccountRegistry.Workspace> workspaces) {}
     record Copy(@NotBlank String field) {}
     record Recorded(boolean recorded) {}
 
@@ -37,7 +37,7 @@ class AccountController {
         var membership = registry.memberships(List.of(account.id)).get(account.id);
         if (membership == null) throw new ApiProblem(HttpStatus.NOT_FOUND, "ACCOUNT_NOT_FOUND", "계정을 찾을 수 없습니다.");
         return new View(AccountSearch.Row.of(account, membership), account.country, account.recoveryEmail,
-                account.phone, account.memo, null, List.of());
+                account.phone, account.memo, registry.family(account.id), registry.workspaces(account.id));
     }
 
     @PostMapping

@@ -137,6 +137,18 @@ class SubscriptionController {
             if (tiers.isEmpty() || workspaceName == null || workspaceName.isEmpty() || workspaceName.contains("\0")) throw invalid();
         } else if (!tiers.isEmpty()) throw invalid();
         var cost = cost(input, plan, tiers);
+        if (current != null && plan.workspace()) {
+            var quantities = new HashMap<String, Long>();
+            for (var tier : tiers) quantities.put(tier.id(), tier.count().longValue());
+            jdbc.query("""
+                    SELECT tier_id, count(*) AS used FROM roster
+                    WHERE subscription_id = ? AND tier_id IS NOT NULL GROUP BY tier_id
+                    """, row -> {
+                if (row.getLong("used") > quantities.getOrDefault(row.getString("tier_id"), 0L)) {
+                    throw new ApiProblem(HttpStatus.CONFLICT, "SEATS_IN_USE", "배정 중인 좌석을 먼저 변경하세요.");
+                }
+            }, id);
+        }
         var custom = new HashMap<String, LocalDate>();
         for (var entry : input.custom().entrySet()) {
             var key = entry.getKey();

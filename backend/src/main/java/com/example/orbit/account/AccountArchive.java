@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 class AccountArchive {
     record Reference(String id, String name) {}
     record Archived(String id, String email, int version, Instant archivedAt, int trades,
-                    List<String> blockers, List<Reference> subscriptions) {}
+                    List<String> blockers, String groupId, List<Reference> subscriptions) {}
     record Change(Number version) {}
     record Saved(String id) {}
 
@@ -40,25 +40,37 @@ class AccountArchive {
 
     @GetMapping("/archive")
     List<Archived> list(@RequestParam String platformId) {
+        return archived(platformId, null);
+    }
+
+    private List<Archived> archived(String platformId, Long accountId) {
         var accounts = new LinkedHashMap<String, Archived>();
         jdbc.query("""
                 SELECT a.id, a.email, a.version, a.archived_at, s.id AS subscription_id,
+                    f.id AS group_id, f.id IS NOT NULL AND (f.used > 0 OR f.extra IS DISTINCT FROM 0) AS held,
+                    EXISTS (SELECT FROM roster WHERE subscription_id = s.id) AS team,
                     p.name || ' (' || p.currency || ')' AS label, s.ends_on IS NULL OR s.ends_on >= ? AS ongoing
                 FROM managed_account a LEFT JOIN subscription s ON s.account_id = a.id
                 LEFT JOIN plan p ON p.id = s.plan_id
-                WHERE a.provider = ? AND a.archived_at IS NOT NULL ORDER BY a.archived_at DESC, a.id, s.created_at, s.id
+                LEFT JOIN family_usage f ON f.owner_id = a.id
+                WHERE a.provider = ? AND a.archived_at IS NOT NULL AND (?::bigint IS NULL OR a.id = ?)
+                ORDER BY a.archived_at DESC, a.id, s.created_at, s.id
                 """, row -> {
             var id = row.getString("id");
             if (!accounts.containsKey(id)) {
+                var blockers = new ArrayList<String>();
+                if (row.getBoolean("held")) blockers.add("반환할 자리");
                 accounts.put(id, new Archived(id, row.getString("email"), row.getInt("version"),
-                        row.getTimestamp("archived_at").toInstant(), 0, new ArrayList<>(), new ArrayList<>()));
+                        row.getTimestamp("archived_at").toInstant(), 0, blockers, row.getString("group_id"), new ArrayList<>()));
             }
             var account = accounts.get(id);
             if (row.getString("subscription_id") != null) {
                 account.subscriptions().add(new Reference(row.getString("subscription_id"), row.getString("label")));
-                if (row.getBoolean("ongoing") && account.blockers().isEmpty()) account.blockers().add("이용 중인 구독");
+                var blockers = account.blockers();
+                if (row.getBoolean("ongoing") && !blockers.contains("이용 중인 구독")) blockers.addFirst("이용 중인 구독");
+                if (row.getBoolean("team") && !blockers.contains("팀 구성원")) blockers.add("팀 구성원");
             }
-        }, registry.today(), platformId);
+        }, registry.today(), platformId, accountId, accountId);
         return List.copyOf(accounts.values());
     }
 
@@ -76,10 +88,12 @@ class AccountArchive {
         }
         if (erase) confirmation.consume("erase", Long.toString(id));
         if (account.version != version || archive && account.archivedAt != null) throw conflict();
-        if (erase && jdbc.queryForObject("""
-                SELECT EXISTS (SELECT FROM subscription WHERE account_id = ? AND (ends_on IS NULL OR ends_on >= ?))
-                """, Boolean.class, id, registry.today())) {
-            throw new ApiProblem(HttpStatus.CONFLICT, "ACTIVE", "남은 업무를 먼저 처리하세요.");
+        if (erase) {
+            var current = archived(account.provider, id);
+            if (current.isEmpty()) throw conflict();
+            if (!current.getFirst().blockers().isEmpty()) {
+                throw new ApiProblem(HttpStatus.CONFLICT, "ACTIVE", "남은 업무를 먼저 처리하세요.");
+            }
         }
 
         jdbc.update("""
