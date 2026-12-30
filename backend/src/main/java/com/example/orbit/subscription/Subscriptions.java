@@ -71,7 +71,7 @@ public class Subscriptions {
         return jdbc.query("""
                 SELECT s.*, coalesce(a.email, '삭제된 계정') AS email, a.id IS NULL AS deleted,
                        a.id IS NULL OR a.archived_at IS NOT NULL AS archived
-                FROM subscription s LEFT JOIN managed_account a ON s.account_id = a.id
+                FROM subscription_schedule s LEFT JOIN managed_account a ON s.account_id = a.id
                 WHERE s.provider = ? AND (?::text IS NULL OR s.id = ?) ORDER BY s.created_at, s.id
                 """, (row, i) -> {
             var key = row.getString("id");

@@ -160,6 +160,33 @@ class SubscriptionTest {
     }
 
     @Test
+    void explicitMaintenanceCanEndBeforeThePaidPeriodWithoutDeactivatingTheSubscription() throws Exception {
+        var provider = platform("Early limit");
+        var owner = account(provider, "early");
+        var input = subscription(provider, owner, create("/plans", plan(provider)));
+        input.putAll(Map.of("paidThrough", "2026-12-31", "maintainUntil", "2026-09-30"));
+        var saved = api.post("/subscriptions", input, 201);
+        assertEquals("2026-09-30", saved.get("through").asString());
+        input.put("maintainUntil", "2025-12-31");
+        var updated = change("PATCH", "/subscriptions/" + saved.get("id").asString(), input, 200);
+        assertEquals("2025-12-31", updated.get("through").asString());
+        assertEquals(1, api.get("/accounts/" + owner).get("plans").size());
+    }
+
+    @Test
+    void privatePlansHaveNoBuyerLimitButRetainTheOperatorsSchedule() throws Exception {
+        var provider = platform("Private plan");
+        var plan = plan(provider);
+        plan.putAll(Map.of("mode", "none", "monthlyWon", 0));
+        var input = subscription(provider, account(provider, "owner"), create("/plans", plan));
+        input.putAll(Map.of("sharing", false, "verified", false));
+        var saved = api.post("/subscriptions", input, 201);
+        assertEquals("", saved.get("through").asString());
+        assertEquals("2026-01-30", saved.get("paidThrough").asString());
+        assertEquals("2026-01-31", saved.get("nextBill").asString());
+    }
+
+    @Test
     void datesLimitSupplyWithoutTreatingTheNextBillAsAnEndOrAnUnconfirmedBenefitAsValid() throws Exception {
         var provider = platform("Limits");
         var rule = create("/reminders", Map.of("platformId", provider, "name", "재확인", "active", true, "days", 1));

@@ -83,10 +83,6 @@ CREATE TABLE subscription (
     workspace_name text,
     version integer NOT NULL DEFAULT 0 CHECK (version >= 0),
     created_at timestamptz NOT NULL DEFAULT now(),
-    through_date date GENERATED ALWAYS AS (
-        CASE WHEN deal = 'regular' OR benefit_end IS NOT NULL
-             THEN least(greatest(paid_through, maintain_until), ends_on, benefit_end) END
-    ) STORED,
     active_period daterange GENERATED ALWAYS AS (daterange(starts_on, ends_on, '[]')) STORED,
     UNIQUE (id, provider),
     FOREIGN KEY (account_id, provider) REFERENCES account_ref (id, provider),
@@ -95,6 +91,11 @@ CREATE TABLE subscription (
 
 CREATE INDEX subscription_account ON subscription (account_id);
 CREATE INDEX subscription_plan ON subscription (plan_id);
+
+CREATE VIEW subscription_schedule AS
+SELECT s.*, CASE WHEN p.sharing_mode <> 'none' AND (s.deal = 'regular' OR s.benefit_end IS NOT NULL)
+                 THEN least(coalesce(s.maintain_until, s.paid_through), s.ends_on, s.benefit_end) END AS through_date
+FROM subscription s JOIN plan p ON p.id = s.plan_id;
 
 CREATE TABLE subscription_reminder (
     subscription_id text NOT NULL,

@@ -58,7 +58,8 @@ function Editor({ accounts,plans,rules,current }: {
   const cost = perSeat ? seatCost(draft.tiers,currency) : draft.cost
   const valid = validCost(cost,currency)
   const linked = rules.filter(r => plan.reminderIds.includes(r.id))
-  const dates = reminderDates({ ...draft,plan,email:'',archived:false },linked)
+  const preview = { ...draft,plan,email:'',archived:false }
+  const dates = reminderDates(preview,linked)
   function update(changes:Partial<Contract>) { set({ ...draft,plan,...changes }) }
   function price(id:string, changes:Partial<SeatTier>) {
     update({ tiers:draft.tiers.map(t => t.id === id ? { ...t,...changes } : t) })
@@ -144,11 +145,13 @@ function Editor({ accounts,plans,rules,current }: {
         </section>
       </div>
       <aside className={s.panel} aria-label="구독 미리보기">
-        <h2>{workspace ? '구독 비용 예상':'제공 가능 기한'}</h2>
-        <strong>{workspace ? `${draft.tiers.reduce((sum,t) => sum+t.count,0)}석 · ${valid ? money(cost,currency):'단가 확인'}`
-          : through(draft) || '확인 필요'}</strong>
-        <p className={s.muted}>{workspace ? '구매한 전체 좌석을 합산합니다. 저장해도 실제 좌석 수는 바뀌지 않습니다.'
-          : '유지 계획과 확인한 혜택 한도, 종료일을 함께 반영합니다.'}</p>
+        {plan.mode !== 'none' && <>
+          <h2>{workspace ? '구독 비용 예상':'제공 가능 기한'}</h2>
+          <strong>{workspace ? `${draft.tiers.reduce((sum,t) => sum+t.count,0)}석 · ${valid ? money(cost,currency):'단가 확인'}`
+            : through(preview) || '확인 필요'}</strong>
+          <p className={s.muted}>{workspace ? '구매한 전체 좌석을 합산합니다. 저장해도 실제 좌석 수는 바뀌지 않습니다.'
+            : '유지 계획과 확인한 혜택 한도, 종료일을 함께 반영합니다.'}</p>
+        </>}
         <h2>오늘 할 일 표시</h2>
         {dates.map(d => <p key={d.id}>{d.name} · {d.from}부터</p>)}
         {!dates.length && <p>날짜를 입력한 알림이 없습니다.</p>}

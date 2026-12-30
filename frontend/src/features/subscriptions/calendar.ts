@@ -31,9 +31,9 @@ export function cycleAt(s:Subscription,date:string,step=1) {
   return { start:boundary(0), end:(months:number) => shiftDay(boundary(months),-1) }
 }
 
-export function through(s: Contract) {
-  if (s.deal !== 'regular' && !s.benefitEnd) return ''
-  const limit = [s.maintainUntil, s.paidThrough].sort()[1]
+export function through(s: Subscription) {
+  if (s.plan.mode === 'none' || (s.deal !== 'regular' && !s.benefitEnd)) return ''
+  const limit = s.maintainUntil || s.paidThrough
   return [limit,s.endsOn,s.deal === 'regular' ? '' : s.benefitEnd].filter(Boolean).sort()[0] || ''
 }
 
