@@ -348,3 +348,18 @@ test('기존 자리에 다른 상품을 등록해도 같은 초대가 두 번 �
   await expect(page.getByText(/기존 자리 2 · Google One 2TB 추가/)).toBeVisible()
   await expect(page.getByRole('link',{name:/그룹 02 · 자리/})).toHaveCount(1)
 })
+
+test('첫 인증 앱 연결은 좁은 화면에서도 키 입력과 스캔을 모두 지원한다', async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await story(page, 'session--setup')
+  const qr = page.getByRole('img', {name:'인증 앱 연결용 QR 코드'})
+  await expect(qr).toBeVisible({timeout: 8000})
+  await expect.poll(() => qr.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  const reveal = page.getByText('직접 입력할 설정 키 보기')
+  await reveal.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('ORBIT-PREVIEW-ONLY')).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel(/인증 코드/)).toBeFocused()
+  await checkLayout(page)
+})
