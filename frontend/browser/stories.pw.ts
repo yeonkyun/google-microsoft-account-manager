@@ -207,6 +207,30 @@ test('모바일에서 Tab으로 이동한 계정 메모가 하단 메뉴에 가�
   await expect.poll(() => memo.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(top)
 })
 
+test('모바일 구독 시작일을 하단 메뉴 위로 스크롤한다',async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await story(page,'plans--add-subscription')
+  await page.getByLabel(/실제 구독료/).focus()
+  await page.keyboard.press('Tab')
+  const start = page.getByLabel(/구독 시작일/)
+  await expect(start).toBeFocused()
+  const dock = page.getByRole('navigation',{name:'빠른 이동'})
+  const top = await dock.evaluate(el => el.getBoundingClientRect().top)
+  await expect.poll(() => start.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(top)
+})
+
+test('대시보드에서 다시 위로 이동할 때 할 일 링크가 상단 바에 가리지 않는다',async ({page}) => {
+  await page.setViewportSize({width:1280,height:720})
+  await story(page,'dashboard--default')
+  const link = page.getByRole('link',{name:/전체 보기/}).and(page.locator('[href^="/tasks"]'))
+  await expect(link).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0,document.documentElement.scrollHeight))
+  await link.focus()
+  await expect(link).toBeFocused()
+  const bottom = await page.getByRole('banner').evaluate(el => el.getBoundingClientRect().bottom)
+  await expect.poll(() => link.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(bottom)
+})
+
 test('여러 줄 메모는 전화번호와 같은 라벨 간격과 글자 크기를 유지한다',async ({page}) => {
   await story(page,'accounts--edit')
   const memo = page.getByRole('textbox',{name:'메모'})

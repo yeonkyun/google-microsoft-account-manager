@@ -151,7 +151,6 @@
 }
 @media (max-width: 767px) {
   .field input, .field select, .field textarea, .field[data-compact] :is(input, select) { font-size: 16px; }
-  .field textarea { scroll-margin-bottom: calc(88px + env(safe-area-inset-bottom)); }
   .field input[type="search"] {
     min-height: 48px;
     padding-left: 44px;
