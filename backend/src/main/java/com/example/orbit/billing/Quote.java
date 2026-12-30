@@ -8,6 +8,7 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
+import java.util.function.Supplier;
 
 import com.example.orbit.shared.ApiProblem;
 import com.example.orbit.subscription.PlanCatalog;
@@ -46,12 +47,17 @@ public record Quote(@NotBlank String subscriptionId, @NotBlank String name, @Not
     }
 
     static LocalDate date(String value) {
+        return date(value, Quote::invalid);
+    }
+
+    static LocalDate date(String value, Supplier<ApiProblem> invalid) {
+        if (value == null || value.length() != 10) throw invalid.get();
         try {
             var date = LocalDate.parse(value);
-            if (value.length() != 10 || date.getYear() < 1000) throw invalid();
+            if (date.getYear() < 1000) throw invalid.get();
             return date;
         } catch (DateTimeParseException error) {
-            throw invalid();
+            throw invalid.get();
         }
     }
 
@@ -71,10 +77,14 @@ public record Quote(@NotBlank String subscriptionId, @NotBlank String name, @Not
         }
         long base = monthly * count;
         if (!PlanCatalog.safeInteger(base)) return null;
-        long amount = BigDecimal.valueOf(monthly).multiply(BigDecimal.valueOf(30L * count - Math.min(30, days)))
-                .divide(BigDecimal.valueOf(30), 0, RoundingMode.HALF_UP).longValueExact();
+        long amount = prorated(monthly, count, days);
         return new Quote(request.subscriptionId, name, request.start, end.toString(), count, firstEnd.toString(),
                 period.start().toString(), request.basis, days, monthly, base, base - amount, amount);
+    }
+
+    static long prorated(long monthly, int months, long days) {
+        return BigDecimal.valueOf(monthly).multiply(BigDecimal.valueOf(30L * months - Math.min(30, days)))
+                .divide(BigDecimal.valueOf(30), 0, RoundingMode.HALF_UP).longValueExact();
     }
 
     // 말일 보정이 필요한 달에도 다음 경계는 원래 기준일에서 구한다.

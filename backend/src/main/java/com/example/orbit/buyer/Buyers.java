@@ -57,9 +57,9 @@ public class Buyers {
         return buyer;
     }
 
-    public void changed(Buyer buyer, String item, String action) {
+    public long changed(Buyer buyer, String item, String action) {
         jdbc.update("UPDATE buyer SET version = version + 1 WHERE id = ?", buyer.id());
-        activity.record(buyer.provider(), buyer.id(), item, action);
+        return activity.record(buyer.provider(), buyer.id(), item, action);
     }
 
     void edit(Buyer buyer, Profile input) {

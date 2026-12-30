@@ -176,7 +176,7 @@ class SubscriptionController {
             if (jdbc.queryForObject("""
                     SELECT EXISTS (
                         SELECT FROM term t JOIN subscription_schedule s ON s.id = t.subscription_id
-                        WHERE s.id = ? AND t.ends_on >= ? AND (NOT s.sharing OR NOT s.verified
+                        WHERE s.id = ? AND NOT t.canceled AND t.ends_on >= ? AND (NOT s.sharing OR NOT s.verified
                             OR s.through_date IS NULL OR s.through_date < t.ends_on OR s.starts_on > t.starts_on)
                     )
                     """, Boolean.class, id, registry.today())) {

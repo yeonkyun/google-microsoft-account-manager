@@ -2,8 +2,6 @@ package com.example.orbit.billing;
 
 import java.sql.Timestamp;
 import java.time.InstantSource;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 
 import com.example.orbit.account.AccountRegistry;
@@ -45,33 +43,31 @@ public class Payments {
             var buyer = buyers.lock(id, input.version());
             var bill = input.orderId() == null || input.orderId().isEmpty() ? null : input.orderId();
             var total = bill == null ? null : jdbc.queryForObject("""
-                    SELECT sum(charge_won) FROM term WHERE buyer_id = ? AND bill_id = ?
+                    SELECT sum(charge_won) FROM term WHERE NOT canceled AND buyer_id = ? AND bill_id = ?
                     AND NOT EXISTS (SELECT FROM payment WHERE bill_id = ?)
                     """, Long.class, id, bill, bill);
             if (bill != null && (total == null || total == 0)) {
                 throw new ApiProblem(HttpStatus.CONFLICT, "BILL_CLOSED", "입금 대기 중인 청구만 선택하세요.");
             }
-            boolean link = input.paymentId() != null;
-            var payment = link ? link(id, bill, total, input)
-                    : receive(id, bill, total, input.payer(), new Receipt(input.amount(), input.date(), input.memo()));
-            buyers.changed(buyer, bill == null ? "미배정 입금" : "입금", link ? "연결" : "확인");
+            var payment = record(id, bill, total, input);
+            buyers.changed(buyer, bill == null ? "미배정 입금" : "입금", input.paymentId() == null ? "확인" : "연결");
             return new Saved(payment);
         });
+    }
+
+    String record(String buyer, String bill, Long total, Input input) {
+        return input.paymentId() != null ? link(buyer, bill, total, input)
+                : receive(buyer, bill, total, input.payer(), new Receipt(input.amount(), input.date(), input.memo()));
     }
 
     public String receive(String buyer, String bill, Long total, String payer, Receipt receipt) {
         var memo = receipt.memo() == null ? "" : receipt.memo().strip();
         if (!PlanCatalog.safeInteger(receipt.amount()) || payer == null || payer.isBlank() || payer.contains("\0")
-                || receipt.date() == null || memo.contains("\0")) throw invalid();
+                || memo.contains("\0")) throw invalid();
         long actual = ((Number) receipt.amount()).longValue();
         if (actual == 0 || total != null && (total == 0 || actual != total && memo.isEmpty())) throw invalid();
-        LocalDate date;
-        try {
-            date = LocalDate.parse(receipt.date());
-        } catch (DateTimeParseException error) {
-            throw invalid();
-        }
-        if (receipt.date().length() != 10 || date.getYear() < 1000 || date.isAfter(registry.today())) throw invalid();
+        var date = Quote.date(receipt.date(), this::invalid);
+        if (date.isAfter(registry.today())) throw invalid();
         return jdbc.queryForObject("""
                 INSERT INTO payment (buyer_id, bill_id, actual_won, payer, paid_on, confirmed_at, memo)
                 VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id
@@ -84,6 +80,7 @@ public class Payments {
                 || input.date() != null || memo.contains("\0") || jdbc.update("""
                 UPDATE payment SET bill_id = ?, memo = concat_ws(' · ', nullif(memo, ''), nullif(?, ''))
                 WHERE id = ? AND buyer_id = ? AND bill_id IS NULL AND (actual_won = ? OR ? <> '')
+                AND NOT EXISTS (SELECT FROM refund WHERE payment_id = payment.id AND status <> 'withdrawn')
                 """, bill, memo, input.paymentId(), buyer, total, memo) != 1) {
             throw new ApiProblem(HttpStatus.CONFLICT, "INVALID_LINK", "본인의 미배정 입금과 연결 동의, 차액 처리 메모를 확인하세요.");
         }
