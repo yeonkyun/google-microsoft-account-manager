@@ -9,7 +9,10 @@ async function story(page:Page,id:string) {
 
 async function checkLayout(page:Page) {
   await page.evaluate(() => document.fonts.ready)
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+  await expect.poll(() => page.evaluate(() => {
+    const root = document.documentElement
+    return root.scrollWidth - root.clientWidth
+  })).toBeLessThanOrEqual(1)
   const {violations} = await new AxeBuilder({page}).include('#storybook-root').analyze()
   expect(violations.map(v => [v.id,v.nodes.map(n => n.target)])).toEqual([])
 }
@@ -69,14 +72,23 @@ test('사이드바의 하위 메뉴를 들여쓰고 화면에 맞는 빠른 이�
 })
 
 test('PC에서 목록과 두 영역을 같이 보는 화면의 폭을 구분한다',async ({page}) => {
-  await page.setViewportSize({width:1920,height:945})
-  for (const [id,width] of [
-    ['dashboard--default',1667],['buyers--enroll',1667],['accounts--profiles',1667],['cash--overview',1667],
-    ['accounts--list',1480],['accounts--archive',1480],['plans--catalog',1480],['activity--history',1480],
+  const sidebar = 221
+  for (const [maxWidth,padding,stories] of [
+    [1667,16,['dashboard--default','buyers--enroll','accounts--profiles','cash--overview']],
+    [1480,20,['accounts--list','accounts--archive','plans--catalog','activity--history']],
   ] as const) {
-    await story(page,id)
-    await expect(page.locator('main h1'),id).toBeVisible()
-    await expect(page.locator('main > :first-child'),id).toHaveCSS('width',`${width}px`)
+    for (const id of stories) {
+      await story(page,id)
+      await expect(page.locator('main h1'),id).toBeVisible()
+      for (const width of [1280,1920,2180]) {
+        await page.setViewportSize({width,height:945})
+        await expect.poll(async () => {
+          const [client,actual] = await page.locator('main > :first-child').evaluate(el =>
+            [document.documentElement.clientWidth,el.getBoundingClientRect().width])
+          return actual - Math.min(maxWidth,client - sidebar - padding*2)
+        },{message:`${id} · ${width}px`}).toBe(0)
+      }
+    }
   }
 })
 
