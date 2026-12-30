@@ -252,7 +252,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
       audit.record(account.platformId,account.id,field[1],'복사')
       return { recorded:true }
     }
-    const history = {subscriptions,families,buyers}
+    const history = {subscriptions,families,buyers,charges}
     if (url.pathname === '/archive') return accounts
       .filter(a => a.platformId === url.searchParams.get('platformId') && a.archivedAt).map(a => archiveInfo(a,history))
     const action = /^\/accounts\/([^/]+)\/(archive|restore|erase)$/.exec(path)

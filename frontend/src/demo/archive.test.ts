@@ -7,6 +7,20 @@ import { createDemo } from './server'
 import type { Account, Results } from '../features/accounts/model'
 import {billable} from '../features/cash/costs'
 
+test('카드 청구가 미확정이면 삭제를 보류하고 확정 후에도 거래 건수를 유지한다',async () => {
+  const send = createDemo()
+  await send('/accounts/4/archive',{version:0})
+  const read = async () => (await send('/archive?platformId=google') as {id:string;trades:number;blockers:string[]}[])
+    .find(a => a.id === '4')
+  const before = await read()
+  expect(before?.blockers).toContain('청구 미확정')
+  expect(before?.trades).toBeGreaterThan(0)
+  await send('/charges',{id:'4',won:9350},'POST','confirm')
+  const after = await read()
+  expect(after?.blockers).not.toContain('청구 미확정')
+  expect(after?.trades).toBe(before?.trades)
+})
+
 test('보관은 구독을 해지하지 않아 결제 예정과 알림을 유지한다',async () => {
   const send = createDemo()
   const read = async () => (await send('/subscriptions?platformId=google') as Subscription[])[1]

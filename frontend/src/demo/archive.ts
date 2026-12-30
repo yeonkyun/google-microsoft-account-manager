@@ -1,4 +1,5 @@
 import type { Account } from '../features/accounts/model'
+import type { Charge } from '../features/cash/costs'
 import type { BuyerRecord } from '../features/buyers/model'
 import { pendingRefund } from '../features/buyers/refunds'
 import { type Family, occupied } from '../features/groups/model'
@@ -7,16 +8,18 @@ import { day } from '../shared/dates'
 import { ApiError } from '../shared/http/request'
 import type { createProfiles } from './profiles'
 
-type Records = { subscriptions:Subscription[]; families:Family[]; buyers:BuyerRecord[] }
+type Records = { subscriptions:Subscription[]; families:Family[]; buyers:BuyerRecord[]; charges:Charge[] }
 
-export function archiveInfo(account: Account,{subscriptions,families,buyers}:Records) {
+export function archiveInfo(account: Account,{subscriptions,families,buyers,charges}:Records) {
   const today = day()
   const subs = subscriptions.filter(s => s.accountId === account.id)
   const ids = new Set(subs.map(s => s.id))
   const family = families.find(g => g.accountId === account.id)
   const terms = buyers.flatMap(b => b.terms.filter(t => ids.has(t.subscriptionId)))
   const orders = new Set(terms.map(t => t.orderId))
+  const costs = charges.filter(c => ids.has(c.subscriptionId))
   const blockers = []
+  if (costs.some(c => c.won === null)) blockers.push('청구 미확정')
   if (subs.some(s => !s.endsOn || s.endsOn >= today)) blockers.push('이용 중인 구독')
   if (terms.some(t => !t.canceled && t.end >= today)) blockers.push('남은 이용 기간')
   if (family && (occupied(family).length || family.extra !== 0)) blockers.push('반환할 자리')
@@ -25,7 +28,7 @@ export function archiveInfo(account: Account,{subscriptions,families,buyers}:Rec
     blockers.push('처리 중인 환불')
   }
   return { id: account.id, email: account.email, version: account.version, archivedAt: account.archivedAt,
-    trades: orders.size, blockers, groupId:family?.id, subscriptions:subs.map(s => ({id:s.id,name:planName(s.plan)})) }
+    trades: orders.size + costs.length, blockers, groupId:family?.id, subscriptions:subs.map(s => ({id:s.id,name:planName(s.plan)})) }
 }
 
 export function changeArchive(accounts: Account[], profiles: ReturnType<typeof createProfiles>, id: string,
