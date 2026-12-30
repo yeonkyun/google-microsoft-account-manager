@@ -43,6 +43,7 @@ export function reminderDates(s:Subscription,rules:Reminder[]) {
     const date = r.kind === 'billing' ? s.nextBill : r.kind === 'custom' ? s.custom[r.id] :
       (r.kind === 'trial' && s.deal === 'trial') || (r.kind === 'benefit' && s.deal === 'student') ? s.benefitEnd : ''
     if (!date || (s.endsOn && date > s.endsOn)) return []
+    if (r.kind === 'billing' && s.deal !== 'regular' && s.benefitEnd && date > s.benefitEnd) return []
     return [{ id:r.id, name:r.name, date, from:shiftDay(date,-r.days) }]
   })
 }

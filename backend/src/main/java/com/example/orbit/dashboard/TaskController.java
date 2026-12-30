@@ -117,13 +117,23 @@ class TaskController {
                     row.getInt("unpaid") + "건 · " + won(row.getLong("total")), "입금 확인", targets.get(buyer), "/buyers/" + buyer));
         }, provider);
         jdbc.query("""
+                WITH held AS (
+                    SELECT t.assignment_id, t.ends_on,
+                        CASE WHEN t.ends_on < ?::date THEN NULL
+                             WHEN p.balance = 0 AND (t.starts_on >= ?::date OR EXISTS (
+                                 SELECT FROM refund WHERE payment_id = p.id AND status = 'sent' AND reason = 'failure'
+                             )) THEN 'refunded'
+                             WHEN p.id IS NOT NULL OR NOT EXISTS (
+                                 SELECT FROM term u WHERE u.bill_id = t.bill_id AND NOT u.canceled AND u.charge_won > 0
+                             ) THEN 'ready' END AS invitation
+                    FROM term t LEFT JOIN payment_balance p ON p.bill_id = t.bill_id
+                    WHERE t.provider = ? AND NOT t.canceled
+                )
                 SELECT a.id, a.buyer_id, a.status, a.email, f.name, max(t.ends_on) AS last_day,
-                    bool_or(t.ends_on >= ?::date AND (p.id IS NOT NULL OR NOT EXISTS (
-                        SELECT FROM term u WHERE u.bill_id = t.bill_id AND NOT u.canceled AND u.charge_won > 0
-                    ))) AS ready,
+                    bool_or(t.invitation = 'ready') AS ready, bool_or(t.invitation = 'refunded') AS refunded,
                     (SELECT sent_on FROM invitation WHERE assignment_id = a.id ORDER BY id DESC LIMIT 1) AS sent_on
                 FROM assignment a JOIN family f ON f.id = a.family_id
-                LEFT JOIN latest_term t ON t.assignment_id = a.id LEFT JOIN payment p ON p.bill_id = t.bill_id
+                LEFT JOIN held t ON t.assignment_id = a.id
                 WHERE a.buyer_provider = ? AND a.released_at IS NULL
                 GROUP BY a.id, f.name ORDER BY a.created_at, a.id
                 """, row -> {
@@ -143,18 +153,22 @@ class TaskController {
                 boolean missing = row.getString("email").isEmpty();
                 tasks.add(new Task(id, 2, false, missing ? "초대 이메일" : "초대 대기", today,
                         missing ? "구매자에게 받은 주소를 등록하세요." : "초대 발송 결과를 기록하세요.", "구매자 보기", target, path));
+            } else if (status.equals("ready") && row.getBoolean("refunded")) {
+                tasks.add(new Task(id, 3, false, "계약 확인", today, "전액 환불 후 신청 취소와 자리 반환 여부를 확인하세요.",
+                        "구매자 보기", target, path));
             } else if (status.equals("sent")) {
                 tasks.add(new Task(id, 7, false, "수락 대기", Objects.toString(row.getString("sent_on"), ""),
                         row.getString("name") + " · 가입 결과 확인", "구매자 보기", target, path));
             }
-        }, today, provider);
+        }, today, today, provider, provider);
     }
 
     private void schedules(List<Task> tasks, String provider, LocalDate today) {
         jdbc.query("""
                 WITH schedule AS (
                     SELECT s.id, a.email, p.name AS plan, s.ends_on, r.id AS rule, r.kind, r.name, r.days,
-                        CASE WHEN r.kind = 'billing' AND (s.deal = 'regular' OR s.next_bill <= s.benefit_end) THEN s.next_bill
+                        CASE WHEN r.kind = 'billing' AND (s.deal = 'regular' OR s.benefit_end IS NULL OR s.next_bill <= s.benefit_end)
+                             THEN s.next_bill
                              WHEN r.kind = 'trial' AND s.deal = 'trial' OR r.kind = 'benefit' AND s.deal = 'student' THEN s.benefit_end
                              WHEN r.kind = 'custom' THEN d.due_on END AS due
                     FROM subscription s JOIN managed_account a ON a.id = s.account_id

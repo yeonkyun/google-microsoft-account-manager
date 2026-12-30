@@ -220,16 +220,33 @@ class BillingTest {
         var saved = post("refunds", send, "paid", 201);
         assertEquals(saved, post("refunds", send, "paid", 200));
         assertEquals(1, read().get("payments").get(0).get("refunds").size());
+        var tasks = api.get("/tasks?platformId=" + provider);
+        assertEquals(1, tasks.size());
+        assertEquals("계약 확인", tasks.get(0).get("category").asString());
+        assertEquals("ready", read().get("seats").get(0).get("status").asString());
         post("refunds", request(4, "failure"), "again", 400);
         release(1, 409);
         cancel.put("version", 4);
         edit(cancel, 200);
+        assertEquals("이용 종료", api.get("/tasks?platformId=" + provider).get(0).get("category").asString());
         release(1, 200);
         var b = read();
         assertTrue(b.get("terms").get(0).get("canceled").asBoolean());
         var refund = b.get("payments").get(0).get("refunds").get(0);
         assertEquals("sent", refund.get("status").asString());
         assertEquals("2026-01-01", refund.get("date").asString());
+    }
+
+    @Test
+    void refundingOnlyTheRenewalLeavesThePaidCurrentTermInvitable() throws Exception {
+        enroll(38400);
+        post("renewals", renewal(1, 0), "renew", 201);
+        var b = read();
+        payment = paymentFor(b, b.get("terms").get(1)).get("id").asString();
+        var id = post("refunds", request(2, "withdrawal"), "request", 201).get("id").asString();
+        post("refunds", confirm(3, id, 14400), "confirm", 201);
+        post("refunds", transfer(4, id, 14400), "send", 201);
+        assertEquals("초대 대기", api.get("/tasks?platformId=" + provider).get(0).get("category").asString());
     }
 
     @Test
@@ -521,6 +538,7 @@ class BillingTest {
         quote.putAll(Map.of("start", "2026-07-31", "cycleStart", "2026-07-01", "firstEnd", "2026-07-31", "basis", "2026-07-31",
                 "months", 1, "base", 4800, "days", 30, "amount", 0, "deduction", 4800));
         enroll(0);
+        assertEquals("초대 대기", api.get("/tasks?platformId=" + provider).get(0).get("category").asString());
         release(1, 409);
         edit(Map.of("id", term, "version", 1, "cancel", true, "reason", " "), 400);
         edit(Map.of("id", term, "version", 1, "cancel", "true", "reason", "이용 전 취소"), 400);

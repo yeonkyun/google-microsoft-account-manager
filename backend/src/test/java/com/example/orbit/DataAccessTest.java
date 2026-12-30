@@ -157,6 +157,32 @@ class DataAccessTest {
     }
 
     @Test
+    void equalExpiryDatesKeepTheFirstSubscriptionOrderAfterRenewal() throws Exception {
+        var plan = create("/plans", Map.of("platformId", provider, "name", "Extra", "currency", "JPY", "cost", "1000",
+                "monthlyWon", 4800, "mode", "group", "cycle", 1, "workspace", false));
+        contract.put("planId", plan);
+        var extra = create("/subscriptions", contract);
+        var group = create("/groups", Map.of("platformId", provider, "accountId", owner, "name", "Group",
+                "capacity", 1, "extra", 0, "subscriptionIds", List.of(subscription, extra)));
+        var first = new HashMap<String, Object>(Map.of("subscriptionId", subscription, "name", "Family", "start", "2025-12-01",
+                "end", "2025-12-31", "cycleStart", "2025-12-01", "firstEnd", "2025-12-31", "basis", "full"));
+        first.putAll(Map.of("monthlyWon", 4800, "days", 0, "months", 1, "base", 4800, "deduction", 0, "amount", 4800));
+        var second = new HashMap<>(first);
+        second.putAll(Map.of("subscriptionId", extra, "name", "Extra", "months", 2, "base", 9600, "amount", 9600, "end", "2026-01-31"));
+        var order = Map.of("platformId", provider, "groupId", group, "version", 0, "payer", "가상",
+                "contact", Map.of("channelId", "open", "value", "바다"), "email", "",
+                "lines", List.of(first, second), "payment", Map.of("amount", 14400, "date", "2025-12-01"));
+        var id = api.send("POST", "/enrollments", order, csrf, 201, provider).get("id").asString();
+        var term = api.get("/buyers?platformId=" + provider).get(0).get("terms").get(0).get("id").asString();
+        var line = Map.of("previous", term, "months", 1, "start", "2026-01-01", "end", "2026-01-31",
+                "amount", 4800, "monthlyWon", 4800, "credit", 0, "name", "Family");
+        var renewal = Map.of("version", 1, "lines", List.of(line), "payment", Map.of("amount", 4800, "date", "2026-01-01", "payer", "가상"));
+        api.send("POST", "/buyers/" + id + "/renewals", renewal, csrf, 201, provider);
+        var rows = export("buyers", List.of(id), List.of("이용 구독", "가까운 만료일"), 200);
+        assertEquals(json.valueToTree(List.of("Family · Extra", "2026-01-31")), rows.get(1));
+    }
+
+    @Test
     void buyersAndCashUseCurrentPrimaryContactAndOnlyConfirmedAmountsInTheSelectedMonth() throws Exception {
         var group = create("/groups", Map.of("platformId", provider, "accountId", owner, "name", "Group",
                 "capacity", 1, "extra", 0, "subscriptionIds", List.of(subscription)));

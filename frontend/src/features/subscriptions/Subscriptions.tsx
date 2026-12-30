@@ -35,7 +35,7 @@ export function Subscriptions() {
   ]
   const predicate = filters.find(f => f.key === focus)?.match || filters[0].match
   const items = all.filter(row => predicate(row) &&
-    (!share || share === (row.plan.workspace ? 'team':row.sharing ? 'yes':'no')) && (!plan || plan === row.planId) &&
+    (!share || share === shareLabel(row,today)) && (!plan || plan === row.planId) &&
     (!deal || deal === row.deal) && [row.email, row.plan.name,row.workspaceName].some(v => v.toLowerCase().includes(search.trim().toLowerCase())))
   const key = order === 'benefitEnd' ? 'benefitEnd' : 'nextBill'
   items.sort((a,b) => (a[key] || 'z').localeCompare(b[key] || 'z') || a.id.localeCompare(b.id))
@@ -66,8 +66,8 @@ export function Subscriptions() {
           {Array.from(new Map(all.map(r => [r.planId,planName(r.plan)])),([id,label]) => <option key={id} value={id}>{label}</option>)}
         </SelectField>
         <SelectField label="공유 여부" compact value={share} onChange={e => filter({share:e.target.value})}>
-          <option value="">공유 여부</option><option value="yes">공유 중</option><option value="no">미공유</option>
-          <option value="team">워크스페이스</option>
+          <option value="">공유 여부</option>
+          {['공유 중','개인','워크스페이스','시작 전','종료','보관'].map(label => <option key={label}>{label}</option>)}
         </SelectField>
         <SelectField label="혜택 구분" compact value={deal} onChange={e => filter({deal:e.target.value})}>
           <option value="">모든 혜택</option>

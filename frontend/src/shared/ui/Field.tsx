@@ -12,13 +12,14 @@ type TextProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'size'> & {
   type?: 'text' | 'email' | 'search' | 'tel' | 'url' | 'password' | 'date' | 'number'
 }
 
+type AreaProps = ComponentPropsWithRef<'textarea'>
 type SelectProps = Omit<ComponentPropsWithRef<'select'>, 'multiple' | 'size'>
 
 function Field({ label, hint, error, compact, ...control }: FieldProps & (
-  { input: TextProps } | { select: SelectProps }
+  { input: TextProps } | { select: SelectProps } | { textarea: AreaProps }
 )) {
   const generatedId = useId()
-  const props = 'input' in control ? control.input : control.select
+  const props = 'input' in control ? control.input : 'select' in control ? control.select : control.textarea
   const id = props.id ?? generatedId
   const message = error || hint
   const description = [props['aria-describedby'], message && `${id}-message`].filter(Boolean).join(' ')
@@ -35,7 +36,8 @@ function Field({ label, hint, error, compact, ...control }: FieldProps & (
       </label>
       {'input' in control
         ? <input {...control.input} {...attributes} />
-        : <select {...control.select} {...attributes} />}
+        : 'select' in control ? <select {...control.select} {...attributes} />
+        : <textarea {...control.textarea} {...attributes} />}
       {message && (
         <span id={`${id}-message`} role={error ? 'alert' : undefined}>{message}</span>
       )}
@@ -45,6 +47,10 @@ function Field({ label, hint, error, compact, ...control }: FieldProps & (
 
 export function TextField({ label, hint, error, compact, ...input }: FieldProps & TextProps) {
   return <Field {...{ label, hint, error, compact, input }} />
+}
+
+export function TextAreaField({ label, hint, error, compact, ...textarea }: FieldProps & AreaProps) {
+  return <Field {...{ label, hint, error, compact, textarea }} />
 }
 
 export function SelectField({ label, hint, error, compact, ...select }: FieldProps & SelectProps) {

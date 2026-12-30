@@ -1,6 +1,6 @@
 @import "../styles/tokens.css";
 
-.button, .field input, .field select, .badge {
+.button, .field input, .field select, .field textarea, .badge {
   box-sizing: border-box;
   margin: 0;
   border-radius: var(--radius-control);
@@ -102,8 +102,8 @@
 }
 .field :is(input:read-only, :disabled) { background-color: var(--orbit-subtle); }
 .field :disabled { color: var(--orbit-muted); opacity: 1; cursor: not-allowed; }
-.field :is(input, select):focus { border-color: var(--orbit-main); }
-.field :is(input, select)[aria-invalid="true"] { border-color: var(--orbit-red); }
+.field :is(input, select, textarea):focus { border-color: var(--orbit-main); }
+.field :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--orbit-red); }
 .copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; max-width: 100%; }
 .copy span { min-width: 0; overflow-wrap: anywhere; }
 .copy [role="status"] { grid-column: 1 / -1; color: var(--orbit-muted); font-size: 13px; }
@@ -150,7 +150,8 @@
   .copy button { width: 44px; height: 44px; }
 }
 @media (max-width: 767px) {
-  .field input, .field select, .field[data-compact] :is(input, select) { font-size: 16px; }
+  .field input, .field select, .field textarea, .field[data-compact] :is(input, select) { font-size: 16px; }
+  .field textarea { scroll-margin-bottom: calc(88px + env(safe-area-inset-bottom)); }
   .field input[type="search"] {
     min-height: 48px;
     padding-left: 44px;

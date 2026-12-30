@@ -1,9 +1,9 @@
 import {day} from '../shared/dates'
 import {won} from '../shared/money'
 import {type Account,needsAttention,statuses} from '../features/accounts/model'
-import {type Buyer,latestTerms,unpaid} from '../features/buyers/model'
-import {pendingRefund,reasons,balance} from '../features/buyers/refunds'
-import {type Charge,billable,lastChargedDues} from '../features/cash/costs'
+import {type Buyer,unpaid} from '../features/buyers/model'
+import {pendingRefund,reasons,balance,refundedBeforeUse} from '../features/buyers/refunds'
+import {type Charge,lastChargedDues} from '../features/cash/costs'
 import type {Task} from '../features/dashboard/tasks'
 import type {Reminder} from '../features/settings/reminders'
 import type {Subscription} from '../features/subscriptions/model'
@@ -34,7 +34,7 @@ export function tasks(accounts:Account[],subs:Subscription[],buyers:Buyer[],rule
     const unpaidOrders = new Set(due.map(t => t.orderId))
     if (due.length) result.push({id:`u${b.id}`,rank:6,category:'입금 대기',date:due[0].start,
       detail:`${due.length}건 · ${won(due.reduce((n,t) => n+t.amount,0))}`,action:'입금 확인',target,path})
-    const terms = latestTerms(b)
+    const terms = b.terms.filter(t => !t.canceled)
     for (const t of terms) if (t.end > (deadlines.get(t.subscriptionId) || '')) deadlines.set(t.subscriptionId,t.end)
     for (const m of b.seats) {
       if (m.status === 'released') continue
@@ -47,9 +47,14 @@ export function tasks(accounts:Account[],subs:Subscription[],buyers:Buyer[],rule
         result.push({...task,rank:3,category:'이용 종료',date:last,detail:'연장 또는 자리 반환 여부를 확인하세요.'})
       } else if (m.status === 'failed') {
         result.push({...task,rank:1,category:'가입 확인',detail:`${m.group} · 가입 문제를 확인하세요.`})
-      } else if (m.status === 'ready' && held.some(t => t.end >= today && !unpaidOrders.has(t.orderId))) {
-        result.push({...task,rank:2,category:m.email ? '초대 대기':'초대 이메일',
-          detail:m.email ? '초대 발송 결과를 기록하세요.':'구매자에게 받은 주소를 등록하세요.'})
+      } else if (m.status === 'ready') {
+        const settled = held.filter(t => t.end >= today && !unpaidOrders.has(t.orderId))
+        if (settled.some(t => !refundedBeforeUse(b,t))) {
+          result.push({...task,rank:2,category:m.email ? '초대 대기':'초대 이메일',
+            detail:m.email ? '초대 발송 결과를 기록하세요.':'구매자에게 받은 주소를 등록하세요.'})
+        } else if (settled.length) {
+          result.push({...task,rank:3,category:'계약 확인',detail:'전액 환불 후 신청 취소와 자리 반환 여부를 확인하세요.'})
+        }
       } else if (m.status === 'sent') {
         result.push({...task,rank:7,category:'수락 대기',date:m.events.at(-1)?.sentOn || '',detail:`${m.group} · 가입 결과 확인`})
       }
@@ -68,7 +73,7 @@ export function tasks(accounts:Account[],subs:Subscription[],buyers:Buyer[],rule
     if (s.deleted || (s.endsOn && s.endsOn < today)) continue
     for (const r of reminderDates(s,rules)) {
       const kind = rules.find(rule => rule.id === r.id)?.kind
-      if (r.from > today || (kind === 'billing' && !billable(s,lastDue.get(s.id)))) continue
+      if (r.from > today || (kind === 'billing' && r.date <= (lastDue.get(s.id) || ''))) continue
       const end = deadlines.get(s.id)
       const benefit = kind === 'benefit' || kind === 'trial'
       const note = benefit ? (end && end > r.date ? `약정 ${end}까지 · 기한 초과`:'일반 요금 전환 확인'):''

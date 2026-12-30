@@ -10,7 +10,7 @@ import { ApiError } from '../../shared/http/request'
 import { invitations } from '../groups/model'
 import { Button } from '../../shared/ui/Button'
 import { CopyValue } from '../../shared/ui/CopyValue'
-import { SelectField, TextField } from '../../shared/ui/Field'
+import { SelectField, TextAreaField, TextField } from '../../shared/ui/Field'
 import { AccountStatus } from '../../shared/ui/AccountStatus'
 import s from '../../shared/ui/Page.module.css'
 import { ArchiveButton } from './Archive'
@@ -118,7 +118,9 @@ export function AccountForm({ account, refresh, refreshing }: { account?: Accoun
     if (conflict) return
     const data = new FormData(form)
     const changes: Record<string, unknown> = { allowNew: data.has('allowNew'), accountStatus: data.get('accountStatus') }
-    for (const [key] of fields) changes[key] = String(data.get(key)).trim() || null
+    for (const [key] of fields) {
+      if (!original || text[key] !== undefined) changes[key] = String(data.get(key)).trim() || null
+    }
     if (original) {
       for (const [key, value] of Object.entries(changes)) {
         if ((original[key as keyof Account] ?? null) === value) delete changes[key]
@@ -170,9 +172,16 @@ export function AccountForm({ account, refresh, refreshing }: { account?: Accoun
             {options.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </SelectField>
           <div className={s.fields}>
-            {fields.map(([key, label, type]) => <TextField key={key} name={key} label={label} type={type}
-              required={key === 'email'} value={text[key] ?? original?.[key] ?? ''}
-              onChange={e => setText({...text,[key]:e.target.value === (original?.[key] ?? '') ? undefined : e.target.value})} />)}
+            {fields.map(([key, label, type]) => {
+              const saved = original?.[key] ?? ''
+              const value = text[key] ?? saved
+              const change = (next:string) => setText({...text,[key]:next === saved ? undefined : next})
+              return type === 'textarea'
+                ? <TextAreaField key={key} name={key} label={label} value={value} onChange={e => change(e.target.value)}
+                  onFocus={e => e.currentTarget.scrollIntoView?.({block:'nearest'})} />
+                : <TextField key={key} name={key} label={label} type={type} required={key === 'email'}
+                  value={value} onChange={e => change(e.target.value)} />
+            })}
           </div>
         </section>
         <section className={s.panel}>

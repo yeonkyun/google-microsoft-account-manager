@@ -183,6 +183,35 @@ test('계정 가져오기에서 중복과 잘못된 주소를 빼고 한 건만 
   await expect(page.getByText('등록 완료',{exact:true}).first()).toBeVisible()
 })
 
+test('모바일에서 Tab으로 이동한 계정 메모가 하단 메뉴에 가리지 않는다',async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await story(page,'accounts--edit')
+  await page.getByLabel('전화번호').focus()
+  await page.keyboard.press('Tab')
+  const memo = page.getByLabel('메모')
+  await expect(memo).toBeFocused()
+  const dock = page.getByRole('navigation',{name:'빠른 이동'})
+  const top = await dock.evaluate(el => el.getBoundingClientRect().top)
+  await expect.poll(() => memo.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(top)
+})
+
+test('여러 줄 메모는 전화번호와 같은 라벨 간격과 글자 크기를 유지한다',async ({page}) => {
+  await story(page,'accounts--edit')
+  const memo = page.getByRole('textbox',{name:'메모'})
+  await memo.fill('a,b\nc')
+  const metrics = (name:string) => page.getByLabel(name).evaluate(el => {
+    const label = (el as HTMLTextAreaElement | HTMLInputElement).labels?.[0]
+    if (!label) throw new Error('입력 라벨이 없습니다.')
+    return [el.getBoundingClientRect().top-label.getBoundingClientRect().top,
+      getComputedStyle(label).fontSize,getComputedStyle(el).fontSize]
+  })
+  for (const width of [1920,820,390]) {
+    await page.setViewportSize({width,height:844})
+    expect(await metrics('메모')).toEqual(await metrics('전화번호'))
+    await expect(memo).toHaveValue('a,b\nc')
+  }
+})
+
 test('작은 화면에서 계정 요약을 한 행으로 읽고 창을 넓혀도 선택을 유지한다',async ({page}) => {
   await page.setViewportSize({width:390,height:844})
   await story(page,'accounts--list')

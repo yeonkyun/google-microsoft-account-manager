@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { createDemo } from '../demo/server'
+import { mapAccounts, parseTable } from '../features/accounts/import'
+import type { Results } from '../features/accounts/model'
 import type { Subscription } from '../features/subscriptions/model'
 import { day,shiftDay } from '../shared/dates'
 import type { Transport } from '../shared/http/request'
@@ -53,4 +55,22 @@ test('잘못된 주소에서 전체 메뉴로 돌아간다', async () => {
   expect(await screen.findByRole('heading', { name: '페이지를 찾을 수 없습니다' })).toBeTruthy()
   fireEvent.click(screen.getByRole('link', { name: '전체 메뉴로 이동' }))
   expect(screen.getByRole('heading', { name: '전체 메뉴' })).toBeTruthy()
+})
+
+test('가져온 계정의 신규 배정만 중지해도 여러 줄 메모와 원본 열을 보존한다',async () => {
+  const send = createDemo()
+  const csv = '계정 이메일,계정 이름,메모\r\nline@example.invalid,"첫\n둘","a,b\nc"'
+  const rows = mapAccounts(parseTable(csv),[0,1,-1,-1,-1,2],true)
+  await send('/accounts/import',{platformId:'google',rows})
+  const {items:[{id}]} = await send('/accounts/search',{platformId:'google',query:'line@',page:1,size:10}) as Results
+  const path = `/accounts/${id}`
+  render(<MemoryRouter initialEntries={[`${path}/edit`]}><Session send={send} demo><App /></Session></MemoryRouter>)
+  fireEvent.click(await screen.findByRole('switch',{name:'신규 배정 허용'}))
+  fireEvent.click(screen.getByRole('button',{name:'변경 저장'}))
+  await screen.findByText('계정 정보')
+  expect(await send(path)).toMatchObject({allowNew:false,memo:'a,b\nc',name:'첫\n둘'})
+  await send('/session/confirm',{action:'export',target:'google/accounts'})
+  expect(await send('/exports',{platformId:'google',kind:'accounts',ids:[id],columns:['메모']})).toEqual([['메모'],['a,b\nc']])
+  fireEvent.click(screen.getByRole('link',{name:'계정 수정'}))
+  expect((await screen.findByLabelText('메모') as HTMLTextAreaElement).value).toBe('a,b\nc')
 })
