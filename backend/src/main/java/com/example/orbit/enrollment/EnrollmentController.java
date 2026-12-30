@@ -1,6 +1,5 @@
 package com.example.orbit.enrollment;
 
-import java.time.LocalDate;
 import java.util.List;
 
 import com.example.orbit.account.AccountRegistry;
@@ -71,7 +70,7 @@ class EnrollmentController {
         }
         var existing = id == null ? null : buyers.existing(provider, id);
         long slot = members.candidate(provider, family, version, email, id, input.memberId(), Boolean.TRUE.equals(input.newSeat()),
-                LocalDate.parse(lines.getFirst().start()), lines.stream().map(Quote::subscriptionId).toList());
+                lines.stream().map(Quote::subscriptionId).toList());
         boolean unassigned = !bills.current(family, lines) || slot == 0;
         if (unassigned && input.payment() == null) {
             if (slot == 0) throw new ApiProblem(HttpStatus.CONFLICT, "SEAT_TAKEN", "자리나 가입 정보가 변경되었습니다. 배정을 확인하세요.");

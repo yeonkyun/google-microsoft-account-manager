@@ -188,7 +188,7 @@ public class Members {
     }
 
     public long candidate(String provider, String family, int version, String email,
-                          String buyer, String member, boolean newSeat, LocalDate date, List<String> subscriptions) {
+                          String buyer, String member, boolean newSeat, List<String> subscriptions) {
         record Vacancy(boolean allowed, long capacity, Long extra) {}
         var rows = jdbc.query("""
                 SELECT f.capacity, f.extra, f.version = ? AND a.archived_at IS NULL
@@ -205,8 +205,8 @@ public class Members {
             var seats = jdbc.queryForList("""
                     SELECT seat_no FROM assignment a
                     WHERE id = ? AND family_id = ? AND buyer_id = ? AND email = ? AND released_at IS NULL
-                    AND NOT EXISTS (SELECT FROM term WHERE assignment_id = a.id AND ends_on >= ? AND subscription_id = ANY(?))
-                    """, Long.class, member, family, buyer, email, date, new SqlArrayValue("text", subscriptions.toArray()));
+                    AND NOT EXISTS (SELECT FROM term WHERE assignment_id = a.id AND subscription_id = ANY(?))
+                    """, Long.class, member, family, buyer, email, new SqlArrayValue("text", subscriptions.toArray()));
             return seats.isEmpty() ? 0 : seats.getFirst();
         }
         if (jdbc.queryForObject("""

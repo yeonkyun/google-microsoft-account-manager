@@ -349,6 +349,29 @@ class EnrollmentTest {
     }
 
     @Test
+    void aLaterStartOnAnOccupiedSeatCannotReplacePaidRenewalWithANewEnrollment() throws Exception {
+        line.putAll(Map.of("months", 1, "end", "2026-01-31", "base", 4800, "amount", 4640));
+        input.put("payment", payment(4640));
+        var id = enroll("january", 201).get("id").asString();
+        var buyer = buyers().get(0);
+        var seat = buyer.get("seats").get(0).get("id").asString();
+        input.remove("contact");
+        input.remove("payment");
+        input.putAll(Map.of("version", 1, "buyerId", id, "confirmed", true, "memberId", seat));
+        line.putAll(Map.of("start", "2026-02-01", "basis", "2026-02-01", "cycleStart", "2026-02-01",
+                "firstEnd", "2026-02-28", "end", "2026-02-28", "days", 0, "deduction", 0, "amount", 4800));
+        assertEquals("SEAT_TAKEN", enroll("continuous", 409).get("code").asString());
+        line.putAll(Map.of("start", "2026-02-05", "basis", "2026-02-05", "days", 4, "deduction", 640, "amount", 4160));
+        assertEquals("SEAT_TAKEN", enroll("later", 409).get("code").asString());
+        assertEquals(buyer, buyers().get(0));
+        input.put("payment", payment(4160));
+        assertTrue(enroll("paid", 201).get("unassigned").asBoolean());
+        var updated = buyers().get(0);
+        assertEquals(buyer.get("terms"), updated.get("terms"));
+        assertEquals(2, updated.get("payments").size());
+    }
+
+    @Test
     void zeroFirstMonthDoesNotCreatePaymentAndAnnualPlansStillHaveMonthlyBuyerCycles() throws Exception {
         contract.putAll(Map.of("cycle", 12, "version", 0, "nextBill", "2026-12-10"));
         patch("/subscriptions/" + subscription, contract, 200);
