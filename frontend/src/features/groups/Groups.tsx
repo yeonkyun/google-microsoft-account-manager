@@ -19,13 +19,14 @@ function GroupDialog({ group,close }: { group?:Group; close:() => void }) {
   const subs = useCollection<Subscription>('/subscriptions')
   const { platform } = usePlatform()
   const [owner,pick] = useState(group?.accountId || '')
+  const [version] = useState(group?.version)
   const { save,error,busy } = useSave()
   const navigate = useNavigate()
   const available = subs.data?.filter(s => s.accountId === owner && !s.plan.workspace && s.plan.mode !== 'none')
   async function submit(form:HTMLFormElement) {
     const data = new FormData(form)
     const result = await save<Group>(group ? `/groups/${group.id}`:'/groups',{
-      name:data.get('name'), accountId:owner, platformId:platform.id, version:group?.version,
+      name:data.get('name'), accountId:owner, platformId:platform.id, version,
       capacity:Number(data.get('capacity')), extra:data.get('extra') ? Number(data.get('extra')):null,
       subscriptionIds:data.getAll('subscriptions'),
     },group ? 'PATCH':'POST')
