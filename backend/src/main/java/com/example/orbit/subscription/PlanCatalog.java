@@ -25,7 +25,7 @@ public class PlanCatalog {
         this.registry = registry;
     }
 
-    static boolean safeInteger(Object number) {
+    public static boolean safeInteger(Object number) {
         return number instanceof Integer i && i >= 0 || number instanceof Long l && l >= 0 && l <= MAX_SAFE_INTEGER;
     }
 

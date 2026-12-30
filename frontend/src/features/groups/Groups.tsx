@@ -14,14 +14,18 @@ import { planName, type Subscription } from '../subscriptions/model'
 import { type Group, matchingGroups, occupied, vacancies } from './model'
 import { Members } from './Members'
 
-function GroupDialog({ group,close }: { group?:Group; close:() => void }) {
+function GroupDialog({ group:initial,close }: { group?:Group; close:() => void }) {
   const accounts = useCollection<{ id:string;email:string }>('/account-options')
   const subs = useCollection<Subscription>('/subscriptions')
   const { platform } = usePlatform()
+  const [group] = useState(initial)
   const [owner,pick] = useState(group?.accountId || '')
   const { save,error,busy } = useSave()
   const navigate = useNavigate()
-  const available = subs.data?.filter(s => s.accountId === owner && !s.plan.workspace && s.plan.mode !== 'none')
+  const available = subs.data && [
+    ...group?.subscriptions || [],
+    ...subs.data.filter(s => s.accountId === owner && !s.plan.workspace && s.plan.mode !== 'none' && !group?.subscriptionIds.includes(s.id)),
+  ]
   async function submit(form:HTMLFormElement) {
     const data = new FormData(form)
     const result = await save<Group>(group ? `/groups/${group.id}`:'/groups',{

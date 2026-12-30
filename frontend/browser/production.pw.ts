@@ -66,3 +66,33 @@ test('권한 부족은 재확인할 수 있고 세션 만료는 로그인 화면
   await expect(page.getByRole('heading',{name:'운영자 로그인'})).toBeVisible()
   await expect(page.getByText(/세션이 만료/)).toBeVisible()
 })
+
+test('그룹 편집 중 백그라운드 조회가 저장 기준 버전을 바꾸지 않는다',async ({page}) => {
+  const linked = {id:'4',accountId:'2',sharing:false,plan:{name:'공유 요금제',currency:'KRW',mode:'group'}}
+  let group = {id:'1',name:'시작 그룹',accountId:'2',email:'team@example.invalid',accountStatus:'active',
+    version:0,capacity:5,extra:0,members:[],subscriptions:[linked],subscriptionIds:[linked.id]}
+  await page.route('**/api/v1/**',route => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname.slice('/api/v1'.length)
+    if (path === '/session') return route.fulfill({json:{state:'active',name:'예시 운영자'}})
+    if (path === '/csrf') return route.fulfill({json:{token:'demo-only'}})
+    if (path === '/platforms') return route.fulfill({json:[{id:'google',name:'Google'}]})
+    if (path === '/account-options') return route.fulfill({json:[{id:group.accountId,email:group.email}]})
+    if (path === '/groups') return route.fulfill({json:[group]})
+    if (path === '/groups/1') return route.fulfill({status:409,json:{code:'VERSION_CONFLICT',detail:'그룹 정보가 변경됐습니다.'}})
+    return route.fulfill({json:[]})
+  })
+  await page.goto('/groups/1')
+  await page.getByRole('button',{name:'그룹 수정'}).click()
+  const draft = page.getByLabel(/^그룹 이름/)
+  await draft.fill('입력 중인 그룹')
+  await expect(page.getByRole('checkbox',{name:/공유 요금제/})).toBeChecked()
+  group = {...group,version:1,name:'다른 탭에서 저장한 그룹'}
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await expect(page.locator('h1')).toHaveText(group.name)
+  const saving = page.waitForRequest('**/api/v1/groups/1')
+  await page.getByRole('button',{name:'변경 저장'}).click()
+  expect((await saving).postDataJSON()).toMatchObject({name:'입력 중인 그룹',version:0,subscriptionIds:[linked.id]})
+  await expect(page.getByRole('alert')).toHaveText('그룹 정보가 변경됐습니다.')
+  await expect(draft).toHaveValue('입력 중인 그룹')
+})

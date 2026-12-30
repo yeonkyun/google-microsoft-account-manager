@@ -28,11 +28,12 @@ class AccountSearch {
                   @Pattern(regexp = "|email|accountStatus|id") String sort, @Pattern(regexp = "|asc|desc") String direction) {}
     record Option(String id, String email, String accountStatus) {}
     record Row(String id, String platformId, String email, String name, boolean allowNew, String accountStatus,
-               Instant checkedAt, String checkedIn, Instant archivedAt, int version, List<Position> positions, List<PlanLabel> plans) {
+               Instant checkedAt, String checkedIn, Instant archivedAt, int version, List<Position> positions, List<PlanLabel> plans,
+               @JsonInclude(JsonInclude.Include.NON_NULL) Long used, @JsonInclude(JsonInclude.Include.NON_NULL) Long capacity) {
         static Row of(ManagedAccount account, Membership membership) {
             return new Row(account.id.toString(), account.provider, account.email, account.displayName,
                     account.allowNew, account.accountStatus, account.checkedAt, membership.checkedIn(), account.archivedAt,
-                    account.version, membership.positions(), membership.plans());
+                    account.version, membership.positions(), membership.plans(), membership.used(), membership.capacity());
         }
     }
     record Match(@JsonUnwrapped Row account, @JsonInclude(JsonInclude.Include.NON_NULL) String memo) {
