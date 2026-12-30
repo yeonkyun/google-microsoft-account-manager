@@ -89,8 +89,11 @@ async function download(page:Page,name:string) {
 
 const email = 'managed@example.invalid'
 const product = 'Orbit Sample'
+const seoul = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'})
 
 async function enterRecords(page:Page) {
+  // 복원 도중 월이 바뀌어도 거래는 한 날짜에 기록한다.
+  const recordedOn = seoul.format()
   const click = (name:string) => page.getByRole('button',{name,exact:true}).first().click()
   const dialog = page.getByRole('dialog')
   async function confirm(name:string) {
@@ -119,12 +122,14 @@ async function enterRecords(page:Page) {
 
   await page.goto('/subscriptions/new')
   await page.getByLabel(/^관리 계정/).selectOption({label:email})
+  await page.getByLabel(/^구독 시작일/).fill(recordedOn)
   await page.getByLabel('가족 공유 사용').check()
   await page.getByLabel('유료 제공 권한과 상품 조건을 확인함').check()
   const end = new Date(Date.now()+400*86400000).toISOString().slice(0,10)
   await page.getByLabel(/^유지 계획 종료일/).fill(end)
   await click('구독 저장')
   await click('구독비 기록')
+  await dialog.getByLabel(/^실제 결제일/).fill(recordedOn)
   await confirm('지출 확정')
   const sub = new URL(page.url()).pathname
   await click('파일 업로드')
@@ -144,10 +149,12 @@ async function enterRecords(page:Page) {
   await page.locator('[name=value]').fill('예시 구매자')
   await page.locator('[name=payer]').fill('가상 입금')
   await click('구독과 자리 선택')
+  await page.getByLabel(/^초대 예정일/).fill(recordedOn)
   await page.getByRole('combobox',{name:'이용 기간'}).selectOption('3')
   await click('금액과 입금 확인')
   await page.getByRole('checkbox',{name:'입금을 확인했습니다'}).check()
   await expect(page.locator('input[name=amount]')).toHaveValue('14400')
+  await page.getByLabel(/^입금일/).fill(recordedOn)
   await click('금액 확인')
   // 서버 반영 후 응답만 유실돼도 재시도에서 입금이 한 번만 잡혀야 한다.
   await page.route('**/api/v1/enrollments',async route=>{
@@ -164,6 +171,7 @@ async function enterRecords(page:Page) {
   await click('이용 연장')
   await dialog.getByRole('combobox',{name:'이용 기간'}).selectOption('3')
   await dialog.getByRole('checkbox',{name:'입금을 확인했습니다'}).check()
+  await dialog.getByLabel(/^입금일/).fill(recordedOn)
   await confirm('입금 및 연장 확정')
   await expect(page.getByText(/입금 합계 28,800원/).first()).toBeVisible()
   await click('환불 접수')
@@ -175,8 +183,9 @@ async function enterRecords(page:Page) {
   await confirm('금액 확정')
   await click('송금 확인')
   await dialog.locator('[name=verified]').check()
+  await dialog.getByLabel(/^실제 송금일/).fill(recordedOn)
   await confirm('송금 완료 기록')
-  return {account,buyer,sub,proof}
+  return {account,buyer,sub,proof,month:recordedOn.slice(0,7)}
 }
 
 async function verifyRecords(page:Page, links:Awaited<ReturnType<typeof enterRecords>>) {
@@ -187,7 +196,10 @@ async function verifyRecords(page:Page, links:Awaited<ReturnType<typeof enterRec
   await page.goto(links.buyer)
   await expect(page.getByText(/입금 합계 28,800원/).first()).toBeVisible()
   await page.goto('/cash')
-  await expect(page.getByRole('button',{name:/기록 기준 입출금 차액\s*23,400원/})).toBeVisible()
+  await page.getByLabel('정산 월').selectOption(links.month)
+  for (const name of [/실제 입금\s*28,800원/,/송금한 환불\s*2,400원/,/확정 구독비\s*3,000원/,/기록 기준 입출금 차액\s*23,400원/]) {
+    await expect(page.getByRole('button',{name})).toBeVisible()
+  }
   assert(TEST_PASSWORD)
   await page.getByRole('button',{name:'내보내기',exact:true}).click()
   const dialog = page.getByRole('dialog')
@@ -196,8 +208,15 @@ async function verifyRecords(page:Page, links:Awaited<ReturnType<typeof enterRec
   const csv = (await download(page,'4행 다운로드')).toString('utf8')
   assert.equal(csv.trim().split(/\r?\n/).length,5)
   assert(csv.includes('거래 금액') && !csv.includes('sample.png'))
+  const before = seoul.format()
   await page.goto('/')
-  for (const name of [/월 입금\s*28,800원/,/환불 완료\s*2,400원/,/확정 구독비\s*3,000원/]) {
+  await expect(page.getByRole('heading',{name:'대시보드'})).toBeVisible()
+  const today = seoul.format()
+  if (today !== before) await page.reload()
+  const totals = today.startsWith(links.month)
+    ? [/월 입금\s*28,800원/,/환불 완료\s*2,400원/,/확정 구독비\s*3,000원/]
+    : [/월 입금\s*0원/,/환불 완료\s*0원/,/확정 구독비\s*0원/]
+  for (const name of totals) {
     await expect(page.getByRole('link',{name})).toBeVisible()
   }
 }
