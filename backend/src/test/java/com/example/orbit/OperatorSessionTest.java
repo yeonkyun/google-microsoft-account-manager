@@ -11,6 +11,7 @@ import javax.imageio.ImageIO;
 import com.example.orbit.operator.Confirmation;
 import com.example.orbit.operator.OperatorAccount;
 import com.google.zxing.BinaryBitmap;
+import com.google.zxing.DecodeHintType;
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
 import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.qrcode.QRCodeReader;
@@ -129,7 +130,8 @@ class OperatorSessionTest {
             String key = setup.get("key").asString();
             byte[] png = Base64.getDecoder().decode(setup.get("qrPng").asString());
             var source = new BufferedImageLuminanceSource(ImageIO.read(new ByteArrayInputStream(png)));
-            String uri = new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(source))).getText();
+            var bitmap = new BinaryBitmap(new HybridBinarizer(source));
+            String uri = new QRCodeReader().decode(bitmap, Map.of(DecodeHintType.PURE_BARCODE, true)).getText();
             assertTrue(uri.startsWith("otpauth://totp/Orbit:") && uri.contains("secret=" + key));
             String code = code(key, time.instant());
             client.send("POST", "/session/verify", Map.of("code", code), firstToken, 403);
