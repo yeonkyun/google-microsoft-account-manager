@@ -51,10 +51,11 @@ class AccountArchive {
         var account = registry.find(id);
         registry.lockPlatform(account.provider);
         boolean archive = action.equals("archive");
+        boolean erase = action.equals("erase");
         if (!archive && account.archivedAt == null) {
+            if (erase) confirmation.discard();
             throw new ApiProblem(HttpStatus.CONFLICT, "NOT_ARCHIVED", "보관 중인 계정만 처리할 수 있습니다.");
         }
-        boolean erase = action.equals("erase");
         if (erase) confirmation.consume("erase", Long.toString(id));
         if (account.version != version || archive && account.archivedAt != null) throw conflict();
 

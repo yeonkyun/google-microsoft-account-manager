@@ -30,6 +30,10 @@ public class Confirmation {
         grant = new Grant(action, target, time.instant().plusSeconds(60));
     }
 
+    public synchronized void discard() {
+        grant = null;
+    }
+
     public synchronized void consume(String action, String target) {
         var previous = grant;
         grant = null;

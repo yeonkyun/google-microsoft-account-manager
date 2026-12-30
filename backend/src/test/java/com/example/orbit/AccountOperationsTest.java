@@ -245,6 +245,21 @@ class AccountOperationsTest {
     }
 
     @Test
+    void failedErasureAfterRestoreConsumesConfirmationBeforeRearchiving() throws Exception {
+        var id = account(platform("Restored"), "restored");
+        var path = "/accounts/" + id;
+        api.post(path + "/archive", Map.of("version", 0), 200);
+        api.post("/session/confirm", Map.of("action", "erase", "target", id, "password", TestClient.PASSWORD), 200);
+        api.post(path + "/restore", Map.of("version", 1), 200);
+        var failed = api.post(path + "/erase", Map.of("version", 1), 409);
+        assertEquals("NOT_ARCHIVED", failed.get("code").asString());
+        api.post(path + "/archive", Map.of("version", 2), 200);
+        var retry = api.post(path + "/erase", Map.of("version", 3), 403);
+        assertEquals("RECONFIRM_REQUIRED", retry.get("code").asString());
+        assertTrue(api.get(path).hasNonNull("archivedAt"));
+    }
+
+    @Test
     void archiveKeepsMembershipUntilConfirmedErasureAndNeverErasesHistory() throws Exception {
         var provider = platform("Archive");
         var a = account(provider, "a");
