@@ -34,13 +34,13 @@ export type Buyer = Omit<BuyerRecord,'contacts'> & {
   seats:(Member & { groupId:string; group:string })[]
 }
 
-export function existingSeat(group:Group,buyer:BuyerRecord,memberId:string,date:string) {
+export function existingSeat(group:Group,buyer:BuyerRecord,memberId:string) {
   const seat = occupied(group).find(m => m.id === memberId && m.buyerId === buyer.id)
   if (!seat) return
   // 이미 점유한 한 자리는 정원 검증에서 한 번만 센다.
   const members = group.members.filter(m => m.id !== seat.id)
   const subscriptions = group.subscriptions.filter(s => !buyer.terms.some(t =>
-    t.memberId === seat.id && t.subscriptionId === s.id && !t.canceled && t.end >= date))
+    t.memberId === seat.id && t.subscriptionId === s.id && !t.canceled))
   return {seat,group:{...group,members,subscriptions}}
 }
 

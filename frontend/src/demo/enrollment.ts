@@ -41,11 +41,11 @@ export function enroll(buyers:BuyerRecord[],channels:Channel[],families:Family[]
   })
   const different = fresh.some((q,i) => !q || q.end !== lines[i].end || q.amount !== lines[i].amount ||
     q.monthlyWon !== lines[i].monthlyWon || q.months !== lines[i].months || q.name !== lines[i].name)
-  const reuse = existing && input.memberId ? existingSeat(group,existing,input.memberId,lines[0].start):undefined
+  const reuse = existing && input.memberId ? existingSeat(group,existing,input.memberId):undefined
   const target = reuse?.group || group
   const seatConflict = input.memberId ? !reuse || !!input.newSeat || reuse.seat.email !== email :
-    occupied(family).some(m => (email && m.email.toLowerCase() === email.toLowerCase()) ||
-      (existing && m.buyerId === existing.id && !input.newSeat))
+    occupied(family).some(m => email && m.email.toLowerCase() === email.toLowerCase()) ||
+    (existing && !input.newSeat && families.some(f => occupied(f).some(m => m.buyerId === existing.id)))
   const blocked = seatConflict || family.version !== version || lines.some(q => !vacancies(target,q.subscriptionId,q.start).count)
   const unassigned = different || blocked
   if (unassigned && !payment) {

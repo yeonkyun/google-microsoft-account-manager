@@ -3,7 +3,7 @@ import { createDemo } from './server'
 import { quote } from '../features/buyers/quote'
 import type { Buyer } from '../features/buyers/model'
 import type { Group } from '../features/groups/model'
-import { day } from '../shared/dates'
+import { day, shiftDay } from '../shared/dates'
 
 async function setup() {
   const send = createDemo()
@@ -35,6 +35,25 @@ test('정원이 찬 그룹도 기존 자리에 다른 구독을 추가할 때 �
   expect(saved?.payments).toHaveLength(2)
   expect(saved?.events.at(-1)?.title).toBe('입금 확인')
   await expect(submit({...input,payment:undefined},'again')).rejects.toThrow()
+})
+
+test('현재 자리는 이용 기간이 끝난 뒤에도 같은 상품의 추가 신청으로 연장을 대신할 수 없다',async () => {
+  const {groups,buyers,submit,order} = await setup()
+  const group = (await groups())[1]
+  const seat = group.members[1]
+  const sub = group.subscriptions[0]
+  const line = quote(sub,shiftDay(sub.paidThrough,5),1)
+  expect(line).not.toBeNull()
+  const before = await buyers()
+  await expect(submit({...order,lines:[line],payment:undefined,buyerId:seat.buyerId,
+    memberId:seat.id,email:seat.email,confirmed:true})).rejects.toMatchObject({code:'SEAT_TAKEN'})
+  expect(await buyers()).toEqual(before)
+})
+
+test('다른 그룹에 이용 중인 자리가 있는 구매자도 새 자리를 직접 골라야 한다',async () => {
+  const {groups,submit,order} = await setup()
+  const seat = (await groups())[0].members[0]
+  await expect(submit({...order,payment:undefined,buyerId:seat.buyerId,confirmed:true})).rejects.toMatchObject({code:'SEAT_TAKEN'})
 })
 
 test('다른 구매자 자리나 같은 구독을 재사용할 수 없고 새 자리는 명시적으로 고른다',async () => {

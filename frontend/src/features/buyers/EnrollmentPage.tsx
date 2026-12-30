@@ -43,7 +43,7 @@ export function EnrollmentPage() {
   const memberId = choice && choice !== 'new' ? choice:undefined
   const seat = buyer?.seats.find(m => m.id === memberId)
   const reuse = seat && groups.data?.find(g => g.id === seat.groupId)
-  const existing = reuse && buyer && memberId ? existingSeat(reuse,buyer,memberId,date):undefined
+  const existing = reuse && buyer && memberId ? existingSeat(reuse,buyer,memberId):undefined
   const pool = existing ? [existing.group]:groups.data || []
   const available = plans.data?.filter(p => !p.workspace && p.mode !== 'none' &&
     (!existing || existing.group.subscriptions.some(s => s.planId === p.id))) || []
