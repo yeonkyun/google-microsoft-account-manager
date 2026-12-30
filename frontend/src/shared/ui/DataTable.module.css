@@ -145,6 +145,32 @@
 .card .disclosure small { display: inline; margin-left: var(--space-16); }
 .card .choice { text-align: left; }
 .list[data-cards] > .filters > * { flex-grow: 1; }
+.list[data-condensed] > table > tbody > .card {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+  align-items: center;
+  padding-block: var(--space-8);
+}
+.list[data-condensed] > table > tbody > .card > td { display: block; min-width: 0; }
+.list[data-condensed] > table > tbody > .card > td:first-child > div { text-align: left; }
+.list[data-condensed] .disclosure { gap: 8px; }
+.list[data-condensed] .disclosure > span { flex: 1; }
+.list[data-condensed] > table > tbody > .card > td > span { display: none; }
+.list[data-condensed] .disclosure small { margin-left: 8px; }
+.list[data-condensed] .card a { display: grid; align-content: center; min-width: 44px; min-height: 44px; }
+.list[data-condensed] .card a:focus-visible { outline-offset: -2px; }
+@media (min-width: 768px) and (max-width: 1279px) {
+  .list > .filters > :has(input[type="search"]) { flex-basis: 152px; }
+}
+@media (max-width: 767px) {
+  .list[data-condensed] > header > div + div { gap: 4px; width: 100%; }
+  .list[data-condensed] > header > div + div > :is(a,button) {
+    flex: 1 0 auto; min-height: 44px; padding-inline: 4px; font-size: 13px;
+  }
+  .list[data-condensed] > .filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .list[data-condensed] > .filters > :has(input[type="search"]) { grid-column: 1 / -1; max-width: none; }
+}
 @media (max-width: 1279px) {
   .list { --inset: var(--space-16); }
   .list[data-summary]:not([data-cards]) { --inset: var(--space-8); }

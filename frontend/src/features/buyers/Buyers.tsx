@@ -7,15 +7,16 @@ import { day } from '../../shared/dates'
 import { won } from '../../shared/money'
 import { Button } from '../../shared/ui/Button'
 import { ExportButton } from '../../shared/ui/Export'
-import { DataTable, type TableColumn } from '../../shared/ui/DataTable'
+import { type CardColumn, DataTable, type TableColumn } from '../../shared/ui/DataTable'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { TablePagination } from '../../shared/ui/TablePagination'
+import { useViewport } from '../../shared/ui/useViewport'
 import { invitations,type Group } from '../groups/model'
 import { inUse } from './usage'
 import { useChannels } from '../settings/channels'
-import { type Buyer, currentTerms, matches, unpaid } from './model'
+import { type Buyer, type Term, currentTerms, matches, unpaid } from './model'
 import { balance } from './refunds'
 
 const initial = { search:'', channel:'', filter:'', sort:'number', page:1, expanded:'' }
@@ -27,16 +28,39 @@ export function Summary({buyer:b}:{buyer:Buyer}) {
   const billed = b.terms.reduce((n,t) => t.canceled ? n:n+t.amount,0)
   const paid = b.payments.reduce((n,p) => n+p.amount,0)
   const returned = b.payments.reduce((n,p) => n+p.amount-balance(p),0)
+  const email = (id:string) => b.seats.find(m => m.id === id)?.email || '미등록'
+  const status = (t:Term) => t.canceled ? '신청 취소':due.includes(t) ? '입금 대기'
+    :t.declined ? '연장 안 함':!t.amount ? '무료':t.end < day() ? '만료':'입금 완료'
   return <DataTable title={`입금자 ${b.payer}`} rows={b.terms} summary
+    cardColumns={[
+      {header:'구독 · 초대 이메일 · 이용 기간',cell:t => <>
+        <strong title={t.name}>{t.name}</strong>
+        <span className={s.caption}><span title={email(t.memberId)}>{email(t.memberId)}</span></span>
+        <span className={s.caption}>{t.start} ~ {t.end}</span>
+      </>},
+      {header:'이용료 · 상태',cell:t => <><strong>{won(t.amount)}</strong><span className={s.caption}>{status(t)}</span></>},
+    ]}
     columns={[
       { header:'구독',min:145,max:340,cell:t => t.name },
-      { header:'초대 이메일',min:195,max:350,cell:t => b.seats.find(m => m.id === t.memberId)?.email || '미등록' },
+      { header:'초대 이메일',min:195,max:350,cell:t => email(t.memberId) },
       { header:'이용 기간',min:206,max:345,cell:t => `${t.start} ~ ${t.end}` },
-      { header:'상태',min:100,max:152,cell:t => t.canceled ? '신청 취소':due.includes(t) ? '입금 대기'
-        :t.declined ? '연장 안 함':!t.amount ? '무료':t.end < day() ? '만료':'입금 완료' },
+      { header:'상태',min:100,max:152,cell:status },
       { header:'이용료',min:100,max:150,align:'right',cell:t => won(t.amount) },
     ]} footer={`청구 합계 ${won(billed)} · 입금 합계 ${won(paid)}${returned ? ` · 환불 합계 ${won(returned)}`:''}`} />
 }
+
+export const buyerCards:CardColumn<Buyer>[] = [
+  {header:'구매자',cell:b => <>
+    <span className={s.caption}><span><strong>{b.contacts[0].value}</strong></span><small>{b.number}</small></span>
+    <span className={s.caption}><span>{b.contacts[0].channel}</span></span>
+  </>},
+  {header:'가까운 만료일',cell:b => {
+    const expiry = closest(b) || '이용 종료'
+    return <Link to={`/buyers/${b.id}`}>
+      <span>{expiry}</span><small><span className={s.srOnly}>{b.number} </span>상세 보기</small>
+    </Link>
+  }},
+]
 
 export const buyerColumns:TableColumn<Buyer>[] = [
   { header:'구매자',min:132,max:274,cell:b => <><strong>{b.contacts[0].value}</strong><small>{b.number}</small></> },
@@ -52,7 +76,10 @@ export const buyerColumns:TableColumn<Buyer>[] = [
   { header:'동작',min:82,max:122,cell:b => <Link to={`/buyers/${b.id}`} aria-label={`${b.number} 상세 보기`}>상세 보기</Link> },
 ]
 
+export const tabletBuyers = buyerColumns.filter(c => c.header !== '초대 이메일' && c.header !== '초대 및 가입')
+
 export function Buyers() {
+  const tablet = useViewport() === 'tablet'
   const {data,isPending,error,refetch} = useCollection<Buyer>('/buyers')
   const channels = useChannels()
   const groups = useCollection<Group>('/groups')
@@ -89,7 +116,7 @@ export function Buyers() {
         <Link className={s.secondary} to="/quotes">배정 후보</Link>
         <Link className={s.primary} to="/buyers/new">구매자 등록</Link>
       </div>}
-      rows={rows.slice((page-1)*size,page*size)} columns={buyerColumns}
+      rows={rows.slice((page-1)*size,page*size)} columns={tablet ? tabletBuyers : buyerColumns} cardColumns={buyerCards}
       details={{openId:expanded,onChange:id => change({page,expanded:id || ''}),render:b => <Summary buyer={b} />}}
       loading={isPending || channels.isPending || groups.isPending} emptyText={data?.length ? '일치하는 구매자가 없습니다.':'등록한 구매자가 없습니다.'}
       error={error || channels.error || groups.error ? {message:'구매자와 그룹, 채널 목록을 확인하세요.',retry:() => { void refetch(); void channels.refetch(); void groups.refetch() }}:undefined}

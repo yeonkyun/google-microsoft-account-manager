@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useViewport } from '../../shared/ui/useViewport'
 import { useSearchParams } from 'react-router'
 import { Link } from '../../app/links'
@@ -15,6 +15,7 @@ import { TablePagination } from '../../shared/ui/TablePagination'
 import { deals } from '../subscriptions/calendar'
 import { type Account, type Results, statuses } from './model'
 import { Assign } from './Profiles'
+import { AccountCaption } from './AccountCaption'
 
 const initial = { query: '', status: '', profileId: '', subscription: '' }
 
@@ -54,17 +55,19 @@ export function AccountList() {
     move(1)
   }
   const rows = data?.items || []
+  function choice(row:Account,description?:ReactNode) {
+    return <RowChoice label={row.email} checked={selected.has(row.id)} description={description}
+      onChange={() => {
+        const next = new Set(selected)
+        if (!next.delete(row.id)) next.add(row.id)
+        setSelected(next)
+      }} />
+  }
   const columns: TableColumn<Account>[] = [
     {
       header: '계정 이메일', min: 231, max: 331,
       sort: sort === 'email' ? direction === 'asc' ? 'ascending' : 'descending' : undefined,
-      cell: row => <RowChoice label={row.email} checked={selected.has(row.id)}
-        description={tablet ? row.positions.map(p => p.name).join(', ') || '미배정' : undefined}
-        onChange={() => {
-          const next = new Set(selected)
-          if (!next.delete(row.id)) next.add(row.id)
-          setSelected(next)
-        }} />,
+      cell: row => choice(row,tablet ? row.positions.map(p => p.name).join(', ') || '미배정' : undefined),
     },
     {
       header: '프로필 · 순서', min: 112, max: 196, cell: row => {
@@ -89,6 +92,10 @@ export function AccountList() {
     <>
     {assigning && <Assign ids={selected} close={() => assign(false)} />}
     <DataTable title="계정 관리" heading="h1" summary rows={rows}
+      cardColumns={[
+        {header:'계정 이메일',cell:row => choice(row,<AccountCaption account={row} profile={filters.profileId} />)},
+        ...columns.filter(c => c.header === '상태' || c.header === '관리'),
+      ]}
       columns={tablet ? columns.filter(col => !['프로필 · 순서', '신규 배정'].includes(col.header)) : columns}
       description={`${platform.name} 계정 ${data?.totalAccounts ?? '…'}개 · 프로필 미배정 ${data?.unassigned ?? '…'}개`}
       actions={<div className={s.actions}>
