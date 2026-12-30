@@ -19,6 +19,16 @@ import cash from '../shared/ui/icons/cash.svg'
 import { Offer } from '../features/buyers/Offer'
 import buyers from '../shared/ui/icons/buyers.svg'
 import groups from '../shared/ui/icons/groups.svg'
+import layout from '../shared/ui/icons/layout.svg'
+import settings from '../shared/ui/icons/settings.svg'
+import guide from '../shared/ui/icons/guide.svg'
+import plus from '../shared/ui/icons/plus.svg'
+import bell from '../shared/ui/icons/bell.svg'
+import compactLayout from '../shared/ui/icons/compact-layout.svg'
+import compactBuyers from '../shared/ui/icons/compact-buyers.svg'
+import compactAccounts from '../shared/ui/icons/compact-accounts.svg'
+import compactCash from '../shared/ui/icons/compact-cash.svg'
+import compactProfiles from '../shared/ui/icons/compact-profiles.svg'
 import { type Destination, Menu, Navigation } from './Navigation'
 import styles from './Navigation.module.css'
 
@@ -44,18 +54,20 @@ const EnrollmentPage = lazy(() => import('../features/buyers/EnrollmentPage').th
 const Profiles = lazy(() => import('../features/accounts/Profiles').then(m => ({default:m.Profiles})))
 
 const items: Destination[] = [
-  { path: '/', title: '대시보드', short:'홈', group: '홈' },
-  { path: '/buyers', title:'구매자 관리', short:'구매자', group:'홈', icon:buyers },
-  { path: '/buyers/new', title:'구매자 등록', short:'등록', group:'홈' },
-  { path: '/cash', title:'정산', group:'홈', icon:cash },
-  { path: '/accounts', title: '계정 관리', short: '계정', icon: accounts, group: '계정 및 구독' },
+  { path: '/', title: '대시보드', short:'홈', group:'홈', icon:layout, compactIcon:compactLayout },
+  { path: '/tasks', title:'오늘 할 일', short:'할 일', icon:bell },
+  { path: '/buyers', title:'구매자 관리', short:'구매자', group:'홈', icon:buyers, compactIcon:compactBuyers },
+  { path: '/buyers/new', title:'구매자 등록', short:'등록', icon:plus },
+  { path: '/quotes', title:'빈자리 배정 후보', short:'빈자리', icon:compactProfiles },
+  { path: '/cash', title:'정산', group:'홈', icon:cash, compactIcon:compactCash },
+  { path: '/accounts', title:'계정 관리', short:'계정', icon:accounts, group:'계정 및 구독', compactIcon:compactAccounts },
   { path: '/profiles', title: '브라우저 프로필', icon: profiles, group: '계정 및 구독' },
   { path: '/subscriptions', title: '구독 관리', icon: subscriptions, group: '계정 및 구독' },
   { path: '/groups', title: '가족 그룹', icon: groups, group: '계정 및 구독' },
   { path: '/plans', title: '요금제', icon: plans, group: '계정 및 구독' },
-  { path: '/settings', title: '설정', group: '운영 설정' },
+  { path: '/settings', title: '설정', group: '운영 설정', icon:settings },
   { path: '/activity', title: '열람 기록', icon: activity, group: '운영 설정' },
-  { path: '/guide', title: '이용 안내', group: '운영 설정' },
+  { path: '/guide', title: '이용 안내', group: '운영 설정', icon:guide },
 ]
 
 export function App() {
