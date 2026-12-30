@@ -52,6 +52,8 @@ npm run test:browser
 
 별도 터미널에서 `frontend/`로 이동해 `npm run storybook -- --ci`를 실행하고 [업무별 둘러보기](http://127.0.0.1:6006/?path=/story/orbit-overview--workflows)를 연다. 각 사례는 독립된 가상 데이터로 시작한다.
 
+[대시보드](http://127.0.0.1:6006/?path=/story/orbit-dashboard--default)의 결제 예정 카드에 마우스를 올리거나 키보드로 초점을 맞추면 [궤도 애니메이션](previews/forecast-orbit.gif)이 멈춘다. [궤도만 보기](http://127.0.0.1:6006/?path=/story/orbit-dashboard--orbit)에서도 기기의 동작 줄이기 설정을 따른다.
+
 ![계정 운영부터 환불 예외까지 여섯 종류의 업무 바로가기](previews/workflows.png)
 
 | 예시 | 확인할 결과 |

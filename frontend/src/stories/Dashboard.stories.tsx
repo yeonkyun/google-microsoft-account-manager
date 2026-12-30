@@ -1,8 +1,12 @@
 import preview from '../../.storybook/preview'
+import {ForecastOrbit} from '../features/dashboard/ForecastOrbit'
 import {Demo} from './Demo'
 
 const meta = preview.meta({title:'Orbit/Dashboard',parameters:{layout:'fullscreen'}})
 export const Default = meta.story({name:'계정과 구독 운영 현황',render:() => <Demo />})
+export const Orbit = meta.story({
+  name:'결제 예정 카드의 궤도',parameters:{layout:'centered'},render:() => <ForecastOrbit />,
+})
 export const Expiry = meta.story({
   name:'만료일별 구매자 확인',render:() => <Demo />,
   play:async ({canvas,userEvent}) => {

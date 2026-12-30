@@ -19,6 +19,7 @@ import type {Group} from '../groups/model'
 import type {Reminder} from '../settings/reminders'
 import type {Subscription,Plan} from '../subscriptions/model'
 import {TaskList} from './TaskList'
+import {ForecastOrbit} from './ForecastOrbit'
 import {buckets,capacity} from './summary'
 import d from './Dashboard.module.css'
 
@@ -133,6 +134,7 @@ export function Dashboard() {
             <strong>{unknown && upcoming.length === unknown ? '환율 확인 필요':won(forecast)}</strong>
             <small>{!upcoming.length ? '이번 달 남은 결제가 없습니다.'
               :<>{upcoming.length}건 · {unknown ? `환율 미확인 ${unknown}건 제외`:'예상 금액'}</>}</small>
+            <ForecastOrbit />
           </Link>
           <div className={d.cash}>
             <Link to="/cash?show=입금">{Number(today.slice(5,7))}월 입금 <strong className={s.success}>{won(income)}</strong></Link>

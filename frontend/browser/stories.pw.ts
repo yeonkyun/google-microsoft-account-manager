@@ -157,6 +157,25 @@ test('대시보드에서 화면 너비를 바꾼 후 인증 필요 계정으로 
   await expect(page.getByRole('combobox',{name:'상태'})).toHaveValue('verification')
 })
 
+test('결제 예정 궤도는 동작 줄이기와 카드에 머무는 동안 멈춘다',async ({page}) => {
+  await story(page,'dashboard--default')
+  const card = page.getByRole('link',{name:/월말까지 결제 예정/})
+  const orbit = card.locator('svg[aria-hidden="true"]')
+  await expect(orbit).toBeVisible()
+  const motion = () => orbit.evaluate(el => el.getAnimations({subtree:true}).map(a => a.playState))
+  expect(await motion()).toEqual([])
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await expect.poll(motion).toEqual(['running','running'])
+  await card.hover()
+  await expect.poll(motion).toEqual(['paused','paused'])
+  await page.mouse.move(0,0)
+  await expect.poll(motion).toEqual(['running','running'])
+  await card.focus()
+  await expect.poll(motion).toEqual(['paused','paused'])
+  await card.press('Enter')
+  await expect(page.getByRole('heading',{name:'월별 정산'})).toBeVisible()
+})
+
 test('계정 가져오기에서 중복과 잘못된 주소를 빼고 한 건만 등록한다',async ({page}) => {
   await story(page,'accounts--preview')
   await page.getByRole('button',{name:'1개 등록'}).click()
