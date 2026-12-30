@@ -347,6 +347,8 @@ test('기존 자리에 다른 상품을 등록해도 같은 초대가 두 번 �
   await page.getByRole('button',{name:'등록 확정'}).click()
   await expect(page.getByText(/기존 자리 2 · Google One 2TB 추가/)).toBeVisible()
   await expect(page.getByRole('link',{name:/그룹 02 · 자리/})).toHaveCount(1)
+  await page.getByRole('button',{name:'입금 확인',exact:true}).click()
+  await expect(page.getByRole('dialog').getByLabel(/^입금자명/)).toHaveValue('추가 신청인')
 })
 
 test('첫 인증 앱 연결은 좁은 화면에서도 키 입력과 스캔을 모두 지원한다', async ({page}) => {

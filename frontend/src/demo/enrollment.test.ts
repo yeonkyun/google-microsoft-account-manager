@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { createDemo } from './server'
 import { quote } from '../features/buyers/quote'
-import type { Buyer } from '../features/buyers/model'
+import { type Buyer, matches } from '../features/buyers/model'
 import type { Group } from '../features/groups/model'
 import { day, shiftDay } from '../shared/dates'
 
@@ -35,6 +35,19 @@ test('정원이 찬 그룹도 기존 자리에 다른 구독을 추가할 때 �
   expect(saved?.payments).toHaveLength(2)
   expect(saved?.events.at(-1)?.title).toBe('입금 확인')
   await expect(submit({...input,payment:undefined},'again')).rejects.toThrow()
+})
+
+test('기존 구매자의 추가 신청은 입금 대기 중에도 신청별 입금자명으로 찾을 수 있다',async () => {
+  const {groups,buyers,submit,order} = await setup()
+  const seat = (await groups())[1].members[1]
+  const before = (await buyers()).find(b => b.id === seat.buyerId)
+  await submit({...order,buyerId:seat.buyerId,memberId:seat.id,email:seat.email,confirmed:true,
+    payer:'추가 신청인',lines:order.lines.slice(1),payment:undefined})
+  const saved = (await buyers()).find(b => b.id === seat.buyerId)
+  expect(saved?.payer).toBe(before?.payer)
+  expect(saved?.payments).toEqual(before?.payments)
+  expect(saved?.terms.at(-1)).toMatchObject({expectedPayer:'추가 신청인'})
+  expect(saved && matches(saved,'추가 신청인')).toBe(true)
 })
 
 test('현재 자리는 이용 기간이 끝난 뒤에도 같은 상품의 추가 신청으로 연장을 대신할 수 없다',async () => {

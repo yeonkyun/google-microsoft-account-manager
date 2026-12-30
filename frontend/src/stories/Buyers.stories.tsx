@@ -12,6 +12,9 @@ export const ExistingSeat = meta.story({
     await userEvent.click(await canvas.findByRole('link',{name:'추가 신청'}))
     await userEvent.selectOptions(await canvas.findByRole('combobox',{name:'배정할 자리'}),'3')
     await userEvent.click(canvas.getByRole('checkbox',{name:/기존 정보와 대조/}))
+    const payer = canvas.getByLabelText(/^입금자명/)
+    await userEvent.clear(payer)
+    await userEvent.type(payer,'추가 신청인')
     const next = canvas.queryByRole('button',{name:'구독과 자리 선택'})
     if (next) {
       await userEvent.click(next)

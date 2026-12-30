@@ -27,7 +27,7 @@ function Recorder({b,orderId,close}:{b:Buyer;orderId:string;close:() => void}) {
         {t.name} · {t.end}까지<strong>{won(t.amount)}</strong>
       </div>)}
       {orderId ? <h2>청구 합계 {won(total)}</h2>:<p className={s.note}>새 청구나 자리 배정 없이 확인한 입금만 기록합니다.</p>}
-      <ReceiptFields b={b} total={orderId ? total:undefined} id={id} set={set} />
+      <ReceiptFields b={b} expectedPayer={amounts[0]?.expectedPayer} total={orderId ? total:undefined} id={id} set={set} />
       {error && <p role="alert" className={s.error}>{error.message}</p>}
       <Button type="submit" loading={busy} disabled={!!id && id !== 'new' && !saved}>{saved ? '기존 입금 연결':'입금 완료'}</Button>
     </form>
@@ -49,7 +49,8 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
       const terms = b.terms.filter(t => !t.canceled && t.orderId === key)
       return <div className={s.heading} key={key}>
         <div><strong>입금 대기 · {won(terms.reduce((n,t) => n+t.amount,0))}</strong>
-          <p>{terms.map(t => t.name).join(' · ')} · {terms[0].start} 시작</p></div>
+          <p>{terms.map(t => t.name).join(' · ')} · {terms[0].start} 시작</p>
+          <p>입금 예정자 · {terms[0].expectedPayer || b.payer}</p></div>
         <Button onClick={() => set(key)}>입금 확인</Button>
       </div>
     })}

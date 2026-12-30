@@ -9,7 +9,7 @@ export type Contact = { id:string; channelId:string; value:string }
 export type Term = {
   id:string; orderId:string; memberId:string; subscriptionId:string; name:string
   start:string; end:string; monthlyWon:number; amount:number
-  quote?:Quote
+  quote?:Quote; expectedPayer?:string
   adjustment?:Adjustment
   originalEnd?:string; declined?:boolean; canceled?:boolean; previous?:string
 }
@@ -47,7 +47,7 @@ export function existingSeat(group:Group,buyer:BuyerRecord,memberId:string) {
 export function matches(b:Buyer,query:string) {
   const base = [b.number,b.payer,b.memo,...b.contacts.flatMap(c => [c.value,c.channel]),
     ...b.seats.flatMap(m => [m.email,...m.events.flatMap(e => [e.email,e.previous])]),
-    ...b.terms.map(t => t.name)].join(' ')
+    ...b.terms.map(t => t.name),...unpaid(b).map(t => t.expectedPayer)].join(' ')
   const lower = (text:string) => text.toLowerCase().replaceAll(',','')
   const terms = lower(query).trim().split(/\s+/)
   return [base,...b.payments.map(p => {

@@ -60,7 +60,7 @@ export function enroll(buyers:BuyerRecord[],channels:Channel[],families:Family[]
       if (assigned) assigned.buyerId = buyer.id
     }
     for (const q of fresh) {
-      if (q) buyer.terms.push({id:crypto.randomUUID(),orderId,memberId:member.id,subscriptionId:q.subscriptionId,
+      if (q) buyer.terms.push({id:crypto.randomUUID(),orderId,memberId:member.id,subscriptionId:q.subscriptionId,expectedPayer:payer,
         name:q.name,start:q.start,end:q.end,monthlyWon:q.monthlyWon,amount:q.amount,quote:q})
     }
     if (payment) payment.orderId = orderId

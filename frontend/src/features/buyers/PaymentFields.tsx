@@ -11,7 +11,7 @@ export function receiptFrom(data:FormData) {
     {...paymentFrom(data),payer:String(data.get('payer') || '')}
 }
 
-export function ReceiptFields({b,total,id,set}:{b:Buyer;total?:number;id:string;set:(id:string) => void}) {
+export function ReceiptFields({b,total,id,set,expectedPayer}:{b:Buyer;total?:number;id:string;expectedPayer?:string;set:(id:string) => void}) {
   const options = b.payments.filter(canLink)
   const saved = options.find(p => p.id === id)
   return <>
@@ -25,7 +25,7 @@ export function ReceiptFields({b,total,id,set}:{b:Buyer;total?:number;id:string;
       <TextField label="연결 메모" maxLength={300} name="memo" required={saved.amount !== total} />
       <label className={s.check}>구매자와 대조하고 기존 입금 연결에 합의했습니다.<input type="checkbox" required name="agreed" /></label>
     </div> : (total === undefined || !options.length || id === 'new') && <>
-      <TextField label="입금자명" required name="payer" defaultValue={b.payer} />
+      <TextField label="입금자명" required name="payer" maxLength={80} defaultValue={expectedPayer || b.payer} />
       <PaymentFields total={total} />
     </>}
   </>
