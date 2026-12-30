@@ -45,23 +45,31 @@ class AccountArchive {
 
     private List<Archived> archived(String platformId, Long accountId) {
         var accounts = new LinkedHashMap<String, Archived>();
+        var today = registry.today();
         jdbc.query("""
                 SELECT a.id, a.email, a.version, a.archived_at, s.id AS subscription_id,
                     f.id AS group_id, f.id IS NOT NULL AND (f.used > 0 OR f.extra IS DISTINCT FROM 0) AS held,
+                    history.trades, history.live,
                     EXISTS (SELECT FROM roster WHERE subscription_id = s.id) AS team,
                     p.name || ' (' || p.currency || ')' AS label, s.ends_on IS NULL OR s.ends_on >= ? AS ongoing
                 FROM managed_account a LEFT JOIN subscription s ON s.account_id = a.id
                 LEFT JOIN plan p ON p.id = s.plan_id
                 LEFT JOIN family_usage f ON f.owner_id = a.id
+                LEFT JOIN (
+                    SELECT family_id, count(DISTINCT bill_id) AS trades, bool_or(ends_on >= ?) AS live
+                    FROM term WHERE provider = ? GROUP BY family_id
+                ) history ON history.family_id = f.id
                 WHERE a.provider = ? AND a.archived_at IS NOT NULL AND (?::bigint IS NULL OR a.id = ?)
                 ORDER BY a.archived_at DESC, a.id, s.created_at, s.id
                 """, row -> {
             var id = row.getString("id");
             if (!accounts.containsKey(id)) {
                 var blockers = new ArrayList<String>();
+                if (row.getBoolean("live")) blockers.add("남은 이용 기간");
                 if (row.getBoolean("held")) blockers.add("반환할 자리");
                 accounts.put(id, new Archived(id, row.getString("email"), row.getInt("version"),
-                        row.getTimestamp("archived_at").toInstant(), 0, blockers, row.getString("group_id"), new ArrayList<>()));
+                        row.getTimestamp("archived_at").toInstant(), row.getInt("trades"), blockers,
+                        row.getString("group_id"), new ArrayList<>()));
             }
             var account = accounts.get(id);
             if (row.getString("subscription_id") != null) {
@@ -70,7 +78,7 @@ class AccountArchive {
                 if (row.getBoolean("ongoing") && !blockers.contains("이용 중인 구독")) blockers.addFirst("이용 중인 구독");
                 if (row.getBoolean("team") && !blockers.contains("팀 구성원")) blockers.add("팀 구성원");
             }
-        }, registry.today(), platformId, accountId, accountId);
+        }, today, today, platformId, platformId, accountId, accountId);
         return List.copyOf(accounts.values());
     }
 

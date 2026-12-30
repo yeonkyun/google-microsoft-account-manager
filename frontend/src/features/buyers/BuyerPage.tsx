@@ -10,7 +10,7 @@ import { Renew } from './Renew'
 import { Button } from '../../shared/ui/Button'
 import { CopyValue } from '../../shared/ui/CopyValue'
 import s from '../../shared/ui/Page.module.css'
-import { type Group, invitations } from '../groups/model'
+import { type Group, invitations, type Member } from '../groups/model'
 import { MemberDialog } from '../groups/Members'
 import { ProfileDialog } from './Contacts'
 import { Summary } from './Buyers'
@@ -25,14 +25,22 @@ export function BuyerPage() {
   const [edit,set] = useState<'add'|'memo'>()
   const [renew,open] = useState(false)
   const [correct,manage] = useState(false)
-  const [invite,select] = useState<Buyer['seats'][number]>()
-  const group = groups.data?.find(g => g.id === invite?.groupId)
+  const [target,select] = useState<{group:Group; member:Member}>()
+  const invite = target?.member
   const {save,error:failure,busy} = useSave()
-  const b = data?.find(row => row.id === id)
+  const buyer = data?.find(row => row.id === id)
   if (error) return <Button onClick={() => refetch()}>구매자 다시 불러오기</Button>
   if (isPending) return <p role="status">구매자 정보를 불러오는 중입니다.</p>
   const back = <Link to="/buyers" className={s.secondary}>구매자 목록</Link>
-  if (!b) return <p>구매자를 찾을 수 없습니다. {back}</p>
+  if (!buyer) return <p>구매자를 찾을 수 없습니다. {back}</p>
+  const seats = buyer.seats.map(seat => {
+    const group = groups.data?.find(g => g.id === seat.groupId)
+    const member = group?.members.find(m => m.id === seat.id && m.buyerId === buyer.id)
+    if (!group || !member || member.events.length < seat.events.length) return { ...seat, edit:undefined }
+    return { ...seat,...member,group:group.name,edit:{group,member} }
+  })
+  const refreshGroup = groups.error || (!groups.isPending && seats.some(m => m.status !== 'released' && !m.edit))
+  const b = {...buyer,seats}
   const terms = latestTerms(b)
   const withoutTerms = (memberId:string) => !terms.some(t => t.memberId === memberId)
   const events = [...b.events,...b.seats.flatMap(m => m.events.map(e => ({
@@ -43,7 +51,7 @@ export function BuyerPage() {
     {edit && <ProfileDialog buyer={b} contact={edit === 'add'} close={() => set(undefined)} />}
     {renew && <Renew buyer={b} groups={groups.data || []} close={() => open(false)} />}
     {correct && terms.length > 0 && <TermEditor buyer={b} close={() => manage(false)} />}
-    {invite && group && <MemberDialog group={group} member={invite} close={() => select(undefined)}
+    {target && invite && <MemberDialog group={target.group} member={invite} close={() => select(undefined)}
       initial={withoutTerms(invite.id) ? 'released':invite.status === 'ready' && invite.email ? 'sent':invite.status} />}
     <div className={s.heading}><h1>{b.contacts[0].value} · {b.number}</h1>
       <div className={s.actions}>{back}<Link className={s.secondary} to="/buyers/new" state={{buyer:b.id}}>추가 신청</Link>
@@ -58,7 +66,7 @@ export function BuyerPage() {
     <div className={s.split}>
       <div className={s.page}>
         <section className={s.panel}><h2>초대와 가입</h2>
-          {groups.error && <Button onClick={() => groups.refetch()}>그룹 다시 불러오기</Button>}
+          {refreshGroup && <Button loading={groups.isFetching} onClick={() => groups.refetch()}>그룹 다시 불러오기</Button>}
           {b.seats.map(m => <div key={m.id} className={s.page}>
             <Link to={`/groups/${m.groupId}`}>{m.group} · 자리 {m.slot}</Link>
             <div className={s.heading}>
@@ -67,8 +75,7 @@ export function BuyerPage() {
             <div className={s.heading}>
               {m.email ? <CopyValue label="초대 이메일" value={m.email} />:'이메일 미등록'}
               <strong>{invitations[m.status]}</strong>
-              {m.status !== 'released' && <Button variant="secondary" onClick={() => select(m)}
-                disabled={!groups.data?.some(g => g.id === m.groupId)}>
+              {m.status !== 'released' && <Button variant="secondary" onClick={() => select(m.edit)} disabled={!m.edit}>
                 {withoutTerms(m.id) ? '자리 반환 확인':!m.email ? '이메일 등록':m.status === 'ready' ? '직접 발송 기록':'초대 관리'}
               </Button>}
             </div>

@@ -9,7 +9,7 @@ export type Contact = { id:string; channelId:string; value:string }
 export type Term = {
   id:string; orderId:string; memberId:string; subscriptionId:string; name:string
   start:string; end:string; monthlyWon:number; amount:number
-  quote?:Quote
+  quote?:Quote; expectedPayer?:string
   adjustment?:Adjustment
   originalEnd?:string; declined?:boolean; canceled?:boolean; previous?:string
 }
@@ -34,20 +34,20 @@ export type Buyer = Omit<BuyerRecord,'contacts'> & {
   seats:(Member & { groupId:string; group:string })[]
 }
 
-export function existingSeat(group:Group,buyer:BuyerRecord,memberId:string,date:string) {
+export function existingSeat(group:Group,buyer:BuyerRecord,memberId:string) {
   const seat = occupied(group).find(m => m.id === memberId && m.buyerId === buyer.id)
   if (!seat) return
   // 이미 점유한 한 자리는 정원 검증에서 한 번만 센다.
   const members = group.members.filter(m => m.id !== seat.id)
   const subscriptions = group.subscriptions.filter(s => !buyer.terms.some(t =>
-    t.memberId === seat.id && t.subscriptionId === s.id && !t.canceled && t.end >= date))
+    t.memberId === seat.id && t.subscriptionId === s.id && !t.canceled))
   return {seat,group:{...group,members,subscriptions}}
 }
 
 export function matches(b:Buyer,query:string) {
   const base = [b.number,b.payer,b.memo,...b.contacts.flatMap(c => [c.value,c.channel]),
     ...b.seats.flatMap(m => [m.email,...m.events.flatMap(e => [e.email,e.previous])]),
-    ...b.terms.map(t => t.name)].join(' ')
+    ...b.terms.map(t => t.name),...unpaid(b).map(t => t.expectedPayer)].join(' ')
   const lower = (text:string) => text.toLowerCase().replaceAll(',','')
   const terms = lower(query).trim().split(/\s+/)
   return [base,...b.payments.map(p => {

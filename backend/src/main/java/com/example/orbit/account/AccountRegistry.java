@@ -97,7 +97,8 @@ public class AccountRegistry {
     private ManagedAccount save(ManagedAccount account, AccountInput input) {
         input.apply(account, time.instant());
         boolean creating = account.id == null;
-        if (creating || input.email() != null || input.checkedProfileId() != null) lockPlatform(account.provider);
+        if (creating || input.email() != null || input.checkedProfileId() != null
+                || input.accountStatus() != null || input.allowNew() != null) lockPlatform(account.provider);
         if (input.checkedProfileId() != null) {
             boolean member = jdbc.queryForObject("""
                     SELECT EXISTS (SELECT FROM profile_member WHERE profile_id = ? AND account_id = ?)
@@ -137,7 +138,7 @@ public class AccountRegistry {
     record Position(String id, String name, int slot) {}
     record PlanLabel(String subscriptionId, String name, String deal) {}
     record Membership(String checkedIn, List<Position> positions, List<PlanLabel> plans, Long used, Long capacity) {}
-    record Person(String id, long slot, String label, String status) {}
+    record Person(String id, long slot, String label, String status, String buyerId, String number) {}
     record Family(String id, String name, Long extra, List<Person> members) {}
     record Workspace(String id, String name, int people) {}
 
@@ -149,10 +150,13 @@ public class AccountRegistry {
         if (families.isEmpty()) return null;
         var family = families.getFirst();
         jdbc.query("""
-                SELECT id, seat_no, label, status FROM assignment WHERE family_id = ? AND released_at IS NULL ORDER BY seat_no
+                SELECT a.id, seat_no, label, status, buyer_id, b.number
+                FROM assignment a LEFT JOIN buyer b ON b.id = a.buyer_id
+                WHERE family_id = ? AND released_at IS NULL ORDER BY seat_no
                 """, row -> {
             family.members().add(new Person(row.getString("id"), row.getLong("seat_no"), row.getString("label"),
-                    row.getString("status")));
+                    row.getString("status"), row.getString("buyer_id"),
+                    row.getString("buyer_id") == null ? null : "%05d".formatted(row.getLong("number"))));
         }, family.id());
         return family;
     }
