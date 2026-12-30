@@ -25,6 +25,7 @@ export type Contract = {
   workspaceName:string; tiers:SeatTier[]
   team?:Staff[]
 }
+export type SubscriptionInput = Contract & { planVersion:number }
 export type Subscription = Contract & {
   email:string; plan:Plan; archived:boolean; deleted?:boolean
 }

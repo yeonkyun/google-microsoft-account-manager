@@ -2,6 +2,8 @@ package com.example.orbit.account;
 
 import java.time.Instant;
 import java.time.InstantSource;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -21,7 +23,7 @@ import static com.example.orbit.account.AccountInput.invalid;
 
 @Service
 @Transactional
-class AccountRegistry {
+public class AccountRegistry {
     private final ManagedAccounts accounts;
     private final JdbcTemplate jdbc;
     private final Activity activity;
@@ -53,7 +55,11 @@ class AccountRegistry {
         return save(account, input);
     }
 
-    void lockPlatform(String provider) {
+    public LocalDate today() {
+        return LocalDate.ofInstant(time.instant(), ZoneId.of("Asia/Seoul"));
+    }
+
+    public void lockPlatform(String provider) {
         if (jdbc.queryForList("SELECT id FROM platform WHERE id = ? FOR NO KEY UPDATE", String.class, provider).isEmpty()) {
             throw new ApiProblem(HttpStatus.NOT_FOUND, "PLATFORM_NOT_FOUND", "플랫폼을 찾을 수 없습니다.");
         }
@@ -129,10 +135,24 @@ class AccountRegistry {
     }
 
     record Position(String id, String name, int slot) {}
-    record Membership(String checkedIn, List<Position> positions) {}
+    record PlanLabel(String subscriptionId, String name, String deal) {}
+    record Membership(String checkedIn, List<Position> positions, List<PlanLabel> plans) {}
+
+    void loadPlans(Map<Long, List<PlanLabel>> byAccount) {
+        if (byAccount.isEmpty()) return;
+        jdbc.query("""
+                SELECT s.account_id, s.id, p.name || ' (' || p.currency || ')' AS label, s.deal
+                FROM subscription s JOIN plan p ON p.id = s.plan_id
+                WHERE s.account_id = ANY(?) AND ?::date <@ s.active_period ORDER BY s.created_at, s.id
+                """, row -> {
+            byAccount.get(row.getLong("account_id")).add(new PlanLabel(
+                    row.getString("id"), row.getString("label"), row.getString("deal")));
+        }, new SqlArrayValue("bigint", byAccount.keySet().toArray()), today());
+    }
 
     Map<Long, Membership> memberships(List<Long> ids) {
         var profiles = new HashMap<Long, Membership>();
+        var plans = new HashMap<Long, List<PlanLabel>>();
         jdbc.query("""
                 SELECT a.id AS account_id, checked.name AS checked_in, p.id, p.name, m.slot
                 FROM managed_account a
@@ -142,12 +162,13 @@ class AccountRegistry {
                 WHERE a.id = ANY(?) ORDER BY p.created_at, p.id
                 """, row -> {
             var name = row.getString("checked_in");
-            var membership = profiles.computeIfAbsent(row.getLong("account_id"),
-                    ignored -> new Membership(name, new ArrayList<>()));
+            var membership = profiles.computeIfAbsent(row.getLong("account_id"), id ->
+                    new Membership(name, new ArrayList<>(), plans.computeIfAbsent(id, key -> new ArrayList<>())));
             if (row.getString("id") != null) {
                 membership.positions().add(new Position(row.getString("id"), row.getString("name"), row.getInt("slot")));
             }
         }, new SqlArrayValue("bigint", ids.toArray()));
+        loadPlans(plans);
         return profiles;
     }
 

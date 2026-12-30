@@ -1,10 +1,12 @@
 package com.example.orbit.account;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 
+import com.example.orbit.account.AccountRegistry.PlanLabel;
 import com.example.orbit.activity.Activity;
 import com.example.orbit.shared.ApiProblem;
 import jakarta.validation.Valid;
@@ -15,6 +17,7 @@ import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.SqlArrayValue;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,7 +27,7 @@ class ProfileController {
     record Input(@NotBlank String platformId, @NotNull @Pattern(regexp = "local|server") String kind,
                  @NotNull @Size(max = 80) String name) {}
     record Order(Number version, @NotNull List<@NotBlank String> ids) {}
-    record Member(String id, String email, String accountStatus, int slot, List<?> plans) {}
+    record Member(String id, String email, String accountStatus, int slot, List<PlanLabel> plans) {}
     record Profile(String id, String platformId, String name, String kind, int version, List<Member> members) {}
     record Saved(String id) {}
 
@@ -39,8 +42,10 @@ class ProfileController {
     }
 
     @GetMapping
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     List<Profile> list(@RequestParam String platformId) {
         var profiles = new LinkedHashMap<String, Profile>();
+        var plans = new HashMap<Long, List<PlanLabel>>();
         jdbc.query("""
                 SELECT p.id, p.name, p.kind, p.version, m.account_id, m.email, m.account_status, m.slot
                 FROM profile p LEFT JOIN profile_position m ON m.profile_id = p.id AND m.archived_at IS NULL
@@ -53,9 +58,11 @@ class ProfileController {
             }
             if (row.getString("account_id") != null) {
                 profiles.get(id).members().add(new Member(row.getString("account_id"), row.getString("email"),
-                        row.getString("account_status"), row.getInt("slot"), List.of()));
+                        row.getString("account_status"), row.getInt("slot"),
+                        plans.computeIfAbsent(row.getLong("account_id"), key -> new ArrayList<>())));
             }
         }, platformId);
+        registry.loadPlans(plans);
         return List.copyOf(profiles.values());
     }
 

@@ -1,0 +1,58 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, expect, test } from 'vitest'
+import { PlatformScope } from '../../app/Platform'
+import { Session } from '../../app/Session'
+import { useCollection } from '../../app/useCollection'
+import { createDemo } from '../../demo/server'
+import type { Plan, Subscription } from './model'
+import { SubscriptionEditor } from './SubscriptionEditor'
+import { SubscriptionDetail } from './Subscriptions'
+
+afterEach(cleanup)
+
+test('공유 없는 구독은 입력 중과 저장 후 모두 구매자 제공 기한을 표시하지 않는다', async () => {
+  const send = createDemo()
+  const plan = await send('/plans',{name:'개인용',platformId:'google',currency:'KRW',cost:'1000',
+    monthlyWon:0,cycle:1,mode:'none',workspace:false,reminderIds:[]}) as Plan
+  render(<MemoryRouter initialEntries={['/subscriptions/new?account=25']}>
+    <Session demo send={send}><PlatformScope><Routes>
+      <Route path="/subscriptions/new" element={<SubscriptionEditor />} />
+      <Route path="/subscriptions/:id" element={<SubscriptionDetail />} />
+    </Routes></PlatformScope></Session>
+  </MemoryRouter>)
+  const select = await screen.findByLabelText(/^요금제/)
+  fireEvent.change(select,{target:{value:plan.id}})
+  expect(screen.queryByRole('heading',{name:'제공 가능 기한'})).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'구독 저장'}))
+  await screen.findByRole('link',{name:'구독 수정'})
+  expect(screen.queryByRole('heading',{name:'제공 가능 기한'})).toBeNull()
+})
+
+function Refresh() {
+  const query = useQueryClient()
+  const { data } = useCollection<Plan>('/plans')
+  return <button type="button" onClick={() => void query.invalidateQueries()}>새로고침 {data?.at(-1)?.currency}</button>
+}
+
+test('요금제 재조회는 입력 중인 구독료의 통화와 선택 시점의 버전을 바꾸지 않는다', async () => {
+  const send = createDemo()
+  const plan = await send('/plans',{ name:'선택',platformId:'google',currency:'KRW',cost:'29000',
+    monthlyWon:4800,cycle:1,mode:'group',workspace:false,reminderIds:[] }) as Plan
+  render(<MemoryRouter initialEntries={['/subscriptions/new?account=25']}>
+    <Session demo send={send}><PlatformScope><Refresh /><SubscriptionEditor /></PlatformScope></Session>
+  </MemoryRouter>)
+  const select = await screen.findByLabelText(/^요금제/)
+  fireEvent.change(select,{target:{value:plan.id}})
+  expect(screen.getByDisplayValue('29000')).toBeTruthy()
+  await send(`/plans/${plan.id}`,{...plan,currency:'JPY',cost:'2900'},'PATCH')
+  fireEvent.click(screen.getByRole('button',{name:'새로고침 KRW'}))
+  await screen.findByRole('button',{name:'새로고침 JPY'})
+  expect(screen.getByLabelText(/실제 구독료 \(KRW\)/)).toBe(screen.getByDisplayValue('29000'))
+  expect(screen.getByRole('option',{name:'선택 (KRW)'})).toBeTruthy()
+  fireEvent.click(screen.getByRole('button',{name:'구독 저장'}))
+  expect((await screen.findByRole('alert')).textContent).toContain('요금제')
+  const rows = await send('/subscriptions?platformId=google') as Subscription[]
+  expect(rows.some(s => s.planId === plan.id)).toBe(false)
+})

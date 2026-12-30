@@ -13,7 +13,7 @@ test('영구 삭제 이후 해당 계정의 증빙을 다시 열거나 올릴 �
   const data = new FormData()
   data.set('file',new File(['%PDF-1.6\n예시'],'demo.pdf',{type:'application/pdf'}))
   const file = await api(path,data) as {id:string}
-  await api('/subscriptions/11',{...subscription,endsOn:subscription.start},'PATCH')
+  await api('/subscriptions/11',{...subscription,planVersion:subscription.plan.version,endsOn:subscription.start},'PATCH')
   await api('/accounts/11/archive',{version:0})
   await api('/session/confirm',{action:'erase',target:'11'})
   await api('/accounts/11/erase',{version:1})

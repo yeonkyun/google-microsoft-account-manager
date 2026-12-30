@@ -17,7 +17,7 @@ test('보관은 구독을 해지하지 않아 결제 예정과 알림을 유지�
   expect(archived.archived).toBe(true)
   expect(billable(archived)).toBe(true)
   expect(await send('/tasks?platformId=google')).toContainEqual(expect.objectContaining({id:'s2/billing'}))
-  await send('/subscriptions/2',{...archived,endsOn:shiftDay(sub.nextBill,-1)},'PATCH')
+  await send('/subscriptions/2',{...archived,planVersion:archived.plan.version,endsOn:shiftDay(sub.nextBill,-1)},'PATCH')
   expect(billable(await read())).toBe(false)
   expect(await send('/tasks?platformId=google')).not.toContainEqual(expect.objectContaining({id:'s2/billing'}))
 })
@@ -44,7 +44,7 @@ test('기한 종료와 자리 반환 후 삭제하면 관리 정보만 지우고
   vi.useFakeTimers()
   try {
     vi.setSystemTime(new Date(shiftDay(day(),60)))
-    for (const s of subs.filter(s => s.accountId === '1')) await api(`/subscriptions/${s.id}`,{...s,endsOn:s.paidThrough},'PATCH')
+    for (const s of subs.filter(s => s.accountId === '1')) await api(`/subscriptions/${s.id}`,{...s,planVersion:s.plan.version,endsOn:s.paidThrough},'PATCH')
     await api('/groups/1/members',{...g.members[0],version:g.version,status:'released',returned:true})
     await api('/accounts/1/archive',{version:0})
     await api('/session/confirm',{action:'erase',target:'1'})

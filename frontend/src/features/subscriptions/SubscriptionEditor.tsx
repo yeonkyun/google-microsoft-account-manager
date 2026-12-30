@@ -11,9 +11,10 @@ import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import type { Reminder } from '../settings/reminders'
 import { deals, reminderDates, seatCost, through } from './calendar'
-import { type Contract, modes, type Plan, planName, type SeatTier, type Subscription } from './model'
+import { type Contract, modes, type Plan, planName, type SeatTier, type Subscription, type SubscriptionInput } from './model'
 
 type Owner = { id:string; email:string }
+type Draft = Contract & { plan:Plan }
 const tier = (name:string):SeatTier => ({ id:crypto.randomUUID(), name, count:1, cost:'0' })
 
 export function SubscriptionEditor() {
@@ -33,10 +34,10 @@ export function SubscriptionEditor() {
   return <Editor key={id || 'new'} accounts={accounts.data} plans={plans.data} rules={rules.data} current={current} />
 }
 
-function initial(plan:Plan, accountId:string):Contract {
+function initial(plan:Plan, accountId:string):Draft {
   const start = day()
   const nextBill = shiftMonth(start,plan.cycle)
-  return { platformId:plan.platformId, planId:plan.id, accountId, version:0, id:'',
+  return { plan, platformId:plan.platformId, planId:plan.id, accountId, version:0, id:'',
     start, nextBill, paidThrough:shiftDay(nextBill,-1), maintainUntil:'', endsOn:'', cost:plan.cost, cycle:plan.cycle,
     benefitEnd:'', deal:'regular', custom:{}, sharing:false, verified:false, workspaceName:'', tiers:plan.workspace ? [tier('Standard')] : [] }
 }
@@ -48,19 +49,18 @@ function Editor({ accounts,plans,rules,current }: {
   const { platform, views } = usePlatform()
   const { save, busy, error } = useSave()
   const navigate = useNavigate()
-  const [draft,set] = useState<Contract>(() => {
+  const [{plan,...draft},set] = useState<Draft>(() => {
     if (!current) return initial(plans[0],params.get('account') || '')
-    const { plan,email,archived,...data } = current
+    const { email,archived,...data } = current
     return data
   })
-  const plan = plans.find(p => p.id === draft.planId)
-  if (!plan) return <Link to="/plans">요금제를 다시 확인하세요</Link>
   const { workspace,perSeat,currency } = plan
   const cost = perSeat ? seatCost(draft.tiers,currency) : draft.cost
   const valid = validCost(cost,currency)
   const linked = rules.filter(r => plan.reminderIds.includes(r.id))
-  const dates = reminderDates({ ...draft,plan,email:'',archived:false },linked)
-  function update(changes:Partial<Contract>) { set({ ...draft,...changes }) }
+  const preview = { ...draft,plan,email:'',archived:false }
+  const dates = reminderDates(preview,linked)
+  function update(changes:Partial<Contract>) { set({ ...draft,plan,...changes }) }
   function price(id:string, changes:Partial<SeatTier>) {
     update({ tiers:draft.tiers.map(t => t.id === id ? { ...t,...changes } : t) })
   }
@@ -70,7 +70,7 @@ function Editor({ accounts,plans,rules,current }: {
   }
   async function submit() {
     const result = await save<Contract>(current ? `/subscriptions/${draft.id}`:'/subscriptions',
-      { ...draft,cost },current ? 'PATCH':'POST')
+      { ...draft,cost,planVersion:plan.version } satisfies SubscriptionInput,current ? 'PATCH':'POST')
     if (!result) return
     if (!current) views.delete(`${platform.id}:subscriptions`)
     navigate(`/subscriptions/${result.id}`,{replace:true})
@@ -98,7 +98,7 @@ function Editor({ accounts,plans,rules,current }: {
               const next = plans.find(p => p.id === e.target.value)
               if (next) set(initial(next,draft.accountId))
             }}>
-              {plans.map(p => <option key={p.id} value={p.id}>{planName(p)}</option>)}
+              {plans.map(p => <option key={p.id} value={p.id}>{planName(p.id === plan.id ? plan : p)}</option>)}
             </SelectField>
           </div>
           <p className={s.muted}>{modes[plan.mode]} · {perSeat ? '좌석별 과금' : money(plan.cost,currency)}
@@ -145,11 +145,13 @@ function Editor({ accounts,plans,rules,current }: {
         </section>
       </div>
       <aside className={s.panel} aria-label="구독 미리보기">
-        <h2>{workspace ? '구독 비용 예상':'제공 가능 기한'}</h2>
-        <strong>{workspace ? `${draft.tiers.reduce((sum,t) => sum+t.count,0)}석 · ${valid ? money(cost,currency):'단가 확인'}`
-          : through(draft) || '확인 필요'}</strong>
-        <p className={s.muted}>{workspace ? '구매한 전체 좌석을 합산합니다. 저장해도 실제 좌석 수는 바뀌지 않습니다.'
-          : '유지 계획과 확인한 혜택 한도, 종료일을 함께 반영합니다.'}</p>
+        {plan.mode !== 'none' && <>
+          <h2>{workspace ? '구독 비용 예상':'제공 가능 기한'}</h2>
+          <strong>{workspace ? `${draft.tiers.reduce((sum,t) => sum+t.count,0)}석 · ${valid ? money(cost,currency):'단가 확인'}`
+            : through(preview) || '확인 필요'}</strong>
+          <p className={s.muted}>{workspace ? '구매한 전체 좌석을 합산합니다. 저장해도 실제 좌석 수는 바뀌지 않습니다.'
+            : '유지 계획과 확인한 혜택 한도, 종료일을 함께 반영합니다.'}</p>
+        </>}
         <h2>오늘 할 일 표시</h2>
         {dates.map(d => <p key={d.id}>{d.name} · {d.from}부터</p>)}
         {!dates.length && <p>날짜를 입력한 알림이 없습니다.</p>}

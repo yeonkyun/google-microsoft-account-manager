@@ -144,10 +144,10 @@ export function SubscriptionDetail() {
         {!row.deleted && <Files key={row.id} id={row.id} />}
       </div>
       <div className={s.page}>
-        <section className={s.panel}>
+        {plan.mode !== 'none' && <section className={s.panel}>
           <h2>제공 가능 기한</h2><strong>{through(row) || '확인 필요'}</strong>
           <p className={s.muted}>확보한 기간과 유지 계획에 혜택 종료일과 실제 종료일을 반영합니다.</p>
-        </section>
+        </section>}
         <section className={s.panel}>
           <h2>구독 일정</h2>
           {dates.map(d => <div key={d.id}><strong>{d.name} · {d.date}</strong><p className={s.muted}>{d.from}부터 표시</p></div>)}
