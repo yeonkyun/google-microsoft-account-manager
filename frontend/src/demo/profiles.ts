@@ -36,11 +36,10 @@ export function profilesRequest(profiles: ReturnType<typeof createProfiles>, acc
     const saved = { id:crypto.randomUUID(), name:name.trim(), kind, platformId, version:0 }
     const prior = matching[0]
     if (prior) for (const account of accounts) {
+      if (account.platformId !== prior.platformId) continue
       const position = account.positions.find(pos => pos.id === prior.id)
-      if (position) {
-        position.name = qualified(prior)
-        if (account.checkedIn === prior.name) account.checkedIn = position.name
-      }
+      if (position) position.name = qualified(prior)
+      if (account.checkedIn === prior.name) account.checkedIn = qualified(prior)
     }
     profiles.set(saved.id, saved)
     return { ...saved, members:[] }
