@@ -34,7 +34,7 @@ export function Identify({buyers,groups,selected,select,choice,choose}:{
       <input type="hidden" name="buyerId" value={selected.id} />
       <strong>기존 구매자 · {selected.contacts[0].value} {selected.number}</strong>
       <Button variant="secondary" onClick={() => select(undefined)}>신규로 전환</Button>
-    </div> : <div className={s.criteria}><ContactFields /></div>}
+    </div> : <div className={s.criteria} data-contact><ContactFields /></div>}
     {seats.length > 0 && <SelectField label="배정할 자리" required value={choice} onChange={e => choose(e.target.value)}>
       <option disabled value="">기존 자리 또는 새 자리를 선택하세요</option>
       {seats.map(m => <option key={m.id} value={m.id}>{m.group} · 자리 {m.slot} · {m.email || '이메일 미등록'}</option>)}

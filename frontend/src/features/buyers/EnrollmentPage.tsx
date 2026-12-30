@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { Link, useNavigate } from '../../app/links'
 import { usePlatform } from '../../app/Platform'
@@ -10,9 +10,11 @@ import { Button } from '../../shared/ui/Button'
 import { Dialog } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
+import { useViewport } from '../../shared/ui/useViewport'
 import { type Group, vacancies } from '../groups/model'
 import { through } from '../subscriptions/calendar'
 import { type Plan, planName } from '../subscriptions/model'
+import styles from './EnrollmentPage.module.css'
 import { Identify } from './Identify'
 import {type Buyer, canLink, type Enrollment, existingSeat} from './model'
 import { Adjust, Duration, PriceSummary } from './Offer'
@@ -25,6 +27,9 @@ export function EnrollmentPage() {
   const { state } = useLocation()
   const {platform} = usePlatform()
   const navigate = useNavigate()
+  const mobile = useViewport() === 'mobile'
+  const [step,go] = useState(1)
+  const heading = useRef<HTMLHeadingElement>(null)
   const groups = useCollection<Group>('/groups')
   const buyers = useCollection<Buyer>('/buyers')
   const plans = useCollection<Plan>('/plans')
@@ -57,7 +62,26 @@ export function EnrollmentPage() {
     add([])
     set({...draft,plan,id:'',basis:'',...change})
   }
+  function move(next:number) {
+    go(next)
+    heading.current?.focus({preventScroll:true})
+    window.scrollTo(0,0)
+  }
   function review(form:HTMLFormElement) {
+    if (!buyer && !form.elements.namedItem('value')) return
+    if (mobile) {
+      const field = form.querySelector<HTMLInputElement | HTMLSelectElement>('input:invalid, select:invalid')
+      const target = Number(field?.closest<HTMLElement>('[data-step]')?.dataset.step)
+      if (field && target <= step) {
+        if (target !== step) move(target)
+        requestAnimationFrame(() => field.reportValidity())
+        return
+      }
+      if (step < 3) {
+        if (step === 1 || !invalid) move(step + 1)
+        return
+      }
+    }
     if (!group || invalid) return
     clear()
     const data = new FormData(form)
@@ -83,20 +107,26 @@ export function EnrollmentPage() {
   }}>등록 정보 다시 불러오기</Button>
   return <div className={`${s.page} ${s.wide}`}>
     <div className={s.heading}>
-      <h1>구매자 등록</h1>
+      <h1 ref={heading} tabIndex={-1}>구매자 등록</h1>
       <div className={s.actions}>
+        {mobile && <strong className={styles.position} aria-live="polite">{step} / 3</strong>}
         <Link className={s.secondary} to="/buyers">취소</Link>
-        <Button className={s.wideConfirm} type="submit" form="enroll" disabled={invalid}>금액 확인</Button>
+        {!mobile && <Button type="submit" form="enroll" disabled={invalid}>금액 확인</Button>}
       </div>
     </div>
-    <form className={s.split} onSubmit={e => {e.preventDefault(); review(e.currentTarget)}} id="enroll">
-      <div className={s.page}>
-        <Identify groups={groups.data || []} buyers={buyers.data || []} selected={buyer} choice={choice}
-          select={b => draft.choice ? update({buyer:b?.id,choice:'',plan:''}):set({...draft,buyer:b?.id})}
-          choose={choice => choice === 'new' && !draft.choice ? set({...draft,choice}):update({choice,plan:''})} />
-        <section className={s.panel}>
+    {mobile && <div className={styles.progress} aria-hidden="true">
+      {[1,2,3].map(n => <span key={n} data-complete={step >= n} />)}
+    </div>}
+    <form className={`${s.split} ${styles.form}`} noValidate={mobile} onSubmit={e => {e.preventDefault(); review(e.currentTarget)}} id="enroll">
+      <div className={s.page} hidden={mobile && step === 3}>
+        <div data-step="1" hidden={mobile && step !== 1}>
+          <Identify groups={groups.data || []} buyers={buyers.data || []} selected={buyer} choice={choice}
+            select={b => draft.choice ? update({buyer:b?.id,choice:'',plan:''}):set({...draft,buyer:b?.id})}
+            choose={choice => choice === 'new' && !draft.choice ? set({...draft,choice}):update({choice,plan:''})} />
+        </div>
+        <section data-step="2" hidden={mobile && step !== 2} className={s.panel}>
           <h2>구독 및 자리 배정</h2>
-          <div className={s.criteria}>
+          <div className={`${s.criteria} ${styles.options}`}>
             <SelectField label="요금제" value={plan} onChange={e => update({plan:e.target.value})}>
               {available.map(p => <option value={p.id} key={p.id}>{planName(p)}</option>)}
             </SelectField>
@@ -105,10 +135,12 @@ export function EnrollmentPage() {
           </div>
           <SelectField label="가족 그룹 관리 계정" value={selected?.id || ''} onChange={e => update({id:e.target.value})}>
             {!selected && <option value="">배정할 계정을 확인하세요</option>}
-            {rows.map(r => <option key={r.id} value={r.id}>{r.group.email} · {existing ? `기존 자리 ${existing.seat.slot}`:`${r.count}석`} · 첫 종료 {r.price?.firstEnd}</option>)}
+            {rows.map(r => <option key={r.id} value={r.id}>{r.group.email} · {existing ? `기존 자리 ${existing.seat.slot}`:`${r.count}석`}{!mobile && ` · 첫 종료 ${r.price?.firstEnd}`}</option>)}
           </SelectField>
           {selected?.price ? <>
-            <p className={s.muted}>{group?.name} · 제공 가능 기한 {through(selected.sub)}</p>
+            <p className={s.muted}>{group?.name} · 제공 가능 기한 {through(selected.sub)}
+              {mobile && <><br />첫 회차 종료 {selected.price.firstEnd}</>}
+            </p>
             <Adjust basis={basis || date} price={selected.price} change={basis => set({...draft,basis})} />
             {extras.map(sub => <label key={sub.id} className={s.check}>{planName(sub.plan)} 함께 신청
               <input type="checkbox" checked={more.includes(sub.id)}
@@ -116,9 +148,10 @@ export function EnrollmentPage() {
             </label>)}
           </> : existing && !available.length ? <p className={s.note}>이 자리에 추가할 수 있는 구독이 없습니다. 기존 구독은 상세에서 연장하세요.</p> :
             <p className={s.note}>해당 기간에 배정 가능한 계정을 선택하세요. <Link to="/quotes">후보와 제외 사유 확인</Link></p>}
+          {mobile && !invalid && <div className={s.heading}>예상 청구액<strong className={styles.position}>{won(total)}</strong></div>}
         </section>
       </div>
-      <div className={s.page}>
+      <div className={s.page} data-step="3" hidden={mobile && step !== 3}>
         <section className={s.panel}>
           <h2>청구 내역</h2>
           {invalid ? <p role="status">{needsSeat ? '구매자 정보에서 배정할 자리를 선택하세요.':'배정 후보와 차감 기준일을 확인하세요.'}</p> :
@@ -126,18 +159,23 @@ export function EnrollmentPage() {
               {q.months < months && <p className={s.note}>제공 기한에 따라 요청한 {months}개월 중 {q.months}개월만 청구합니다.</p>}
               <PriceSummary item={q} />
             </div>)}
-          {!invalid && <div className={s.heading}>합계<strong>{won(total)}</strong></div>}
+          {!invalid && (!mobile || lines.length > 1) && <div className={s.heading}>합계<strong>{won(total)}</strong></div>}
         </section>
         <section className={s.panel}>
           <h2>입금 정보</h2>
           {buyer?.payments.some(canLink) && <p className={s.note}>미배정 입금이 있습니다. 기존 입금을 쓰려면 입금 대기로 등록하고 구매자 상세에서 연결하세요.</p>}
           {total || paid ? <>
             <label className={s.check}>입금을 확인했습니다<input type="checkbox" checked={paid} onChange={e => pay(e.target.checked)} /></label>
-            {paid && <PaymentFields total={total} />}
+            {paid && <div className={styles.payment}><PaymentFields total={total} /></div>}
           </>:<p>{invalid ? '배정 조건을 먼저 확인하세요.':'0원 회차 · 입금 기록 없이 등록합니다.'}</p>}
         </section>
-        <Button className={s.smallConfirm} type="submit" disabled={invalid}>금액 확인</Button>
       </div>
+      {mobile && <div className={styles.footer}>
+        {step > 1 && <Button variant="secondary" onClick={() => move(step - 1)}>이전</Button>}
+        <Button type="submit" disabled={step > 1 && invalid}>
+          {step === 1 ? '구독과 자리 선택' : step === 2 ? '금액과 입금 확인':'금액 확인'}
+        </Button>
+      </div>}
     </form>
     {pending && <Dialog title="금액과 배정 확인" busy={busy} recovery={unresolved}
       close={() => unresolved ? navigate('/buyers',{replace:true}) : confirm(undefined)}>
