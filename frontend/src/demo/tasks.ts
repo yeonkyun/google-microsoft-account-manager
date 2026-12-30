@@ -3,7 +3,7 @@ import {won} from '../shared/money'
 import {type Account,needsAttention,statuses} from '../features/accounts/model'
 import {type Buyer,unpaid} from '../features/buyers/model'
 import {pendingRefund,reasons,balance,refundedBeforeUse} from '../features/buyers/refunds'
-import {type Charge,billable,lastChargedDues} from '../features/cash/costs'
+import {type Charge,lastChargedDues} from '../features/cash/costs'
 import type {Task} from '../features/dashboard/tasks'
 import type {Reminder} from '../features/settings/reminders'
 import type {Subscription} from '../features/subscriptions/model'
@@ -73,7 +73,7 @@ export function tasks(accounts:Account[],subs:Subscription[],buyers:Buyer[],rule
     if (s.deleted || (s.endsOn && s.endsOn < today)) continue
     for (const r of reminderDates(s,rules)) {
       const kind = rules.find(rule => rule.id === r.id)?.kind
-      if (r.from > today || (kind === 'billing' && !billable(s,lastDue.get(s.id)))) continue
+      if (r.from > today || (kind === 'billing' && r.date <= (lastDue.get(s.id) || ''))) continue
       const end = deadlines.get(s.id)
       const benefit = kind === 'benefit' || kind === 'trial'
       const note = benefit ? (end && end > r.date ? `약정 ${end}까지 · 기한 초과`:'일반 요금 전환 확인'):''

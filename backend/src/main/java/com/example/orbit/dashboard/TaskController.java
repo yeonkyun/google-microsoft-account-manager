@@ -167,7 +167,8 @@ class TaskController {
         jdbc.query("""
                 WITH schedule AS (
                     SELECT s.id, a.email, p.name AS plan, s.ends_on, r.id AS rule, r.kind, r.name, r.days,
-                        CASE WHEN r.kind = 'billing' AND (s.deal = 'regular' OR s.next_bill <= s.benefit_end) THEN s.next_bill
+                        CASE WHEN r.kind = 'billing' AND (s.deal = 'regular' OR s.benefit_end IS NULL OR s.next_bill <= s.benefit_end)
+                             THEN s.next_bill
                              WHEN r.kind = 'trial' AND s.deal = 'trial' OR r.kind = 'benefit' AND s.deal = 'student' THEN s.benefit_end
                              WHEN r.kind = 'custom' THEN d.due_on END AS due
                     FROM subscription s JOIN managed_account a ON a.id = s.account_id

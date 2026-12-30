@@ -232,6 +232,10 @@ class CashDashboardTest {
     @Test
     void actualPaymentAdvancesAnUnknownBenefitScheduleWithoutPromisingCoverage() throws Exception {
         change(Map.of("version", 0, "deal", "student", "maintainUntil", ""));
+        var tasks = list("tasks");
+        assertEquals(1, tasks.size());
+        assertEquals("다음 결제", tasks.get(0).get("category").asString());
+        assertEquals("2026-01-01", tasks.get(0).get("date").asString());
         input.put("version", 1);
         var pending = charge(input, "pay", 201);
         var saved = list("subscriptions").get(0);
