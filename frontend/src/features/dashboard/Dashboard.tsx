@@ -1,15 +1,18 @@
+import {useState} from 'react'
 import { Link } from '../../app/links'
 import {useCollection} from '../../app/useCollection'
 import {day} from '../../shared/dates'
 import {won} from '../../shared/money'
 import {Button} from '../../shared/ui/Button'
+import {SelectField} from '../../shared/ui/Field'
+import {useViewport} from '../../shared/ui/useViewport'
 import plus from '../../shared/ui/icons/plus.svg'
 import search from '../../shared/ui/icons/search.svg'
 import s from '../../shared/ui/Page.module.css'
 import {statuses,type Account} from '../accounts/model'
 import {ExpiryTable} from '../buyers/Expiring'
 import type {Buyer} from '../buyers/model'
-import {expirations,inUse,people} from '../buyers/usage'
+import {type Expiration,expirations,inUse,people} from '../buyers/usage'
 import type {Charge,Rate} from '../cash/costs'
 import {monthly} from '../cash/monthly'
 import type {Group} from '../groups/model'
@@ -19,18 +22,39 @@ import {TaskList} from './TaskList'
 import {buckets,capacity} from './summary'
 import d from './Dashboard.module.css'
 
-function Chart({dates,days}:{dates:string[];days:number}) {
-  const bars = buckets(dates,days)
+function ExpiryPreview({rows,groups,days}:{rows:Expiration[];groups:Group[];days:number}) {
+  const mobile = useViewport() === 'mobile'
+  const [date,select] = useState('')
+  const bars = buckets(rows.map(r => r.t.end),days)
+  const active = bars.find(b => b.start === date && b.count)
+  const shown = active ? rows.filter(r => r.t.end >= active.start && r.t.end <= active.end):rows
   const max = Math.max(1,...bars.map(b => b.count))
-  return <figure className={d.chart} aria-label="기간별 만료 구독 수">
-    {bars.map(({start,end,count},i) => {
-      const label = start === end ? start:`${start} ~ ${end}`
-      return <div key={start} title={`${label} · ${count}건`}>
-        <small>{count}건</small><i style={{height:count*52/max || 1}} />
-        <time dateTime={start}>{start === end && !i ? '오늘':start.slice(5).replace('-','.')}{start !== end && '~'}</time>
-      </div>
-    })}
-  </figure>
+  const short = (d:string) => d.slice(5).replace('-','.')
+  function label(start:string,end:string) {
+    if (start === end) return start === bars[0].start ? '오늘':short(start)
+    return `${short(start)}~${start.slice(0,7) === end.slice(0,7) ? end.slice(-2):short(end)}`
+  }
+  const filters = mobile
+    ? <SelectField compact label="만료 기간" value={active?.start || ''} onChange={e => select(e.target.value)}>
+        <option value="">전체 기간 · {rows.length}건</option>
+        {bars.filter(b => b.count).map(({start,end,count}) =>
+          <option value={start} key={start}>{label(start,end)} · {count}건</option>)}
+      </SelectField>
+    : <figure className={d.chart} aria-label="기간별 만료 구독 수">
+        {bars.map(({start,end,count}) => {
+          const pressed = active?.start === start
+          const period = start === end ? start:`${start} ~ ${end}`
+          return <button key={start} type="button" data-peak={count === max || undefined}
+            disabled={!count} aria-pressed={pressed}
+            title={pressed ? '전체 기간 보기':`${period} 만료 ${count}건`}
+            onClick={() => select(pressed ? '':start)}>
+            <span><strong>{count}</strong>건</span><i style={{height:count*44/max}} />
+            <time dateTime={start}>{label(start,end)}</time>
+          </button>
+        })}
+      </figure>
+  return <ExpiryTable preview={active ? 'period':'overview'} rows={shown} groups={groups}
+    days={days} filters={rows.length > 0 && filters} />
 }
 
 export function Dashboard() {
@@ -84,32 +108,39 @@ export function Dashboard() {
       </Link>
     </section>
     <div className={d.content}>
-      <div className={d.expiry}>
-        {reminder?.active ? <ExpiryTable compact rows={due} groups={members} days={days}
-          filters={<Chart days={days} dates={due.map(r => r.t.end)} />} /> :
-          <section className={s.panel}><h2>만료 예정 구매자</h2><Link to="/settings/reminders">만료 알림이 꺼져 있습니다. 알림 설정 열기</Link></section>}
-      </div>
-      <div className={d.tasks}><TaskList compact /></div>
-      <section className={`${d.supply} ${s.panel}`}>
-        <div className={s.heading}><h2>상품별 배정 후보</h2><Link to="/quotes">금액 확인 ›</Link></div>
-        <div className={d.plans}>
-          {seats.plans.map(p => <Link key={p.id} to={`/quotes?plan=${p.id}`}>
-            <span title={p.name}>{p.name}</span><b>{p.count}석</b>
-            <i><i style={{width:`${p.count*100/seats.count}%`}} /></i>
-            <small>후보 그룹 {p.groups}개</small>
-          </Link>)}
+      <div className={d.stack}>
+        <div className={d.expiry}>
+          {reminder?.active ? <ExpiryPreview key={days} rows={due} groups={members} days={days} /> :
+            <section className={s.panel}><h2>만료 예정 구매자</h2><Link to="/settings/reminders">만료 알림이 꺼져 있습니다. 알림 설정 열기</Link></section>}
         </div>
-        {!seats.plans.length && <p>배정 가능한 자리가 없습니다. <Link to="/groups"><u>가족 그룹 확인</u></Link></p>}
-      </section>
-      <Link className={d.forecast} to="/cash?show=all">월말까지 결제 예정
-        <strong>{unknown && upcoming.length === unknown ? '환율 확인 필요':won(forecast)}</strong>
-        <small>{upcoming.length}건 · {unknown ? `환율 미확인 ${unknown}건 제외`:'예상 금액'}</small>
-      </Link>
-      <section aria-label="이번 달 입출금" className={d.cash}>
-        <Link to="/cash?show=입금">{Number(today.slice(5,7))}월 입금 <strong className={s.success}>{won(income)}</strong></Link>
-        <Link to="/cash?show=환불">환불 완료 <strong>{won(refund)}</strong></Link>
-        <Link to="/cash?show=구독비">확정 구독비{pending.length > 0 && ` · 미확정 ${pending.length}건`} <strong>{won(expense)}</strong></Link>
-      </section>
+        <section className={`${d.supply} ${s.panel}`}>
+          <div className={s.heading}><h2>상품별 배정 후보</h2><Link to="/quotes">금액 확인 ›</Link></div>
+          {seats.plans.length ? <div className={d.plans}>
+            {seats.plans.map(p => <Link key={p.id} to={`/quotes?plan=${p.id}`}>
+              <span title={p.name}>{p.name}</span><b>{p.count}석</b>
+              <i><i style={{width:`${p.count*100/seats.count}%`}} /></i>
+              <small>후보 그룹 {p.groups}개</small>
+            </Link>)}
+          </div> : <p>배정 가능한 자리가 없습니다. <Link to="/groups"><u>가족 그룹 확인</u></Link></p>}
+          {seats.plans.reduce((sum,p) => sum+p.count,0) > seats.count &&
+            <small>같은 자리가 여러 상품에 포함될 수 있습니다.</small>}
+        </section>
+      </div>
+      <div className={d.stack}>
+        <div className={d.tasks}><TaskList compact /></div>
+        <section aria-label="이번 달 입출금" className={d.ledger}>
+          <Link className={d.forecast} to="/cash?show=all">월말까지 결제 예정
+            <strong>{unknown && upcoming.length === unknown ? '환율 확인 필요':won(forecast)}</strong>
+            <small>{!upcoming.length ? '이번 달 남은 결제가 없습니다.'
+              :<>{upcoming.length}건 · {unknown ? `환율 미확인 ${unknown}건 제외`:'예상 금액'}</>}</small>
+          </Link>
+          <div className={d.cash}>
+            <Link to="/cash?show=입금">{Number(today.slice(5,7))}월 입금 <strong className={s.success}>{won(income)}</strong></Link>
+            <Link to="/cash?show=환불">환불 완료 <strong>{won(refund)}</strong></Link>
+            <Link to="/cash?show=구독비">확정 구독비{pending.length > 0 && ` · 미확정 ${pending.length}건`} <strong>{won(expense)}</strong></Link>
+          </div>
+        </section>
+      </div>
     </div>
   </div>
 }

@@ -20,7 +20,7 @@ test('업무별 둘러보기의 모든 링크가 빌드에 포함된다',async (
   const links = await page.locator('main a').evaluateAll(nodes => nodes.map(a => a.getAttribute('href')))
   expect(links).toEqual(expect.arrayContaining([
     './?path=/story/orbit-buyers--prepaid', './?path=/story/orbit-buyers--existing-seat',
-    './?path=/story/orbit-plans--recorded', './?path=/story/orbit-groups--per-plan',
+    './?path=/story/orbit-plans--recorded', './?path=/story/orbit-groups--per-plan', './?path=/story/orbit-dashboard--expiry',
   ]))
   for (const url of links) expect(entries[url?.split('/story/')[1] ?? ''],url ?? '').toBeDefined()
   await checkLayout(page)
@@ -90,6 +90,60 @@ test('모바일 대시보드는 할 일 세 건을 하단 메뉴 위에 표시�
   expect(bottom).toBeLessThanOrEqual(await dock.evaluate(node => node.getBoundingClientRect().top))
   await page.locator('main a[href="/tasks?show=all"]').click()
   await expect(tasks.nth(3)).toBeVisible()
+})
+
+test('대시보드 만료 막대는 해당 날짜의 구매자를 모두 보여주고 모바일에서도 선택을 유지한다',async ({page}) => {
+  await page.setViewportSize({width:1920,height:945})
+  await story(page,'dashboard--default')
+  const chart = page.getByRole('figure',{name:'기간별 만료 구독 수'})
+  const rows = page.getByRole('table',{name:'만료 예정 구매자'}).locator('tbody tr')
+  const total = page.getByRole('link',{name:/일 내 만료 예정/})
+  const initial = await total.textContent()
+  const peak = chart.locator('button[data-peak]').first()
+  const count = Number(await peak.locator('strong').innerText())
+  expect(count).toBeGreaterThan(0)
+  await peak.press('Enter')
+  await expect(peak).toHaveAttribute('aria-pressed','true')
+  await expect(rows).toHaveCount(count)
+  const start = await peak.locator('time').getAttribute('datetime')
+  expect(await rows.locator('time').evaluateAll(nodes => nodes.map(n => n.getAttribute('datetime')))).toEqual(Array(count).fill(start))
+  expect(await total.textContent()).toBe(initial)
+  await page.setViewportSize({width:390,height:844})
+  const dates = page.getByRole('combobox',{name:'만료 기간'})
+  await expect(dates).toHaveValue(start || '')
+  await dates.selectOption('')
+  await expect(rows).toHaveCount(4)
+  await page.setViewportSize({width:820,height:1180})
+  await expect(peak).toHaveAttribute('aria-pressed','false')
+  await peak.click()
+  await peak.click()
+  await expect(rows).toHaveCount(4)
+  await checkLayout(page)
+})
+
+test('30일 알림의 구간은 1280px에서 한 줄이고 선택한 구간만 표시한다',async ({page}) => {
+  await page.setViewportSize({width:1280,height:800})
+  await story(page,'dashboard--default')
+  await page.locator('a[href="/settings"]:visible').first().click()
+  await page.locator('a[href="/settings/reminders"]:visible').first().click()
+  await page.getByRole('button',{name:'만료 알림 수정'}).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('spinbutton').fill('30')
+  await dialog.getByRole('button',{name:'저장'}).click()
+  await expect(dialog).toHaveCount(0)
+  await page.locator('a[href="/"]:visible').first().click()
+  const bars = page.getByRole('figure',{name:'기간별 만료 구독 수'}).getByRole('button')
+  await expect(bars).toHaveCount(8)
+  await page.evaluate(() => document.fonts.ready)
+  const dates = await bars.locator('time').evaluateAll(nodes => nodes.map(t => ({
+    start:(t as HTMLTimeElement).dateTime,fits:t.clientHeight <= 24 && t.scrollWidth <= (t.parentElement?.clientWidth || 0),
+  })))
+  expect(dates.every(d => d.fits)).toBe(true)
+  await bars.nth(1).click()
+  const ends = await page.getByRole('table',{name:'만료 예정 구매자'}).locator('tbody time')
+    .evaluateAll(nodes => nodes.map(t => (t as HTMLTimeElement).dateTime))
+  expect(ends).toHaveLength(Number(await bars.nth(1).locator('strong').innerText()))
+  expect(ends.every(d => d >= dates[1].start && d < dates[2].start)).toBe(true)
 })
 
 test('대시보드에서 화면 너비를 바꾼 후 인증 필요 계정으로 이동한다',async ({page}) => {
