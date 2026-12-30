@@ -27,7 +27,7 @@ export function RefundDialog({buyer,payment:p,term,close}:{buyer:Buyer;payment:P
     const data = new FormData(form)
     if (await saveOnce(`/buyers/${buyer.id}/refunds`,{
       ...Object.fromEntries(data),action,version,paymentId:p.id,id:r?.id,verified:data.has('verified'),
-      amount:Number(data.get('amount')),used,fee,loss,
+      amount:Number(data.get('amount')),...(action === 'confirm' && {used,fee,loss}),
     })) close()
   }
   return <Dialog title={`${buyer.number} · 환불 처리`} busy={busy} close={close} recovery={recovery(close)}>
@@ -52,7 +52,7 @@ export function RefundDialog({buyer,payment:p,term,close}:{buyer:Buyer;payment:P
         <TextField label="처리 기한" name="due" type="date" required defaultValue={day()} />
         <TextField label="접수 메모" name="memo" required maxLength={300} />
       </>}
-      {action === 'confirm' && <>
+      {r?.status === 'requested' && <fieldset disabled={cancel} hidden={cancel} className={cancel ? undefined:s.dialogFields}>
         <TextField label="정상 제공분" name="used" type="number" min={0} max={remaining} required defaultValue={0}
           onChange={e => change(Number(e.target.value))} />
         {r?.reason === 'cancel' && <>
@@ -66,14 +66,14 @@ export function RefundDialog({buyer,payment:p,term,close}:{buyer:Buyer;payment:P
           readOnly={!!r?.termId} defaultValue={r?.termId ? r.amount:undefined}
           hint={r?.termId ? '접수한 초대 지연 차액으로 고정됩니다.' : `입금 잔액에서 제공분과 공제액을 뺀 금액 ${won(Math.max(0,remaining-used-fee))}`} required />
         <TextField label="산정 근거" name="basis" required={!!fee} maxLength={300} placeholder="대상 구독, 제공 기간과 공제 내역" />
-      </>}
-      {r && action === 'send' && <>
+      </fieldset>}
+      {r?.status === 'confirmed' && <fieldset disabled={cancel} hidden={cancel} className={cancel ? undefined:s.dialogFields}>
         <p>제공분 {won(r.used)} · 공제 {won(r.fee)} · 환불 예정 {won(r.amount)}</p>
         {r.basis && <p>{r.basis}</p>}
         <TextField label="실제 환불액" type="number" name="amount" min={r.amount} max={r.amount} required defaultValue={r.amount} />
         <TextField label="실제 송금일" type="date" name="date" min={p.date} max={day()} defaultValue={day()} required />
         <label className={s.check}>은행에서 실제 송금 완료를 확인했습니다.<input type="checkbox" name="verified" required /></label>
-      </>}
+      </fieldset>}
       {cancel && <TextField label="철회 사유" name="memo" required maxLength={300} />}
       <p className={s.note}>완료된 환불만 실제 송금일 기준으로 정산합니다. 이용 기간과 자리 상태는 따로 확인하세요.</p>
       {error && <p role="alert" className={s.error}>{error.message}</p>}

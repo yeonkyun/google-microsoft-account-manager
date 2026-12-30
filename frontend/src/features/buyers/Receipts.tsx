@@ -74,7 +74,9 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
             r.status === 'withdrawn' ? '요청 철회':r.status === 'confirmed' ? `송금 대기 · ${won(r.amount)}`:'환불 접수 중'}</summary>
           <p>{reasons[r.reason]} · {r.memo}</p>
           <p>{timestamp(r.requestedAt)} 접수 · 처리 기한 {r.due}</p>
-          <p>제공분 {won(r.used)} · 공제 {won(r.fee)} · {r.basis || r.withdrawn}</p>
+          <p>제공분 {won(r.used)} · 공제 {won(r.fee)}{!!r.loss && ` · 확인한 미회수 손실 ${won(r.loss)}`}</p>
+          {r.basis && <p>산정 근거 · {r.basis}</p>}
+          {r.withdrawn && <p>철회 사유 · {r.withdrawn}{r.amount > 0 && ` · 철회한 금액 ${won(r.amount)}`}</p>}
         </details>)}
       </div>
     })}
