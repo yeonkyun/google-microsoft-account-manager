@@ -80,18 +80,18 @@ export function CostDialog({row,charge,close,defaultRate,scheduled}:{
 export function Costs({row}:{row:Subscription}) {
   const {data,error,refetch} = useCollection<Charge>('/charges')
   const rates = useCollection<Rate>('/rates')
-  const [edit,setEdit] = useState<Charge|'new'>()
+  const [edit,setEdit] = useState<{row:Subscription;charge?:Charge}>()
   const records = data?.filter(c => c.subscriptionId === row.id).sort((a,b) => b.date.localeCompare(a.date))
   return <section className={s.panel}>
     <div className={s.heading}><h2>구독비 내역</h2>
-      {!row.deleted && <Button variant="secondary" disabled={row.plan.currency !== 'KRW' && rates.isPending} onClick={() => setEdit('new')}>구독비 기록</Button>}</div>
+      {!row.deleted && <Button variant="secondary" disabled={row.plan.currency !== 'KRW' && rates.isPending} onClick={() => setEdit({row})}>구독비 기록</Button>}</div>
     {error ? <Button onClick={() => refetch()}>다시 불러오기</Button> :
       !records?.length && <p className={s.muted}>{records ? '기록한 결제가 없습니다.':'결제 내역을 불러오는 중입니다.'}</p>}
     {records?.map(c => <div className={s.heading} key={c.id}>
       <span>{c.date} · {money(c.cost,c.currency)}</span>
-      {c.won === null ? <Button variant="soft" onClick={() => setEdit(c)}>카드 청구액 입력</Button>:<strong>확정 {won(c.won)}</strong>}
+      {c.won === null ? <Button variant="soft" onClick={() => setEdit({row,charge:c})}>카드 청구액 입력</Button>:<strong>확정 {won(c.won)}</strong>}
     </div>)}
-    {edit && <CostDialog row={row} charge={edit === 'new' ? undefined:edit}
-      defaultRate={rates.data?.find(r => r.currency === row.plan.currency)} close={() => setEdit(undefined)} />}
+    {edit && <CostDialog {...edit}
+      defaultRate={rates.data?.find(r => r.currency === edit.row.plan.currency)} close={() => setEdit(undefined)} />}
   </section>
 }
