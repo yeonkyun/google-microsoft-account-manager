@@ -135,6 +135,28 @@ class DataAccessTest {
     }
 
     @Test
+    void subscriptionSharingFollowsDatesThenArchiveWorkspaceAndSharing() throws Exception {
+        contract.putAll(Map.of("start", "2026-01-02", "paidThrough", "2026-01-31", "nextBill", "2026-02-01"));
+        var future = create("/subscriptions", contract);
+        contract.putAll(Map.of("start", "2026-01-01", "endsOn", "2026-01-01"));
+        var today = create("/subscriptions", contract);
+        contract.put("sharing", false);
+        var personal = create("/subscriptions", contract);
+        var plan = create("/plans", Map.of("platformId", provider, "name", "Team", "currency", "JPY", "cost", "1000",
+                "monthlyWon", 0, "cycle", 1, "mode", "member", "workspace", true, "pendingSeats", "accept", "reminderIds", List.of()));
+        contract.putAll(Map.of("planId", plan, "workspaceName", "Office", "verified", false,
+                "tiers", List.of(Map.of("id", "a", "name", "Basic", "count", 1, "cost", "0"))));
+        var team = create("/subscriptions", contract);
+        var ids = List.of(future, today, personal, team);
+        var columns = List.of("공유");
+        assertEquals(json.valueToTree(List.of(columns, List.of("시작 전"), List.of("공유 중"), List.of("개인"), List.of("워크스페이스"))),
+                export("subscriptions", ids, columns, 200));
+        api.post("/accounts/" + owner + "/archive", Map.of("version", 0), 200);
+        assertEquals(json.valueToTree(List.of(columns, List.of("시작 전"), List.of("보관"), List.of("보관"), List.of("보관"))),
+                export("subscriptions", ids, columns, 200));
+    }
+
+    @Test
     void buyersAndCashUseCurrentPrimaryContactAndOnlyConfirmedAmountsInTheSelectedMonth() throws Exception {
         var group = create("/groups", Map.of("platformId", provider, "accountId", owner, "name", "Group",
                 "capacity", 1, "extra", 0, "subscriptionIds", List.of(subscription)));
@@ -323,6 +345,7 @@ class DataAccessTest {
         api.send("GET", files, null, null, 404);
         api.send("GET", path, null, null, 404);
         upload("sample.jpg", "image/jpeg", bytes, 404);
-        assertEquals("삭제된 계정", export("subscriptions", List.of(subscription), List.of("계정 이메일"), 200).get(1).get(0).asString());
+        assertEquals(json.valueToTree(List.of("삭제된 계정", "종료")),
+                export("subscriptions", List.of(subscription), List.of("계정 이메일", "공유"), 200).get(1));
     }
 }

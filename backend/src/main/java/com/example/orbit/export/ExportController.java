@@ -40,7 +40,11 @@ class ExportController {
                     s.starts_on::text AS "시작일", CASE WHEN s.cycle = 12 THEN '연간' ELSE '월간' END AS "결제 주기",
                     s.next_bill::text AS "다음 결제일", s.paid_through::text AS "확보한 이용일",
                     s.benefit_end::text AS "혜택 종료일", p.currency AS "결제 통화", s.cost::text AS "공급사 비용",
-                    CASE WHEN s.sharing THEN '공유 중' ELSE '공유 안 함' END AS "공유"
+                    CASE WHEN s.starts_on > r.today THEN '시작 전'
+                         WHEN s.ends_on < r.today THEN '종료'
+                         WHEN a.id IS NULL OR a.archived_at IS NOT NULL THEN '보관'
+                         WHEN p.workspace THEN '워크스페이스'
+                         WHEN s.sharing THEN '공유 중' ELSE '개인' END AS "공유"
                 FROM requested r JOIN subscription s ON s.id = r.id AND s.provider = r.provider
                 JOIN plan p ON p.id = s.plan_id LEFT JOIN managed_account a ON a.id = s.account_id
                 """,

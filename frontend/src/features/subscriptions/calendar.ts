@@ -51,6 +51,13 @@ export function active(s:Subscription, today = day()) {
   return s.start <= today && (!s.endsOn || s.endsOn >= today)
 }
 
+export function shareLabel(row:Subscription, today = day()) {
+  if (!active(row,today)) return row.start > today ? '시작 전':'종료'
+  if (row.archived) return '보관'
+  if (row.plan.workspace) return '워크스페이스'
+  return row.sharing ? '공유 중':'개인'
+}
+
 export function seatCost(tiers:SeatTier[], currency:string) {
   if (!tiers.length || tiers.some(t => !validCost(t.cost,currency) || !Number.isSafeInteger(t.count) || t.count < 1)) return ''
   const places = new Intl.NumberFormat('en',{ style:'currency',currency }).resolvedOptions().maximumFractionDigits ?? 0

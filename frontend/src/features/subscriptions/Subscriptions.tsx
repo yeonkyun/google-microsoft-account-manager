@@ -15,17 +15,10 @@ import { Files } from './Files'
 import { ExportButton } from '../../shared/ui/Export'
 import { Costs } from '../cash/CostDialog'
 import { Workspace } from './Workspace'
-import { active, deals, reminderDates, through } from './calendar'
+import { active, deals, reminderDates, shareLabel, through } from './calendar'
 import { modes, planName, type Subscription } from './model'
 
 const initial = { search:'', plan:'', deal:'', share:'', focus:'', page:1, order:'nextBill' }
-
-function shareLabel(row:Subscription) {
-  if (!active(row)) return row.start > day() ? '시작 전':'종료'
-  if (row.archived) return '보관'
-  if (row.plan.workspace) return '워크스페이스'
-  return row.sharing ? '공유 중':'개인'
-}
 
 export function Subscriptions() {
   const { data, error, refetch, isPending } = useCollection<Subscription>('/subscriptions')
@@ -36,7 +29,7 @@ export function Subscriptions() {
   const within = (date:string, days:number) => date >= today && date <= shiftDay(today,days)
   const filters = [
     { key:'', name:'전체 구독', match:() => true },
-    { key:'shared', name:'가족 공유 중', match:(r:Subscription) => shareLabel(r) === '공유 중' },
+    { key:'shared', name:'가족 공유 중', match:(r:Subscription) => shareLabel(r,today) === '공유 중' },
     { key:'bill', name:'3일 내 결제 예정', match:(r:Subscription) => within(r.nextBill,3) && (!r.endsOn || r.nextBill <= r.endsOn) },
     { key:'benefit', name:'30일 내 혜택 종료', match:(r:Subscription) => within(r.benefitEnd,30) && active(r) },
   ]
@@ -90,7 +83,7 @@ export function Subscriptions() {
         { header:'요금제',min:167,max:289,cell:r => <strong title={planName(r.plan)}>{planName(r.plan)}</strong> },
         { header:'결제 주기',min:95,max:160,cell:r => r.cycle === 12 ? '매년':'매월' },
         { header:'공급사 비용',min:116,max:187,align:'right',cell:r => money(r.cost,r.plan.currency) },
-        { header:'공유',min:120,max:169,cell:r => <StatusBadge tone={shareLabel(r) === '공유 중' ? 'success':'neutral'}>{shareLabel(r)}</StatusBadge> },
+        { header:'공유',min:120,max:169,cell:r => <StatusBadge tone={shareLabel(r,today) === '공유 중' ? 'success':'neutral'}>{shareLabel(r,today)}</StatusBadge> },
         { header:'다음 결제일',min:110,max:211,cell:r => r.nextBill || '—' },
         { header:'혜택 종료일',min:110,max:188,cell:r => r.benefitEnd || (r.deal === 'regular' ? '—':'미확인') },
         { header:'동작',min:60,max:72,cell:r => <Link className={s.link} to={`/subscriptions/${r.id}`}>상세</Link> },
