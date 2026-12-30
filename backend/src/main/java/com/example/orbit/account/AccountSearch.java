@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 import com.example.orbit.account.AccountRegistry.Membership;
+import com.example.orbit.account.AccountRegistry.PlanLabel;
 import com.example.orbit.account.AccountRegistry.Position;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
@@ -27,11 +28,11 @@ class AccountSearch {
                   @Pattern(regexp = "|email|accountStatus|id") String sort, @Pattern(regexp = "|asc|desc") String direction) {}
     record Option(String id, String email, String accountStatus) {}
     record Row(String id, String platformId, String email, String name, boolean allowNew, String accountStatus,
-               Instant checkedAt, String checkedIn, Instant archivedAt, int version, List<Position> positions, List<?> plans) {
+               Instant checkedAt, String checkedIn, Instant archivedAt, int version, List<Position> positions, List<PlanLabel> plans) {
         static Row of(ManagedAccount account, Membership membership) {
             return new Row(account.id.toString(), account.provider, account.email, account.displayName,
                     account.allowNew, account.accountStatus, account.checkedAt, membership.checkedIn(), account.archivedAt,
-                    account.version, membership.positions(), List.of());
+                    account.version, membership.positions(), membership.plans());
         }
     }
     record Match(@JsonUnwrapped Row account, @JsonInclude(JsonInclude.Include.NON_NULL) String memo) {
@@ -84,6 +85,7 @@ class AccountSearch {
                 ORDER BY created_at, id
                 """, (row, i) -> new Profile(row.getString("id"), row.getString("name")), search.platformId());
         var profile = search.profileId() == null ? "" : search.profileId();
+        var subscription = search.subscription() == null ? "" : search.subscription();
         var ids = jdbc.queryForList("""
                 SELECT id FROM managed_account a WHERE provider = ? AND archived_at IS NULL
                     AND (? = '' OR account_status = ?)
@@ -92,10 +94,13 @@ class AccountSearch {
                     AND (? = '' OR CASE WHEN ? = 'none'
                         THEN NOT EXISTS (SELECT FROM profile_member WHERE account_id = a.id)
                         ELSE EXISTS (SELECT FROM profile_member WHERE account_id = a.id AND profile_id = ?) END)
-                    AND coalesce(?, '') IN ('', 'no')
+                    AND (? = '' OR EXISTS (
+                        SELECT FROM subscription s WHERE s.account_id = a.id AND ?::date <@ s.active_period
+                            AND (? IN ('yes', 'no') OR s.deal = ?)
+                    ) = (? <> 'no'))
                 ORDER BY %s %s, id %s
                 """.formatted(order, direction, direction), Long.class, search.platformId(), status, status,
-                query, query, query, profile, profile, profile, search.subscription());
+                query, query, query, profile, profile, profile, subscription, registry.today(), subscription, subscription, subscription);
         var page = ids.stream().skip((long) (search.page() - 1) * search.size()).limit(search.size()).toList();
         var term = query.toLowerCase(Locale.ROOT);
         var memberships = registry.memberships(page);
