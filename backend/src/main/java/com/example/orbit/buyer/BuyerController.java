@@ -21,7 +21,7 @@ class BuyerController {
     record Contact(String id, String channelId, String channel, String value) {}
     record Seat(@JsonUnwrapped Members.Member member, String groupId, String group) {}
     record Term(String id, String orderId, String memberId, String subscriptionId, String name, String start,
-                String end, long monthlyWon, long amount, Quote quote) {}
+                String end, long monthlyWon, long amount, Quote quote, String expectedPayer) {}
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record Payment(String id, String orderId, long amount, String date, String payer, String memo, Instant confirmedAt) {}
     record Event(Instant time, String title) {}
@@ -74,7 +74,10 @@ class BuyerController {
                 }
             }
         }, platformId);
-        jdbc.query("SELECT * FROM term WHERE provider = ? ORDER BY created_at, bill_id, position", row -> {
+        jdbc.query("""
+                SELECT t.*, b.expected_payer FROM term t JOIN bill b ON b.id = t.bill_id
+                WHERE t.provider = ? ORDER BY t.created_at, t.bill_id, t.position
+                """, row -> {
             var sub = row.getString("subscription_id");
             var name = row.getString("name");
             var start = row.getString("starts_on");
@@ -86,7 +89,7 @@ class BuyerController {
             var quote = new Quote(sub, name, start, end, months, row.getString("first_end"), row.getString("cycle_start"),
                     basis == null ? "full" : basis, row.getInt("days_late"), monthly, monthly * months, monthly * months - amount, amount);
             result.get(row.getString("buyer_id")).terms().add(new Term(row.getString("id"), row.getString("bill_id"),
-                    row.getString("assignment_id"), sub, name, start, end, monthly, amount, quote));
+                    row.getString("assignment_id"), sub, name, start, end, monthly, amount, quote, row.getString("expected_payer")));
         }, platformId);
         jdbc.query("""
                 SELECT p.* FROM payment p JOIN buyer b ON b.id = p.buyer_id

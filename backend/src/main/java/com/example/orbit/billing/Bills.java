@@ -41,9 +41,9 @@ public class Bills {
         return !verified.contains(false);
     }
 
-    public String create(String provider, String buyer, String family, String assignment, List<Quote> lines) {
-        var bill = jdbc.queryForObject("INSERT INTO bill (buyer_id, provider) VALUES (?, ?) RETURNING id",
-                String.class, buyer, provider);
+    public String create(String provider, String buyer, String payer, String family, String assignment, List<Quote> lines) {
+        var bill = jdbc.queryForObject("INSERT INTO bill (buyer_id, provider, expected_payer) VALUES (?, ?, ?) RETURNING id",
+                String.class, buyer, provider, payer);
         var batch = new ArrayList<Object[]>();
         for (var line : lines) {
             batch.add(new Object[]{bill, buyer, provider, assignment, family, line.subscriptionId(), line.name(),

@@ -349,6 +349,40 @@ class EnrollmentTest {
     }
 
     @Test
+    void anAdditionalBillKeepsItsExpectedPayerSeparateFromProfileAndActualPayments() throws Exception {
+        var second = create("/subscriptions", contract);
+        group.putAll(Map.of("version", 0, "subscriptionIds", List.of(subscription, second)));
+        patch("/groups/" + family, group, 200);
+        input.putAll(Map.of("version", 1, "payment", payment(14240)));
+        var id = enroll("original", 201).get("id").asString();
+        var initial = buyers().get(0);
+        input.remove("contact");
+        input.remove("payment");
+        input.putAll(Map.of("buyerId", id, "confirmed", true, "version", 2, "payer", " 다른 입금자 ",
+                "memberId", initial.get("seats").get(0).get("id").asString()));
+        line.put("subscriptionId", second);
+        enroll("additional", 201);
+        var pending = buyers().get(0);
+        var term = pending.get("terms").get(1);
+        assertEquals("다른 입금자", term.path("expectedPayer").asString());
+        assertEquals("입금자", pending.get("terms").get(0).get("expectedPayer").asString());
+        assertEquals(initial.get("payer"), pending.get("payer"));
+        assertEquals(initial.get("payments"), pending.get("payments"));
+        patch("/buyers/" + id + "/profile", Map.of("version", 2, "payer", "수정한 이름"), 200);
+        var receipt = new HashMap<>(payment(14240));
+        receipt.putAll(Map.of("version", 3, "orderId", term.get("orderId").asString(), "payer", "실제 입금자"));
+        post("/buyers/" + id + "/payments", receipt, "received", 201);
+        var paid = buyers().get(0);
+        assertEquals(pending.get("terms"), paid.get("terms"));
+        assertEquals("수정한 이름", paid.get("payer").asString());
+        assertEquals(2, paid.get("payments").size());
+        for (var payment : paid.get("payments")) {
+            if (payment.get("orderId").equals(term.get("orderId"))) assertEquals("실제 입금자", payment.get("payer").asString());
+            else assertEquals(initial.get("payments").get(0), payment);
+        }
+    }
+
+    @Test
     void aLaterStartOnAnOccupiedSeatCannotReplacePaidRenewalWithANewEnrollment() throws Exception {
         line.putAll(Map.of("months", 1, "end", "2026-01-31", "base", 4800, "amount", 4640));
         input.put("payment", payment(4640));

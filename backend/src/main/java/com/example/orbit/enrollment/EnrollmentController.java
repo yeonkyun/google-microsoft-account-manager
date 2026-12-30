@@ -82,7 +82,7 @@ class EnrollmentController {
         if (!unassigned) {
             var assignment = input.memberId() == null
                     ? members.assign(provider, family, slot, buyer.id(), buyer.label(), email) : input.memberId();
-            bill = bills.create(provider, buyer.id(), family, assignment, lines);
+            bill = bills.create(provider, buyer.id(), payer, family, assignment, lines);
         }
         if (input.payment() != null) payments.receive(buyer.id(), bill, total, payer, input.payment());
         buyers.changed(buyer, "구매자", unassigned ? "미배정 입금 확인" : input.payment() == null ? "신청 등록" : "신청 등록 및 입금 확인");
