@@ -33,8 +33,9 @@
   overflow-y: auto;
 }
 .rail nav { flex: 1; }
-.rail nav p { font-size: 12px; color: var(--orbit-muted); margin: 6px 14px; }
-.rail nav div + div { margin-top: 24px; }
+.rail nav section { display: grid; gap: 4px; }
+.rail nav p { margin-left: 4px; font-size: 12px; font-weight: 600; line-height: 24px; color: var(--orbit-muted); }
+.rail nav section + section { margin-top: 24px; }
 .shell .brand {
   display: inline-flex;
   white-space: nowrap;
@@ -56,12 +57,13 @@
   color: var(--orbit-body);
   font-weight: 500;
 }
-.entry img { margin-inline: 1px; }
-.entry i { width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid currentColor; box-sizing: border-box; }
-.entry i::before { content: ''; display: block; height: 4px; border-bottom: 1px solid currentColor; }
-.entry small, .compact, .dock { display: none; }
+.icon { display: grid; place-items: center; width: 20px; height: 20px; flex: none; color: var(--orbit-muted); }
+.icon i { width: 100%; height: 100%; mask: no-repeat center; background: currentColor; }
+.compact, .dock { display: none; }
 .entry:hover { background: var(--orbit-subtle); }
 .entry[aria-current] { color: var(--orbit-dark); background: var(--orbit-lav); font-weight: 600; }
+.entry[aria-current] .icon { color: var(--orbit-main); }
+@media (pointer: coarse) { .rail .entry { min-height: 44px; } }
 .top {
   inset: 0 0 auto var(--rail);
   min-height: var(--top);
@@ -80,6 +82,7 @@
 .compact .platform select { min-width: 0; text-overflow: ellipsis; }
 .rail .platform img + div select { padding-left: 38px; }
 .operator { display: flex; justify-content: space-between; align-items: center; padding-left: 8px; }
+.rail .operator { padding-top: 12px; border-top: 1px solid var(--orbit-line); }
 .operator button { border: 0; background: transparent; width: 44px; height: 44px; cursor: pointer; }
 .compact .operator { padding: 0; }
 .compact .operator strong { display: none; }
@@ -98,23 +101,40 @@
 .sheet h2 { margin: 20px 0 4px; font-size: 17px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; }
 .grid .entry { border: 1px solid var(--orbit-line); min-height: 56px; }
+.rail section .entry { margin-left: 8px; padding-inline: 12px; white-space: nowrap; }
+@media (min-width: 1280px) and (max-height: 880px) {
+  .rail { padding-block: 8px; gap: 12px; }
+  .rail nav section { gap: 2px; }
+  .rail nav section + section { margin-top: 12px; }
+  .rail .operator { padding-top: 4px; }
+}
 @media (max-width: 1279px) {
   .shell { --rail: 88px; --top: 76px; }
   .shell h1 { font-size: 23px; }
   .top { left: 0; padding: 0 16px; }
-  .rail { top: var(--top); padding: 12px 8px; }
-  .rail > :not(nav), .rail .brand, .rail nav p, .rail .entry span { display: none; }
+  .rail { top: var(--top); padding: 20px 10px; }
+  .rail > :not(nav), .rail .brand { display: none; }
+  .rail nav { display: flex; flex-direction: column; gap: 10px; }
+  .rail .entry[data-register] { position: relative; margin-top: 10px; color: white; background: var(--orbit-main); }
+  .rail .entry[data-register]::before {
+    content: '';
+    position: absolute;
+    inset: -10px 0 auto;
+    border-top: 1px solid var(--orbit-line);
+  }
+  .rail .entry[data-register] .icon { color: white; }
+  .rail .entry[data-register]:is(:hover,[aria-current]) { background: var(--orbit-dark); }
   .compact { display: flex; align-items: center; gap: 16px; }
   .rail .entry, .dock .entry {
     padding: 0;
     flex-direction: column;
     gap: 5px;
     justify-content: center;
-    min-height: 60px;
+    min-height: 65px;
+    border-radius: 12px;
     text-align: center;
+    font-size: 12px;
   }
-  .entry small { font-size: 12px; }
-  .rail small, .dock small { display: block; }
   .content { padding: 16px; }
 }
 @media (max-width: 767px) {
@@ -139,14 +159,17 @@
   .compact .platform div select { font-size: 14px; padding-inline: 4px 16px; background-position: right 4px center; }
 }
 @media (max-width: 767px) {
-  .rail, .dock span { display: none; }
   .dock {
     display: flex;
     inset: auto 0 0;
     gap: 4px;
     border-top: 1px solid var(--orbit-line);
-    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px 10px calc(14px + env(safe-area-inset-bottom));
   }
-  .dock .entry { flex: 1; }
+  .dock .entry { flex: 1; min-height: 59px; gap: 3px; background: transparent; }
+  .dock .icon { width: 38px; height: 32px; border-radius: 11px; }
+  .dock .entry:is(:hover,[aria-current]) .icon { background: var(--orbit-lav); }
+  .dock .entry[data-register] .icon { background: var(--orbit-main); color: white; }
+  .dock .entry[data-register][aria-current] .icon { background: var(--orbit-dark); }
   .sheet { padding: 16px; }
 }

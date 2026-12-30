@@ -39,6 +39,34 @@ test('도구 모음에서 선택한 다섯 가지 화면 크기를 실제 미리
   }
 })
 
+test('사이드바의 하위 메뉴를 들여쓰고 화면에 맞는 빠른 이동을 제공한다',async ({page}) => {
+  await page.setViewportSize({width:1920,height:945})
+  await story(page,'accounts--list')
+  const nav = page.getByRole('navigation',{name:'주 메뉴'})
+  const group = nav.getByRole('region',{name:'계정 및 구독'})
+  await expect(group.getByRole('link',{name:'계정 관리'})).toHaveAttribute('aria-current','page')
+  const left = await group.getByText('계정 및 구독').evaluate(el => el.getBoundingClientRect().left)
+  const icons = await group.locator('a > :first-child').evaluateAll(els => els.map(el => el.getBoundingClientRect().left))
+  expect(new Set(icons).size).toBe(1)
+  expect(icons[0] - left).toBeGreaterThanOrEqual(12)
+  await page.setViewportSize({width:1280,height:800})
+  await expect(page.getByRole('button',{name:'로그아웃'})).toBeInViewport({ratio:1})
+
+  await page.setViewportSize({width:820,height:1180})
+  await expect(nav.getByRole('link')).toHaveText(['홈','할 일','구매자','계정','빈자리','정산','등록'])
+  await nav.getByRole('link',{name:'구매자 등록'}).click()
+  await expect(nav.locator('[aria-current]')).toHaveText('등록')
+  await page.setViewportSize({width:390,height:844})
+  const dock = page.getByRole('navigation',{name:'빠른 이동'})
+  await expect(dock.getByRole('link')).toHaveText(['홈','구매자','등록','계정','정산'])
+  await expect(dock.locator('[aria-current]')).toHaveText('등록')
+  await page.setViewportSize({width:1920,height:945})
+  await expect(nav.locator('[aria-current]')).toHaveText('구매자 관리')
+  await page.setViewportSize({width:390,height:844})
+  await page.getByRole('link',{name:'전체 메뉴',exact:true}).click()
+  await expect(page.getByRole('main').getByRole('link',{name:'브라우저 프로필'})).toBeVisible()
+})
+
 test('대시보드에서 화면 너비를 바꾼 후 인증 필요 계정으로 이동한다',async ({page}) => {
   await story(page,'dashboard--default')
   await expect(page.getByRole('link',{name:/월말까지 결제 예정/})).toBeVisible()

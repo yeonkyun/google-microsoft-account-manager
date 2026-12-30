@@ -1,7 +1,10 @@
 import { type ReactNode, useEffect } from 'react'
-import { useLocation } from 'react-router'
+import { useLocation, useMatch } from 'react-router'
 import { Link, NavLink } from './links'
 import mark from '../shared/ui/icons/orbit.svg'
+import compactPlus from '../shared/ui/icons/compact-plus.svg'
+import mobilePlus from '../shared/ui/icons/mobile-plus.svg'
+import {useViewport} from '../shared/ui/useViewport'
 import {Button} from '../shared/ui/Button'
 import styles from './Navigation.module.css'
 
@@ -9,19 +12,22 @@ export type Destination = {
   path: string
   title: string
   short?: string
-  group: '홈' | '계정 및 구독' | '운영 설정'
-  icon?: string
+  group?: '홈' | '계정 및 구독' | '운영 설정'
+  icon: string
+  compactIcon?: string
 }
 
 export function Brand() {
   return <Link className={styles.brand} to="/"><img src={mark} alt="" />Orbit</Link>
 }
 
-function Entry({ item }: { item: Destination }) {
+function Entry({ item, compactIcon, end }: { item: Destination; compactIcon?:string; end?:boolean }) {
+  const label = compactIcon ? item.short ?? item.title : item.title
   return (
-    <NavLink className={styles.entry} end={item.path === '/' || item.path === '/buyers'} to={item.path} aria-label={item.title}>
-      {item.icon ? <img alt="" src={item.icon} /> : <i aria-hidden="true" />}
-      <span>{item.title}</span><small>{item.short || item.title}</small>
+    <NavLink className={styles.entry} end={item.path === '/' || end} to={item.path}
+      data-register={item.path === '/buyers/new' || undefined} aria-label={item.title.includes(label) ? item.title : `${label} · ${item.title}`}>
+      <span className={styles.icon} aria-hidden="true"><i style={{maskImage:`url("${compactIcon ?? item.icon}")`}} /></span>
+      {label}
     </NavLink>
   )
 }
@@ -34,6 +40,15 @@ export function Navigation({ items, children, selector, tools, operator }: {
   operator?: ReactNode
 }) {
   const { pathname } = useLocation()
+  const viewport = useViewport()
+  const registering = useMatch('/buyers/new')
+  const addIcon = viewport === 'mobile' ? mobilePlus : compactPlus
+  const shortcuts = (paths:string[]) => paths.map(path => {
+    const item = items.find(link => link.path === path)
+    if (!item) return null
+    return <Entry key={path} item={item} compactIcon={path === '/buyers/new' ? addIcon : item.compactIcon ?? item.icon}
+      end={path === '/buyers' && !!registering} />
+  })
   useEffect(() => {
     const current = items.find(item => item.path === pathname)
     document.title = current ? `${current.title} · Orbit` : 'Orbit'
@@ -41,21 +56,22 @@ export function Navigation({ items, children, selector, tools, operator }: {
   return (
     <div className={styles.shell}>
       <a className={styles.skip} href="#content">본문 바로가기</a>
-      <aside className={styles.rail} aria-label="운영 도구">
+      {viewport !== 'mobile' && <aside className={styles.rail} aria-label="운영 도구">
         <Brand />
         {selector}
         <nav aria-label="주 메뉴">
-          {(['홈', '계정 및 구독', '운영 설정'] as const).map(group => {
-            const links = items.filter(item => item.group === group && item.path !== '/buyers/new')
+          {viewport === 'tablet' ? shortcuts(['/', '/tasks', '/buyers', '/accounts', '/quotes', '/cash', '/buyers/new'])
+          : (['홈', '계정 및 구독', '운영 설정'] as const).map(group => {
+            const links = items.filter(item => item.group === group)
             return links.length > 0 && (
-              <div key={group}><p>{group}</p>
+              <section key={group} aria-label={group}><p aria-hidden="true">{group}</p>
                 {links.map(item => <Entry key={item.path} item={item} />)}
-              </div>
+              </section>
             )
           })}
         </nav>
         {operator}
-      </aside>
+      </aside>}
       <header className={styles.top}>
         <div className={styles.compact}><Brand />{selector}</div>
         {tools}
@@ -68,12 +84,9 @@ export function Navigation({ items, children, selector, tools, operator }: {
         <div className={styles.compact}>{operator}</div>
       </header>
       <main id="content" className={styles.content}>{children}</main>
-      <nav className={styles.dock} aria-label="빠른 이동">
-        {['/', '/buyers', '/buyers/new', '/accounts', '/cash'].map(path => {
-          const item = items.find(link => link.path === path)
-          return item && <Entry key={path} item={item} />
-        })}
-      </nav>
+      {viewport === 'mobile' && <nav className={styles.dock} aria-label="빠른 이동">
+        {shortcuts(['/', '/buyers', '/buyers/new', '/accounts', '/cash'])}
+      </nav>}
     </div>
   )
 }
