@@ -12,7 +12,8 @@ function difference(a:string,b:string) {
 export function billingAnchor(s:Contract) {
   const anchor = s.billingAnchor || s.start
   if (!s.nextBill) return anchor
-  return shiftMonth(anchor,difference(anchor,s.nextBill)) === s.nextBill ? anchor:s.nextBill
+  const months = difference(anchor,s.nextBill)
+  return months%s.cycle === 0 && shiftMonth(anchor,months) === s.nextBill ? anchor:s.nextBill
 }
 
 export function cycleAt(s:Subscription,date:string,step=1) {

@@ -66,6 +66,9 @@ test('2월 말 다음 결제일에서 1월 31일 회차를 복원하고 그 안�
   const annual = {...row,cycle:12,start:'2024-02-29',nextBill:'2025-02-28',billingAnchor:undefined}
   expect(previousBill(annual)).toBe(annual.start)
   expect(following({...annual,nextBill:'2027-02-28'})).toBe('2028-02-29')
+  const changed = {...annual,start:'2024-01-01',nextBill:'2025-02-01'}
+  expect(following(changed)).toBe('2026-02-01')
+  expect(previousBill(changed)).toBe(changed.start)
 })
 
 test('결제일을 바꾼 회차는 비용 확정과 구독 수정 뒤에도 같은 견적을 낸다',async () => {
