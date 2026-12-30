@@ -27,4 +27,5 @@ python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > "$work/db.pass"
 env -i PATH="$PATH" HOME="$HOME" JAVA_HOME="${JAVA_HOME:-}" LANG="${LANG:-C}" \
   ORBIT_TEST_PORT="$port" SPRING_DATASOURCE_URL="jdbc:postgresql://127.0.0.1:$port/postgres" \
   SPRING_DATASOURCE_USERNAME=orbit SPRING_DATASOURCE_PASSWORD="$(<"$work/db.pass")" \
+  ORBIT_MASTER_KEY="$(python3 -c 'import base64,secrets; print(base64.b64encode(secrets.token_bytes(32)).decode())')" \
   ./gradlew clean build

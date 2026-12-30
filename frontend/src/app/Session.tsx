@@ -7,7 +7,11 @@ import { TextField } from '../shared/ui/Field'
 import mark from '../shared/ui/icons/orbit.svg'
 import styles from './Session.module.css'
 
-type Operator = { state: 'active' | 'verify' | 'anonymous' | 'denied'; name?: string }
+type Operator = {
+  state: 'active' | 'verify' | 'anonymous' | 'denied'
+  name?: string
+  setup?: { key: string; qrPng: string }
+}
 type Client = {
   name: string
   demo: boolean
@@ -62,24 +66,27 @@ export function Session({ children, demo = false, send }: {
       setOperator(result)
       if (result.state === 'active') navigate('/', { replace: true })
     } catch (error) {
-      setMessage(error instanceof ApiError ? error.message : '서버 연결을 확인한 후 다시 시도하세요.')
+      if (error instanceof ApiError && error.code === 'SESSION_EXPIRED') close(error.message)
+      else setMessage(error instanceof ApiError ? error.message : '서버 연결을 확인한 후 다시 시도하세요.')
     } finally {
       setBusy(false)
     }
   }
 
   async function logout() {
-    close('로그아웃 중입니다.')
+    setOperator(undefined)
     setBusy(true)
     try {
       await send('/session/logout', {})
-      setMessage('')
+      close('')
     } catch {
-      setMessage('서버에서 로그아웃을 확인하지 못했습니다. 브라우저를 닫아 주세요.')
+      close('서버에서 로그아웃을 확인하지 못했습니다. 브라우저를 닫아 주세요.')
     } finally {
       setBusy(false)
     }
   }
+
+  if (!operator && busy) return <SessionPanel><p role="status">로그아웃 중입니다.</p></SessionPanel>
 
   if (operator?.state === 'denied') return <SessionPanel>
     <h1>접근 권한이 없습니다</h1>
@@ -109,6 +116,7 @@ export function Session({ children, demo = false, send }: {
   }
 
   const verify = operator?.state === 'verify'
+  const setup = verify && !demo ? operator.setup : undefined
   return (
     <SessionPanel>
         {!operator ? (
@@ -123,10 +131,18 @@ export function Session({ children, demo = false, send }: {
             void authenticate(verify ? '/session/verify' : '/session/login', data)
           }}>
             <div>
-              <h1>{verify ? '2단계 인증' : '운영자 로그인'}</h1>
+              <h1>{setup ? '인증 앱 연결' : verify ? '2단계 인증' : '운영자 로그인'}</h1>
               <p>{demo ? '가상 데이터로 체험합니다. 실제 로그인 정보는 필요 없습니다.' :
+                setup ? '인증 앱으로 QR 코드를 스캔한 뒤, 앱에 표시된 여섯 자리 코드를 입력하세요.' :
                 verify ? '인증 앱에서 여섯 자리 코드를 확인하세요.' : '등록한 운영자 계정으로 접속하세요.'}</p>
             </div>
+            {setup && <div className={styles.pairing}>
+              <img alt="인증 앱 연결용 QR 코드" src={`data:image/png;base64,${setup.qrPng}`} />
+              <details>
+                <summary>직접 입력할 설정 키 보기</summary>
+                <code>{setup.key}</code>
+              </details>
+            </div>}
             {!demo && (verify ? (
               <TextField label="인증 코드" type="password" name="code" autoComplete="one-time-code"
                 inputMode="numeric" maxLength={6} pattern="[0-9]{6}" required />
@@ -139,7 +155,7 @@ export function Session({ children, demo = false, send }: {
               {demo ? verify ? '체험 인증 완료' : '체험 시작' : verify ? '인증 후 계속' : '로그인'}
             </Button>
             {verify && <Button variant="secondary" disabled={busy}
-              onClick={() => { setOperator({ state: 'anonymous' }); setMessage('') }}>다른 계정으로 로그인</Button>}
+              onClick={logout}>다른 계정으로 로그인</Button>}
           </form>
         )}
     </SessionPanel>
