@@ -390,6 +390,7 @@ class CashDashboardTest {
         api.send("POST", path + "/refunds", Map.of("version", 4, "action", "send", "paymentId", payment,
                 "id", id, "amount", 400, "verified", true, "date", "2026-01-01"), csrf, 201, provider + "sent");
         assertEquals(3, list("tasks").size());
+        assertTrue(list("tasks").toString().contains("초대 이메일"));
         var payments = list("buyers").get(0).get("payments");
         assertEquals(2, payments.size());
         var sent = payments.get(0).get("id").asString().equals(payment) ? payments.get(0) : payments.get(1);
