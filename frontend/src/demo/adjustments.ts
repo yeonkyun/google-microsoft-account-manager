@@ -13,7 +13,7 @@ export function adjust(b:BuyerRecord,{version,termId,kind,agreed,memo}:Adjustmen
   const payment = b.payments.find(p => p.orderId === t.orderId)
   if (payment?.refunds?.some(r => r.termId === t.id && r.status !== 'withdrawn')) throw invalid
   if (kind === 'reopen') {
-    if (!a.decision || (a.decision.kind === 'credit' && !latestTerms(b).includes(t))) throw invalid
+    if (!a.decision || a.decision.applied || (a.decision.kind === 'credit' && !latestTerms(b).includes(t))) throw invalid
     delete a.decision
   } else {
     if (a.decision || !['credit','keep'].includes(kind)) throw invalid

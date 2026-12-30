@@ -26,6 +26,10 @@ export function renew(b:BuyerRecord,groups:Group[],input:RenewalInput) {
     recordPayment(b,payment,orderId,total)
     if ('paymentId' in payment) b.events.push({time:new Date().toISOString(),title:'기존 입금 연결'})
   }
+  for (const line of terms) {
+    const decision = current.find(t => t.id === line.previous)?.adjustment?.decision
+    if (line.credit && decision) decision.applied = true
+  }
   b.terms.push(...terms)
   b.events.push({ time:new Date().toISOString(), title:`${terms.map(t => t.name).join(' · ')} 연장 확정` })
   b.version++

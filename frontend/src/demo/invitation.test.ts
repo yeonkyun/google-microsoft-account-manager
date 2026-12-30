@@ -43,7 +43,7 @@ async function setup() {
   const request = {paymentId:after.payments[0].id,...resolution,due:day(),reason:'delay',action:'request'}
   const current = (await api('/groups?platformId=google') as Group[])[1]
   const pending = async () => (await api('/tasks?platformId=google') as {id:string}[]).some(t => t.id === `a${resolution.termId}`)
-  return {group:current,line,before,after,post,load,resolution,request,pending}
+  return {api,group:current,line,before,after,post,load,resolution,request,pending}
 }
 
 test('최초 발송일로 한 번만 비교하고 안내액, 입금액과 이용 기간은 보존한다',async () => {
@@ -54,7 +54,7 @@ test('최초 발송일로 한 번만 비교하고 안내액, 입금액과 이용
 })
 
 test('합의한 차액을 다음 연장에 한 번만 반영하고 같은 차액의 환불을 막는다',async () => {
-  const {post,group,load,resolution,request} = await setup()
+  const {api,post,group,load,resolution,request} = await setup()
   const credit = {...resolution,kind:'credit'}
   await expect(post('adjustments',{...credit,agreed:false})).rejects.toMatchObject({status:409})
   const key = crypto.randomUUID()
@@ -68,6 +68,17 @@ test('합의한 차액을 다음 연장에 한 번만 반영하고 같은 차액
   const updated = await load()
   expect(renewal(updated.terms[1],[group],1)?.amount).toBe(4800)
   await expect(post('adjustments',{...resolution,version:updated.version,kind:'reopen'})).rejects.toMatchObject({status:409})
+
+  const refund = async (action:string,data:object) => post('refunds',{
+    version:(await load()).version,action,paymentId:updated.payments[1].id,...data,
+  })
+  const {id} = await refund('request',{reason:'failure',due:day(),memo:'연장 취소'}) as {id:string}
+  await refund('confirm',{id,amount:4640,fee:0,used:0})
+  await refund('send',{id,amount:4640,date:day(),verified:true})
+  await api(`/buyers/${buyer.id}/terms`,{id:updated.terms[1].id,cancel:true,reason:'전액 환불',version:(await load()).version},'PATCH')
+  const restored = await load()
+  expect(renewal(restored.terms[0],[group],1)).toMatchObject({amount:4800,credit:0})
+  await expect(post('adjustments',{...resolution,version:restored.version,kind:'reopen'})).rejects.toMatchObject({status:409})
 })
 
 test('차액 환불 접수 후에는 중복 조정을 막고 철회 후 다시 결정한다',async () => {
