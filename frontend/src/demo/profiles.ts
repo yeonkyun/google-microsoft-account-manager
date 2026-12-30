@@ -4,6 +4,10 @@ import { ApiError } from '../shared/http/request'
 
 type Record = Omit<Profile, 'members'>
 
+function qualified(p: Record) {
+  return `${p.kind === 'server' ? '서버':'로컬'} · ${p.name}`
+}
+
 export function createProfiles(accounts: Account[]) {
   const profiles = new Map<string, Record>()
   for (const a of accounts) for (const {id,name} of a.positions) {
@@ -25,10 +29,18 @@ export function profilesRequest(profiles: ReturnType<typeof createProfiles>, acc
   }
   if (url.pathname === '/profiles') {
     const { name, kind, platformId } = body as Record
-    if (!name.trim() || Array.from(profiles.values()).some(p => p.platformId === platformId && p.kind === kind && p.name === name.trim())) {
+    const matching = Array.from(profiles.values()).filter(p => p.platformId === platformId && p.name === name.trim())
+    if (!name.trim() || matching.some(p => p.kind === kind)) {
       throw new ApiError('INVALID_PROFILE','같은 구분에서 사용하지 않은 이름을 입력하세요.',409)
     }
     const saved = { id:crypto.randomUUID(), name:name.trim(), kind, platformId, version:0 }
+    const prior = matching[0]
+    if (prior) for (const account of accounts) {
+      if (account.platformId !== prior.platformId) continue
+      const position = account.positions.find(pos => pos.id === prior.id)
+      if (position) position.name = qualified(prior)
+      if (account.checkedIn === prior.name) account.checkedIn = qualified(prior)
+    }
     profiles.set(saved.id, saved)
     return { ...saved, members:[] }
   }
@@ -41,10 +53,12 @@ export function profilesRequest(profiles: ReturnType<typeof createProfiles>, acc
   if (active.filter(a => slots.has(a.id)).length !== ids.length) {
     throw new ApiError('ACCOUNT_MISSING','보관되었거나 사용할 수 없는 계정입니다.',409)
   }
+  const name = Array.from(profiles.values()).some(other =>
+    other.platformId === p.platformId && other.id !== p.id && other.name === p.name) ? qualified(p) : p.name
   for (const a of active) {
     const slot = slots.get(a.id)
     a.positions = a.positions.filter(pos => pos.id !== p.id)
-    if (slot) a.positions.push({ id:p.id, name:p.name, slot })
+    if (slot) a.positions.push({ id:p.id, name, slot })
   }
   p.version++
   return { id:p.id }

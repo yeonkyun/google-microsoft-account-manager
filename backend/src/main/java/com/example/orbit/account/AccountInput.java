@@ -40,12 +40,14 @@ record AccountInput(String platformId, Integer version, @Email @Size(max = 254) 
         return problem;
     }
 
+    static int version(Number value) {
+        if (!(value instanceof Integer version) || version < 0) throw invalid("version");
+        return version;
+    }
+
     void apply(ManagedAccount account, Instant now) {
         for (var key : supplied) {
             if (!FIELDS.containsKey(key) && !CONTROLS.contains(key)) throw invalid("account");
-        }
-        if (checkedProfileId != null) {
-            throw new ApiProblem(HttpStatus.CONFLICT, "INVALID_PROFILE", "계정이 속한 프로필을 다시 선택하세요.");
         }
         if (supplied.contains("email")) account.email = email;
         if (account.email == null) throw invalid("email");
@@ -62,6 +64,7 @@ record AccountInput(String platformId, Integer version, @Email @Size(max = 254) 
             if (accountStatus == null || !STATUSES.containsKey(accountStatus)) throw invalid("accountStatus");
             account.accountStatus = accountStatus;
             account.checkedAt = accountStatus.equals("unverified") ? null : now;
+            account.checkedProfileId = account.checkedAt == null ? null : checkedProfileId;
         }
     }
 }

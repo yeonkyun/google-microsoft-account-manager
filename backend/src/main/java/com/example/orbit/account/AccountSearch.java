@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
+import com.example.orbit.account.AccountRegistry.Membership;
+import com.example.orbit.account.AccountRegistry.Position;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import jakarta.validation.Valid;
@@ -25,29 +27,32 @@ class AccountSearch {
                   @Pattern(regexp = "|email|accountStatus|id") String sort, @Pattern(regexp = "|asc|desc") String direction) {}
     record Option(String id, String email, String accountStatus) {}
     record Row(String id, String platformId, String email, String name, boolean allowNew, String accountStatus,
-               Instant checkedAt, Instant archivedAt, int version, List<?> positions, List<?> plans) {
-        static Row of(ManagedAccount account) {
+               Instant checkedAt, String checkedIn, Instant archivedAt, int version, List<Position> positions, List<?> plans) {
+        static Row of(ManagedAccount account, Membership membership) {
             return new Row(account.id.toString(), account.provider, account.email, account.displayName,
-                    account.allowNew, account.accountStatus, account.checkedAt, account.archivedAt,
-                    account.version, List.of(), List.of());
+                    account.allowNew, account.accountStatus, account.checkedAt, membership.checkedIn(), account.archivedAt,
+                    account.version, membership.positions(), List.of());
         }
     }
     record Match(@JsonUnwrapped Row account, @JsonInclude(JsonInclude.Include.NON_NULL) String memo) {
-        static Match of(ManagedAccount account, String term) {
+        static Match of(ManagedAccount account, String term, Membership membership) {
             var memo = account.memo;
             boolean matched = !term.isEmpty() && memo != null && memo.toLowerCase(Locale.ROOT).contains(term);
-            return new Match(Row.of(account), matched ? memo : null);
+            return new Match(Row.of(account, membership), matched ? memo : null);
         }
     }
+    record Profile(String id, String name) {}
     record Results(List<Match> items, int page, int size, int totalElements, int totalAccounts,
-                   int unassigned, List<?> profiles, List<String> matchingIds) {}
+                   int unassigned, List<Profile> profiles, List<String> matchingIds) {}
 
     private final JdbcTemplate jdbc;
     private final ManagedAccounts accounts;
+    private final AccountRegistry registry;
 
-    AccountSearch(JdbcTemplate jdbc, ManagedAccounts accounts) {
+    AccountSearch(JdbcTemplate jdbc, ManagedAccounts accounts, AccountRegistry registry) {
         this.jdbc = jdbc;
         this.accounts = accounts;
+        this.registry = registry;
     }
 
     @GetMapping("/account-options")
@@ -69,20 +74,35 @@ class AccountSearch {
         var direction = "desc".equals(search.direction()) ? "DESC" : "ASC";
         int total = jdbc.queryForObject("SELECT count(*) FROM managed_account WHERE provider = ? AND archived_at IS NULL",
                 Integer.class, search.platformId());
+        int unassigned = jdbc.queryForObject("""
+                SELECT count(*) FROM managed_account a WHERE provider = ? AND archived_at IS NULL
+                    AND NOT EXISTS (SELECT FROM profile_member WHERE account_id = a.id)
+                """, Integer.class, search.platformId());
+        var profiles = jdbc.query("""
+                SELECT id, name FROM profile_label p WHERE provider = ?
+                    AND EXISTS (SELECT FROM profile_position WHERE profile_id = p.id AND archived_at IS NULL)
+                ORDER BY created_at, id
+                """, (row, i) -> new Profile(row.getString("id"), row.getString("name")), search.platformId());
+        var profile = search.profileId() == null ? "" : search.profileId();
         var ids = jdbc.queryForList("""
-                SELECT id FROM managed_account WHERE provider = ? AND archived_at IS NULL
+                SELECT id FROM managed_account a WHERE provider = ? AND archived_at IS NULL
                     AND (? = '' OR account_status = ?)
                     AND (strpos(lower(email), lower(?)) > 0 OR strpos(lower(display_name), lower(?)) > 0
                          OR strpos(lower(memo), lower(?)) > 0)
-                    AND coalesce(?, '') IN ('', 'none') AND coalesce(?, '') IN ('', 'no')
+                    AND (? = '' OR CASE WHEN ? = 'none'
+                        THEN NOT EXISTS (SELECT FROM profile_member WHERE account_id = a.id)
+                        ELSE EXISTS (SELECT FROM profile_member WHERE account_id = a.id AND profile_id = ?) END)
+                    AND coalesce(?, '') IN ('', 'no')
                 ORDER BY %s %s, id %s
                 """.formatted(order, direction, direction), Long.class, search.platformId(), status, status,
-                query, query, query, search.profileId(), search.subscription());
+                query, query, query, profile, profile, profile, search.subscription());
         var page = ids.stream().skip((long) (search.page() - 1) * search.size()).limit(search.size()).toList();
         var term = query.toLowerCase(Locale.ROOT);
-        var rows = accounts.findAllById(page).stream().collect(Collectors.toMap(a -> a.id, a -> Match.of(a, term)));
+        var memberships = registry.memberships(page);
+        var rows = accounts.findAllById(page).stream().collect(Collectors.toMap(a -> a.id,
+                a -> Match.of(a, term, memberships.get(a.id))));
         var items = page.stream().map(rows::get).toList();
-        return new Results(items, search.page(), search.size(), ids.size(), total, total, List.of(),
+        return new Results(items, search.page(), search.size(), ids.size(), total, unassigned, profiles,
                 ids.stream().map(String::valueOf).toList());
     }
 }
