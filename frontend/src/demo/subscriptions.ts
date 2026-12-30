@@ -1,4 +1,5 @@
 import type { Account } from '../features/accounts/model'
+import type { Charge } from '../features/cash/costs'
 import { active, deals, seatCost } from '../features/subscriptions/calendar'
 import { type Contract, type Plan, planName, type SubscriptionInput } from '../features/subscriptions/model'
 import { validCost } from '../shared/money'
@@ -47,7 +48,7 @@ export function projectSubscriptions(contracts:Contract[], accounts:Account[], p
   return rows
 }
 
-export function saveSubscription(records:Contract[],accounts:Account[],plans:Plan[],id:string|undefined,input:SubscriptionInput) {
+export function saveSubscription(records:Contract[],accounts:Account[],plans:Plan[],charges:Charge[],id:string|undefined,input:SubscriptionInput) {
   const current = records.find(r => r.id === id)
   if (id && (!current || input.version !== current.version)) throw new ApiError('VERSION_CONFLICT','구독 일정이 변경되었습니다.',409)
   const { platformId,accountId,planId,cycle,start,paidThrough,nextBill,maintainUntil,endsOn,deal,custom } = input
@@ -71,6 +72,9 @@ export function saveSubscription(records:Contract[],accounts:Account[],plans:Pla
       dates.some(d => d && (!/^\d{4}-\d\d-\d\d$/.test(d) || !Number.isFinite(Date.parse(d)) || shiftDay(d,0) !== d || d < start)) ||
       (plan.workspace && (!workspaceName || !tiers.length || new Set(tiers.map(t => t.id)).size !== tiers.length ||
       new Set(tiers.map(t => t.name)).size !== tiers.length || tiers.some(t => !t.name || !Number.isSafeInteger(t.count) || t.count < 1)))) throw invalid
+  if (current && nextBill && charges.some(c => c.subscriptionId === id && c.due >= nextBill)) {
+    throw new ApiError('CHARGE_CONFLICT','다음 결제일은 이미 기록한 회차 기준일보다 늦어야 합니다.',409)
+  }
   const saved:Contract = { id:id || crypto.randomUUID(), version:current ? current.version+1 : 0, platformId, accountId,planId,
     billingAnchor:current?.start === start && current.cycle === cycle && (!nextBill || nextBill >= (current.billingAnchor || start)) ? current.billingAnchor:undefined,
     start,paidThrough,nextBill,maintainUntil,endsOn,cycle,cost,deal,benefitEnd,custom:{...custom},workspaceName,tiers,

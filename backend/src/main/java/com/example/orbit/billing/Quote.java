@@ -50,7 +50,7 @@ public record Quote(@NotBlank String subscriptionId, @NotBlank String name, @Not
         return date(value, Quote::invalid);
     }
 
-    static LocalDate date(String value, Supplier<ApiProblem> invalid) {
+    public static LocalDate date(String value, Supplier<ApiProblem> invalid) {
         if (value == null || value.length() != 10) throw invalid.get();
         try {
             var date = LocalDate.parse(value);
@@ -88,24 +88,29 @@ public record Quote(@NotBlank String subscriptionId, @NotBlank String name, @Not
     }
 
     // 말일 보정이 필요한 달에도 다음 경계는 원래 기준일에서 구한다.
-    record Cycle(LocalDate anchor, long index, LocalDate next, long gap) {
-        LocalDate start() {
-            return anchor.plusMonths(index);
+    public record Cycle(LocalDate anchor, long index, LocalDate next, long gap, int step) {
+        public LocalDate start() {
+            return anchor.plusMonths(index * step);
         }
 
-        LocalDate end(int months) {
-            long n = index + months;
-            return (next != null && n >= gap ? next.plusMonths(n - gap) : anchor.plusMonths(n)).minusDays(1);
+        public LocalDate end(int periods) {
+            long n = index + periods;
+            return (next != null && n >= gap ? next.plusMonths((n - gap) * step) : anchor.plusMonths(n * step)).minusDays(1);
         }
     }
 
     static Cycle cycle(LocalDate start, LocalDate next, LocalDate date) {
+        return cycle(start, next, date, 1);
+    }
+
+    public static Cycle cycle(LocalDate start, LocalDate next, LocalDate date, int step) {
         var anchor = date.isBefore(next) ? start : next;
-        long index = ChronoUnit.MONTHS.between(YearMonth.from(anchor), YearMonth.from(date));
-        if (anchor.plusMonths(index).isAfter(date)) index--;
-        if (!date.isBefore(next)) return new Cycle(anchor, index, null, 0);
-        long gap = Math.max(1, ChronoUnit.MONTHS.between(YearMonth.from(start), YearMonth.from(next)));
-        return new Cycle(anchor, Math.min(index, gap - 1), next, gap);
+        long index = ChronoUnit.MONTHS.between(YearMonth.from(anchor), YearMonth.from(date)) / step;
+        if (anchor.plusMonths(index * step).isAfter(date)) index--;
+        if (!date.isBefore(next)) return new Cycle(anchor, index, null, 0, step);
+        long months = ChronoUnit.MONTHS.between(YearMonth.from(start), YearMonth.from(next));
+        long gap = Math.max(1, (months + step / 2) / step);
+        return new Cycle(anchor, Math.min(index, gap - 1), next, gap, step);
     }
 
     private static ApiProblem invalid() {

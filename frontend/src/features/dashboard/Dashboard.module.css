@@ -57,6 +57,7 @@
 }
 .forecast strong, .forecast small { grid-column: 1; }
 .forecast strong { font-family: inherit; font-size: clamp(24px,8.5cqi,30px); }
+.forecast small { display: flex; flex-wrap: wrap; column-gap: 12px; max-width: 64cqi; word-break: keep-all; }
 .forecast small, .supply > small, .plans small { font-size: 13px; color: var(--orbit-muted); font-weight: 400; }
 .cash { padding: 8px 20px; display: grid; }
 .dashboard .cash a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; color: var(--orbit-body); }

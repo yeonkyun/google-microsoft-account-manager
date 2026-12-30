@@ -49,7 +49,8 @@ class AccountArchive {
         jdbc.query("""
                 SELECT a.id, a.email, a.version, a.archived_at, s.id AS subscription_id,
                     f.id AS group_id, f.id IS NOT NULL AND (f.used > 0 OR f.extra IS DISTINCT FROM 0) AS held,
-                    history.trades, history.live, history.pending,
+                    coalesce(history.trades, 0) + coalesce(costs.charges, 0) AS trades,
+                    history.live, history.pending, costs.unconfirmed,
                     EXISTS (SELECT FROM roster WHERE subscription_id = s.id) AS team,
                     p.name || ' (' || p.currency || ')' AS label, s.ends_on IS NULL OR s.ends_on >= ? AS ongoing
                 FROM managed_account a LEFT JOIN subscription s ON s.account_id = a.id
@@ -61,6 +62,11 @@ class AccountArchive {
                     FROM term t LEFT JOIN payment_balance p ON p.bill_id = t.bill_id
                     WHERE t.provider = ? GROUP BY t.family_id
                 ) history ON history.family_id = f.id
+                LEFT JOIN (
+                    SELECT s.account_id, count(*) AS charges, bool_or(c.actual_won IS NULL) AS unconfirmed
+                    FROM supplier_charge c JOIN subscription s ON s.id = c.subscription_id
+                    WHERE c.provider = ? GROUP BY s.account_id
+                ) costs ON costs.account_id = a.id
                 WHERE a.provider = ? AND a.archived_at IS NOT NULL AND (?::bigint IS NULL OR a.id = ?)
                 ORDER BY a.archived_at DESC, a.id, s.created_at, s.id
                 """, row -> {
@@ -70,6 +76,7 @@ class AccountArchive {
                 if (row.getBoolean("live")) blockers.add("남은 이용 기간");
                 if (row.getBoolean("held")) blockers.add("반환할 자리");
                 if (row.getBoolean("pending")) blockers.add("처리 중인 환불");
+                if (row.getBoolean("unconfirmed")) blockers.add("청구 미확정");
                 accounts.put(id, new Archived(id, row.getString("email"), row.getInt("version"),
                         row.getTimestamp("archived_at").toInstant(), row.getInt("trades"), blockers,
                         row.getString("group_id"), new ArrayList<>()));
@@ -81,7 +88,7 @@ class AccountArchive {
                 if (row.getBoolean("ongoing") && !blockers.contains("이용 중인 구독")) blockers.addFirst("이용 중인 구독");
                 if (row.getBoolean("team") && !blockers.contains("팀 구성원")) blockers.add("팀 구성원");
             }
-        }, today, today, platformId, platformId, accountId, accountId);
+        }, today, today, platformId, platformId, platformId, accountId, accountId);
         return List.copyOf(accounts.values());
     }
 

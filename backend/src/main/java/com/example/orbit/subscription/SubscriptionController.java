@@ -102,8 +102,7 @@ class SubscriptionController {
     private static LocalDate billingAnchor(Existing current, LocalDate start, int cycle, LocalDate next) {
         var anchor = current != null && current.start().equals(start) && current.cycle() == cycle
                 && (next == null || !next.isBefore(current.anchor())) ? current.anchor() : start;
-        if (next == null || next.getDayOfMonth() == Math.min(anchor.getDayOfMonth(), next.lengthOfMonth())) return anchor;
-        return next;
+        return Subscriptions.billingAnchor(anchor, cycle, next);
     }
 
     private Subscription save(String id, Input input) {
@@ -126,6 +125,11 @@ class SubscriptionController {
         var start = date(input.start(), LocalDate.MIN);
         var paid = date(input.paidThrough(), start);
         var next = date(input.nextBill(), start);
+        if (current != null && next != null && jdbc.queryForObject("""
+                SELECT EXISTS (SELECT FROM supplier_charge WHERE subscription_id = ? AND due_on >= ?)
+                """, Boolean.class, id, next)) {
+            throw new ApiProblem(HttpStatus.CONFLICT, "CHARGE_CONFLICT", "다음 결제일은 이미 기록한 회차 기준일보다 늦어야 합니다.");
+        }
         var anchor = billingAnchor(current, start, cycle, next);
         var maintain = date(input.maintainUntil(), start);
         var end = date(input.endsOn(), start);

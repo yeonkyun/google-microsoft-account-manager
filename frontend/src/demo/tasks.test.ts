@@ -39,3 +39,47 @@ test('플랫폼과 알림별 일수에 맞춰 표시하고 미확인 비용을 �
   expect(new Set(queue.map(t => t.id)).size).toBe(queue.length)
   expect(await send('/tasks?platformId=microsoft')).toEqual([])
 })
+
+test('0원 약정과 유료 약정을 묶으면 입금 전에는 초대가 대기 목록에 오르지 않는다',async () => {
+  const send = createDemo()
+  const [b] = await send('/buyers?platformId=google') as Buyer[]
+  b.seats[0].status = 'ready'
+  b.seats[0].email = ''
+  const [payment] = b.payments
+  b.payments = []
+  const first = {...b.terms[0],amount:0}
+  b.terms = [first,{...first,id:'paid',subscriptionId:'other',amount:4800}]
+  const list = () => tasks([],[],[b],[],[]).map(t => t.category)
+  expect(list()).toEqual(['입금 대기'])
+  b.payments = [{...payment,amount:4800}]
+  expect(list()).toEqual(['초대 이메일'])
+  b.payments = []
+  b.terms[1].canceled = true
+  expect(list()).toEqual(['초대 이메일'])
+})
+
+test('다른 구독의 입금된 약정이 만료되면 미입금 자리의 초대 근거로 쓰지 않는다',async () => {
+  const send = createDemo()
+  const [b] = await send('/buyers?platformId=google') as Buyer[]
+  b.seats[0].status = 'ready'
+  b.seats[0].email = 'invite@example.invalid'
+  const first = b.terms[0]
+  b.terms = [{...first,end:shiftDay(day(),-1)},
+    {...first,id:'unpaid',subscriptionId:'other',orderId:'new',amount:4800}]
+  const list = () => tasks([],[],[b],[],[]).map(t => t.category)
+  expect(list()).toEqual(['입금 대기'])
+  b.terms[0].end = day()
+  expect(list()).toEqual(['초대 대기','입금 대기'])
+})
+
+test('결제한 회차의 알림은 제거하고 청구 미확정은 유지한다',async () => {
+  const send = createDemo()
+  const s = (await send('/subscriptions?platformId=google') as Subscription[])[1]
+  const charge = {id:'c',subscriptionId:s.id,cost:s.cost,currency:s.plan.currency,name:s.plan.name,
+    platformId:s.platformId,date:day(),due:day(),won:null}
+  const rules = defaults('google')
+  s.nextBill = day()
+  expect(tasks([],[s],[],rules,[charge]).map(t => t.category)).toEqual(['청구 미확정'])
+  s.nextBill = shiftDay(day(),-1)
+  expect(tasks([],[s],[],rules,[{...charge,won:29000}])).toEqual([])
+})

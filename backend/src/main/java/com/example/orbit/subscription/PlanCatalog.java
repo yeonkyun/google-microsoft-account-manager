@@ -16,7 +16,7 @@ public class PlanCatalog {
                 String mode, boolean workspace, boolean perSeat, @JsonInclude(JsonInclude.Include.NON_NULL) String pendingSeats,
                 List<String> reminderIds, int version, int accountCount, boolean hasSubscriptions) {}
 
-    private static final long MAX_SAFE_INTEGER = 9_007_199_254_740_991L;
+    public static final long MAX_SAFE_INTEGER = 9_007_199_254_740_991L;
     private final JdbcTemplate jdbc;
     private final AccountRegistry registry;
 
@@ -29,7 +29,7 @@ public class PlanCatalog {
         return number instanceof Integer i && i >= 0 || number instanceof Long l && l >= 0 && l <= MAX_SAFE_INTEGER;
     }
 
-    static boolean validCost(String amount, String currency) {
+    public static boolean validCost(String amount, String currency) {
         if (amount == null || !amount.matches("[0-9]+(\\.[0-9]+)?")) return false;
         try {
             var value = new BigDecimal(amount);

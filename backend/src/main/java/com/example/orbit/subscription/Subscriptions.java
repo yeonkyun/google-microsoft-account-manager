@@ -1,5 +1,6 @@
 package com.example.orbit.subscription;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -38,6 +39,12 @@ public class Subscriptions {
     Subscriptions(JdbcTemplate jdbc, PlanCatalog catalog) {
         this.jdbc = jdbc;
         this.catalog = catalog;
+    }
+
+    public static LocalDate billingAnchor(LocalDate anchor, int cycle, LocalDate next) {
+        if (next == null) return anchor;
+        if (cycle == 12 && next.getMonth() != anchor.getMonth()) return next;
+        return next.getDayOfMonth() == Math.min(anchor.getDayOfMonth(), next.lengthOfMonth()) ? anchor : next;
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

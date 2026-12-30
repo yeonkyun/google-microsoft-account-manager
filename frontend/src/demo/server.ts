@@ -219,7 +219,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
       .filter(a => a.platformId === url.searchParams.get('platformId') && !a.archivedAt)
       .map(({ id,email,accountStatus }) => ({ id,email,accountStatus }))
     if (body && /^\/subscriptions(\/[^/]+)?$/.test(url.pathname)) {
-      const item = saveSubscription(contracts,accounts,plans,url.pathname.split('/')[2],body as SubscriptionInput)
+      const item = saveSubscription(contracts,accounts,plans,charges,url.pathname.split('/')[2],body as SubscriptionInput)
       audit.record(item.platformId,item.id,'계정 구독',method === 'PATCH' ? '수정':'등록')
       return item
     }
@@ -252,7 +252,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
       audit.record(account.platformId,account.id,field[1],'복사')
       return { recorded:true }
     }
-    const history = {subscriptions,families,buyers}
+    const history = {subscriptions,families,buyers,charges}
     if (url.pathname === '/archive') return accounts
       .filter(a => a.platformId === url.searchParams.get('platformId') && a.archivedAt).map(a => archiveInfo(a,history))
     const action = /^\/accounts\/([^/]+)\/(archive|restore|erase)$/.exec(path)

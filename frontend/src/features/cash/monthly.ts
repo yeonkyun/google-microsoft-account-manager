@@ -1,7 +1,7 @@
 import {day} from '../../shared/dates'
 import type {Buyer} from '../buyers/model'
 import type {Subscription} from '../subscriptions/model'
-import {type Rate,type Charge,billable,estimate} from './costs'
+import {type Rate,type Charge,billable,estimate,lastChargedDues} from './costs'
 
 export type Transaction = {
   id:string; date:string; type:'입금'|'환불'|'구독비'; target:string; value:number; status:string; path:string
@@ -33,7 +33,8 @@ export function monthly(month:string,buyers:Buyer[],subs:Subscription[],charges:
   rows.sort((a,b) => b.date.localeCompare(a.date))
   const total = (type:Transaction['type']) => Math.abs(rows.reduce((n,r) => r.type === type ? n+r.value:n,0))
   const income = total('입금'),refund = total('환불'),expense = total('구독비')
-  const scheduled = subs.filter(billable).sort((a,b) => a.nextBill.localeCompare(b.nextBill))
+  const lastDue = lastChargedDues(charges)
+  const scheduled = subs.filter(s => billable(s,lastDue.get(s.id))).sort((a,b) => a.nextBill.localeCompare(b.nextBill))
   const overdue = scheduled.filter(s => s.nextBill < today)
   const upcoming = scheduled.filter(s => s.nextBill >= today && s.nextBill.startsWith(month)).map(s => {
     const rate = rates.find(r => r.currency === s.plan.currency)

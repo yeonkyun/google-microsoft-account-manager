@@ -37,7 +37,13 @@ export function alreadyRecorded(s:Subscription,due:string,charges:Charge[]) {
   return charges.some(c => c.subscriptionId === s.id && c.due >= period.start && c.due <= end)
 }
 
-export function billable(s:Subscription) {
-  return !!s.nextBill && !s.deleted && (!s.endsOn || s.nextBill <= s.endsOn) &&
+export function lastChargedDues(charges:Charge[]) {
+  const last = new Map<string,string>()
+  for (const c of charges) if (c.due > (last.get(c.subscriptionId) || '')) last.set(c.subscriptionId,c.due)
+  return last
+}
+
+export function billable(s:Subscription,lastDue='') {
+  return s.nextBill > lastDue && !s.deleted && (!s.endsOn || s.nextBill <= s.endsOn) &&
     (s.deal === 'regular' || s.nextBill <= s.benefitEnd)
 }

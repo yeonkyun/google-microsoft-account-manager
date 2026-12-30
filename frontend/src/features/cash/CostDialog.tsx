@@ -8,7 +8,7 @@ import {Dialog} from '../../shared/ui/Dialog'
 import {TextField,SelectField} from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import type {Subscription} from '../subscriptions/model'
-import {type Charge,type Rate,alreadyRecorded,billable,estimate,following,previousBill} from './costs'
+import {type Charge,type Rate,alreadyRecorded,estimate,following,previousBill} from './costs'
 
 export function RateFields({rate,set,required}:{rate:Rate;set:(r:Rate)=>void;required?:boolean}) {
   return <div className={s.fields}>
@@ -37,12 +37,12 @@ export function CostDialog({row,charge,close,defaultRate,scheduled}:{
   const duplicate = !charge && alreadyRecorded(row,due,charges || [])
   const [date,setDate] = useState(charge?.date || (scheduled && due < today ? due:today))
   const [cost,setCost] = useState(charge?.cost || row.cost)
-  const [rate,setRate] = useState(charge?.rate || defaultRate || initialRate(currency))
+  const [rate,setRate] = useState((charge ? charge.rate:defaultRate) || initialRate(currency))
   const [actual,setActual] = useState(!charge && currency === 'KRW' ? cost:'')
   const [pending,setPending] = useState(false)
   const projected = estimate(cost,currency,rate)
   const invalid = !validCost(cost,currency) || (!!rate.rate && projected === null)
-  const next = !charge && due === row.nextBill && billable(row)
+  const next = !charge && !!due && due === row.nextBill && (!row.endsOn || due <= row.endsOn)
   return <Dialog title={charge ? '카드 청구액 확정':'구독비 기록'} busy={busy} close={close} recovery={recovery(close)}>
     <p>{row.email} · {charge?.name || row.plan.name}</p>
     <form className={s.page} onSubmit={async e => {
@@ -79,17 +79,19 @@ export function CostDialog({row,charge,close,defaultRate,scheduled}:{
 
 export function Costs({row}:{row:Subscription}) {
   const {data,error,refetch} = useCollection<Charge>('/charges')
-  const [edit,setEdit] = useState<Charge|'new'>()
+  const rates = useCollection<Rate>('/rates')
+  const [edit,setEdit] = useState<{row:Subscription;charge?:Charge}>()
   const records = data?.filter(c => c.subscriptionId === row.id).sort((a,b) => b.date.localeCompare(a.date))
   return <section className={s.panel}>
     <div className={s.heading}><h2>구독비 내역</h2>
-      {!row.deleted && <Button variant="secondary" onClick={() => setEdit('new')}>구독비 기록</Button>}</div>
+      {!row.deleted && <Button variant="secondary" disabled={row.plan.currency !== 'KRW' && rates.isPending} onClick={() => setEdit({row})}>구독비 기록</Button>}</div>
     {error ? <Button onClick={() => refetch()}>다시 불러오기</Button> :
       !records?.length && <p className={s.muted}>{records ? '기록한 결제가 없습니다.':'결제 내역을 불러오는 중입니다.'}</p>}
     {records?.map(c => <div className={s.heading} key={c.id}>
       <span>{c.date} · {money(c.cost,c.currency)}</span>
-      {c.won === null ? <Button variant="soft" onClick={() => setEdit(c)}>카드 청구액 입력</Button>:<strong>확정 {won(c.won)}</strong>}
+      {c.won === null ? <Button variant="soft" onClick={() => setEdit({row,charge:c})}>카드 청구액 입력</Button>:<strong>확정 {won(c.won)}</strong>}
     </div>)}
-    {edit && <CostDialog row={row} charge={edit === 'new' ? undefined:edit} close={() => setEdit(undefined)} />}
+    {edit && <CostDialog {...edit}
+      defaultRate={rates.data?.find(r => r.currency === edit.row.plan.currency)} close={() => setEdit(undefined)} />}
   </section>
 }
