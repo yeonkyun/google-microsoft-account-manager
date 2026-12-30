@@ -129,3 +129,13 @@ test('연결 요청이 만료되면 키를 숨기고 로그인부터 다시 시�
   expect(screen.queryByText('SAMPLE-ONLY')).toBeNull()
   expect(screen.getByRole('alert').textContent).toBe('다시 로그인하세요.')
 })
+
+test('로그아웃 응답을 기다리는 동안 설정 키와 다음 로그인 폼을 모두 숨긴다', async () => {
+  const send = vi.fn().mockResolvedValueOnce(pairing).mockResolvedValueOnce(undefined)
+  render(<MemoryRouter><Session send={send}><Protected /></Session></MemoryRouter>)
+  fireEvent.click(await screen.findByText('다른 계정으로 로그인'))
+  expect(screen.queryByText('SAMPLE-ONLY')).toBeNull()
+  expect(screen.queryByText('운영자 로그인')).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe('로그아웃 중입니다.')
+  await screen.findByText('운영자 로그인')
+})

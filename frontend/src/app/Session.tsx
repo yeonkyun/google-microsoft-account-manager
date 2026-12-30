@@ -74,17 +74,19 @@ export function Session({ children, demo = false, send }: {
   }
 
   async function logout() {
-    close('로그아웃 중입니다.')
+    setOperator(undefined)
     setBusy(true)
     try {
       await send('/session/logout', {})
-      setMessage('')
+      close('')
     } catch {
-      setMessage('서버에서 로그아웃을 확인하지 못했습니다. 브라우저를 닫아 주세요.')
+      close('서버에서 로그아웃을 확인하지 못했습니다. 브라우저를 닫아 주세요.')
     } finally {
       setBusy(false)
     }
   }
+
+  if (!operator && busy) return <SessionPanel><p role="status">로그아웃 중입니다.</p></SessionPanel>
 
   if (operator?.state === 'denied') return <SessionPanel>
     <h1>접근 권한이 없습니다</h1>
