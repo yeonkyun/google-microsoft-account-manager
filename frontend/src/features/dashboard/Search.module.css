@@ -5,9 +5,12 @@
 .search input::placeholder { opacity: 1; color: var(--orbit-muted); }
 .search button, .shortcut { display: grid; place-items: center; width: 44px; height: 40px; background: none; border: 0; cursor: pointer; flex: none; }
 .search button:focus-visible { outline: 2px solid var(--orbit-main); border-radius: 8px; }
-.search kbd { margin: 0 12px; padding: 2px 7px; background: white; border-radius: 5px; border: 1px solid var(--orbit-edge); }
+.search kbd { margin: 0 12px; padding: 2px 7px; background: white; border-radius: 5px; border: 1px solid var(--orbit-edge); font: 500 12px/16px var(--orbit-font); }
 .date { display: flex; gap: 8px; align-items: center; margin-left: auto; font-size: 13px; color: var(--orbit-body); }
 .date + a { margin-left: 0; }
+@media (min-width: 1280px) {
+  .date { padding-right: 16px; border-right: 1px solid var(--orbit-line); color: var(--orbit-muted); }
+}
 .shortcut { display: none; }
 @media (max-width: 1279px) {
   .date, .search kbd { display: none; }

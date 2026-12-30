@@ -7,15 +7,15 @@
 :root {
   --orbit-font: "IBM Plex Sans KR", sans-serif;
   --orbit-brand: "Inter", sans-serif;
-  --orbit-canvas: #f6f7fb;
+  --orbit-canvas: #f8f9fb;
   --orbit-white: #fff;
-  --orbit-subtle: #f8f9fc;
+  --orbit-subtle: #f4f5f8;
   --orbit-ink: #191b30;
   --orbit-body: #393d54;
-  --orbit-muted: #666d85;
+  --orbit-muted: #60677b;
   --orbit-disabled: #858ca3;
-  --orbit-line: #e5e7f0;
-  --orbit-edge: #d6d9e6;
+  --orbit-line: #e5e7ed;
+  --orbit-edge: #d6dae4;
   --orbit-main: #6045d9;
   --orbit-dark: #4e36bf;
   --orbit-lav: #f0edff;
@@ -28,6 +28,9 @@
   --orbit-rose: #ffecef;
   --orbit-blue: #225ac2;
   --orbit-sky: #e7f2ff;
+  --radius-panel: 12px;
+  --radius-control: 8px;
+  --panel-border: 0 0 0 1px var(--orbit-line);
   --space-4: 4px;
   --space-8: 8px;
   --space-12: 12px;

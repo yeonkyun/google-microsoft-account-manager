@@ -75,7 +75,7 @@
 .plans a:nth-child(2n) i i { background: var(--orbit-blue); }
 .plans a:nth-child(3n) i i { background: var(--orbit-teal); }
 @media (max-width: 1279px) {
-  .content { grid-template-columns: minmax(344px,1.2fr) minmax(0,1fr); gap: 16px; grid-template-areas: 'expiry expiry' 'tasks forecast' 'tasks cash' 'supply supply'; }
+  .content { grid-template-columns: minmax(360px,1.2fr) minmax(0,1fr); gap: 16px; grid-template-areas: 'expiry expiry' 'tasks forecast' 'tasks cash' 'supply supply'; }
   .metrics { gap: 10px; }
   .metrics > *, .cash { padding: 14px; }
   .metrics span, .flags { font-size: 12px; }
