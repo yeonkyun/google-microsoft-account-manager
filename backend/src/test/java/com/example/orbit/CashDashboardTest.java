@@ -230,6 +230,62 @@ class CashDashboardTest {
     }
 
     @Test
+    void actualPaymentAdvancesAnUnknownBenefitScheduleWithoutPromisingCoverage() throws Exception {
+        change(Map.of("version", 0, "deal", "student", "maintainUntil", ""));
+        input.put("version", 1);
+        var pending = charge(input, "pay", 201);
+        var saved = list("subscriptions").get(0);
+        assertEquals("2026-02-01", saved.get("nextBill").asString());
+        assertEquals(2, saved.get("version").asInt());
+        assertEquals("2025-12-31", saved.get("paidThrough").asString());
+        assertEquals("", saved.get("through").asString());
+        charge(Map.of("id", pending.get("id").asString(), "won", 9200), "confirm", 201);
+        assertEquals(saved, list("subscriptions").get(0));
+        change(Map.of("version", 2, "deal", "regular", "nextBill", "2026-02-01"));
+        assertTrue(list("tasks").isEmpty());
+        assertEquals(1, list("charges").size());
+    }
+
+    @Test
+    void trialPaymentDoesNotExtendPastTheBenefitOrSubscriptionEnd() throws Exception {
+        change(Map.of("version", 0, "deal", "trial", "benefitEnd", "2026-01-10", "endsOn", "2026-01-20"));
+        input.putAll(Map.of("version", 1, "won", 0));
+        charge(input, "trial", 201);
+        var saved = list("subscriptions").get(0);
+        assertEquals("2026-02-01", saved.get("nextBill").asString());
+        assertEquals("2026-01-10", saved.get("paidThrough").asString());
+    }
+
+    @Test
+    void editsCannotReturnToARecordedChargeButHistoricalCostsCanStillBeAdded() throws Exception {
+        input.put("won", 9300);
+        charge(input, "payment", 201);
+        var saved = list("subscriptions").get(0);
+        for (var due : List.of("2026-01-01", "2025-12-15")) {
+            contract.putAll(Map.of("version", 1, "nextBill", due));
+            var error = api.send("PATCH", "/subscriptions/" + subscription, contract, csrf, 409);
+            assertEquals("CHARGE_CONFLICT", error.get("code").asString());
+            assertEquals(saved, list("subscriptions").get(0));
+        }
+        change(Map.of("version", 1, "nextBill", ""));
+        input.putAll(Map.of("version", 2, "due", "2025-12-01"));
+        charge(input, "historical", 201);
+        assertEquals(2, list("charges").size());
+        assertEquals("", list("subscriptions").get(0).get("nextBill").asString());
+    }
+
+    @Test
+    void anOldDuplicateScheduleHidesOnlyItsAlreadyPaidReminder() throws Exception {
+        input.put("won", 9200);
+        charge(input, "paid", 201);
+        var jdbc = app.getBean(JdbcTemplate.class);
+        jdbc.update("UPDATE subscription SET next_bill = '2026-01-01', deal = 'student', benefit_end = '2026-01-02' WHERE id = ?", subscription);
+        var tasks = list("tasks");
+        assertEquals(1, tasks.size());
+        assertEquals("학생 혜택 종료", tasks.get(0).get("category").asString());
+    }
+
+    @Test
     void pendingCardBlocksErasureAndConfirmedChargesSurviveErasure() throws Exception {
         change(Map.of("version", 0, "endsOn", "2025-12-31"));
         input.putAll(Map.of("version", 1, "due", "2025-12-01"));

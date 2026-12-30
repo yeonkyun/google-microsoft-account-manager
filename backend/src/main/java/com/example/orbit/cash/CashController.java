@@ -30,7 +30,7 @@ class CashController {
     record Charge(String id, String platformId, String subscriptionId, String name, String currency, String due, String date,
                   String cost, @JsonInclude(JsonInclude.Include.NON_NULL) Rate rate, Long won) {}
     record Schedule(String name, String currency, int version, LocalDate start, LocalDate next, LocalDate anchor,
-                    LocalDate end, int cycle, boolean billable) {}
+                    LocalDate end, int cycle) {}
 
     private static final RowMapper<Charge> CHARGE = (row, i) -> {
         var currency = row.getString("currency");
@@ -119,13 +119,13 @@ class CashController {
         if (input.platformId() != null && !provider.equals(input.platformId())) throw invalid();
         registry.lockPlatform(provider);
         var rows = jdbc.query("""
-                SELECT p.name, p.currency, s.*, s.deal = 'regular' OR s.next_bill <= s.benefit_end AS billable
+                SELECT p.name, p.currency, s.*
                 FROM subscription s JOIN plan p ON p.id = s.plan_id JOIN managed_account a ON a.id = s.account_id
                 WHERE s.id = ? FOR UPDATE OF s
                 """, (row, i) -> new Schedule(row.getString("name"), row.getString("currency"), row.getInt("version"),
                 row.getObject("starts_on", LocalDate.class), row.getObject("next_bill", LocalDate.class),
                 row.getObject("billing_anchor", LocalDate.class), row.getObject("ends_on", LocalDate.class),
-                row.getInt("cycle"), row.getBoolean("billable")), id);
+                row.getInt("cycle")), id);
         if (rows.isEmpty() || rows.getFirst().version() != version) throw conflict();
         var s = rows.getFirst();
         var today = registry.today();
@@ -158,12 +158,14 @@ class CashController {
                 """, CHARGE, provider, id, s.name(), s.currency(), cost, period.start(), due, date, rateOn,
                 rate == null ? null : rate.unit(), applied, input.won(), id, period.start(), end);
         if (saved.isEmpty()) throw conflict();
-        if (due.equals(s.next()) && s.billable()) {
+        if (due.equals(s.next())) {
             var next = end.plusDays(1);
             if (next.getYear() > 9999) throw invalid();
             jdbc.update("""
-                    UPDATE subscription SET next_bill = ?, billing_anchor = ?, paid_through = greatest(paid_through, ?),
-                        version = version + 1 WHERE id = ?
+                    UPDATE subscription SET next_bill = ?, billing_anchor = ?, version = version + 1,
+                        paid_through = CASE WHEN deal = 'regular' OR next_bill <= benefit_end
+                            THEN greatest(paid_through, least(?::date, ends_on, benefit_end)) ELSE paid_through END
+                    WHERE id = ?
                     """, next, anchor, end, id);
         }
         return saved.getFirst();

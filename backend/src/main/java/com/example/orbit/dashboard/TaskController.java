@@ -162,6 +162,9 @@ class TaskController {
                     JOIN reminder r ON r.provider = s.provider AND r.id = pr.reminder_id AND r.active
                     LEFT JOIN subscription_reminder d ON d.subscription_id = s.id AND d.reminder_id = r.id
                     WHERE s.provider = ? AND (s.ends_on IS NULL OR s.ends_on >= ?)
+                    AND (r.kind <> 'billing' OR NOT EXISTS (
+                        SELECT FROM supplier_charge c WHERE c.subscription_id = s.id AND c.due_on >= s.next_bill
+                    ))
                 )
                 SELECT s.*, (SELECT max(ends_on) FROM term WHERE subscription_id = s.id AND NOT canceled) AS deadline
                 FROM schedule s WHERE due - days <= ? AND (ends_on IS NULL OR due <= ends_on) ORDER BY s.id, s.rule

@@ -125,6 +125,11 @@ class SubscriptionController {
         var start = date(input.start(), LocalDate.MIN);
         var paid = date(input.paidThrough(), start);
         var next = date(input.nextBill(), start);
+        if (current != null && next != null && jdbc.queryForObject("""
+                SELECT EXISTS (SELECT FROM supplier_charge WHERE subscription_id = ? AND due_on >= ?)
+                """, Boolean.class, id, next)) {
+            throw new ApiProblem(HttpStatus.CONFLICT, "CHARGE_CONFLICT", "다음 결제일은 이미 기록한 회차 기준일보다 늦어야 합니다.");
+        }
         var anchor = billingAnchor(current, start, cycle, next);
         var maintain = date(input.maintainUntil(), start);
         var end = date(input.endsOn(), start);
