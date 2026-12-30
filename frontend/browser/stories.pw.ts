@@ -327,6 +327,8 @@ test('환불 철회에서 돌아오면 입력값을 유지하고 철회 이력�
   await story(page,'buyers--refund')
   const form = page.getByRole('dialog')
   const click = (name:string) => page.getByRole('button',{name,exact:true}).click()
+  await expect(form.getByLabel('환불 사유')).toBeVisible()
+  await expect(form.getByRole('option',{name:'초대 지연'})).toHaveCount(0)
   await form.getByLabel('환불 사유').selectOption('cancel')
   await form.getByLabel('접수 메모').fill('해지 요청')
   await click('접수 저장')

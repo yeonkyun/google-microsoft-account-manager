@@ -21,7 +21,7 @@ export function refund(b:BuyerRecord,input:RefundInput) {
     if (remaining <= 0 || r || !Object.hasOwn(reasons,reason) || !memo?.trim() || !validDay(due)) throw invalid
     const changes = b.terms.filter(t => t.orderId === p.orderId && !t.canceled && t.adjustment)
     const term = changes.find(t => t.id === input.termId)
-    if (reason === 'delay' && changes.length && (!term || term.adjustment?.decision || !difference(term) ||
+    if (reason === 'delay' && (!term || term.adjustment?.decision || !difference(term) ||
       difference(term) > remaining || p.refunds?.some(previous => previous.termId === term.id && previous.status !== 'withdrawn'))) {
       throw new ApiError('ALREADY_HANDLED','초대 차액과 기존 처리 내역을 확인하세요.',409)
     }

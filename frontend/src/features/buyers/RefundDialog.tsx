@@ -21,7 +21,6 @@ export function RefundDialog({buyer,payment:p,term,close}:{buyer:Buyer;payment:P
   const action = cancel ? 'withdraw':!r ? 'request':r.status === 'requested' ? 'confirm':'send'
   const submitLabel = {withdraw:'철회 기록',request:'접수 저장',confirm:'금액 확정',send:'송금 완료 기록'}[action]
   const remaining = refundable(buyer,p)
-  const adjusted = buyer.terms.some(t => t.orderId === p.orderId && t.adjustment && !t.canceled)
   const limit = Math.max(0,Math.min(loss,Math.floor((remaining-used)/10)))
   async function submit(form:HTMLFormElement) {
     const data = new FormData(form)
@@ -47,7 +46,7 @@ export function RefundDialog({buyer,payment:p,term,close}:{buyer:Buyer;payment:P
           <strong>{term.name} 초대 지연 · {won(difference(term))}</strong>
         </> : <SelectField label="환불 사유" name="reason" required defaultValue="">
           <option value="" disabled>사유를 선택하세요</option>
-          {Object.entries(reasons).map(([v,k]) => !(adjusted && v === 'delay') && <option key={v} value={v}>{k}</option>)}
+          {Object.entries(reasons).map(([v,k]) => v !== 'delay' && <option key={v} value={v}>{k}</option>)}
         </SelectField>}
         <TextField label="처리 기한" name="due" type="date" required defaultValue={day()} />
         <TextField label="접수 메모" name="memo" required maxLength={300} />
