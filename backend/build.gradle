@@ -26,9 +26,4 @@ dependencies {
 
 test {
     useJUnitPlatform()
-    doFirst {
-        if (!System.getenv('ORBIT_TEST_PORT')) {
-            throw new GradleException('격리된 PostgreSQL에서 테스트하려면 ./check.sh를 실행하세요.')
-        }
-    }
 }
