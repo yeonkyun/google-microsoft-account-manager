@@ -10,13 +10,13 @@
   display: flex; flex-direction: column; gap: 6px; color: var(--orbit-ink); font-weight: 500;
 }
 .metrics > * { position: relative; background: white; padding: 16px 20px; }
-.metrics > :first-child { --symbol: url("../../shared/ui/icons/metric-accounts.svg"); }
-.metrics > :nth-child(2) { --symbol: url("../../shared/ui/icons/metric-calendar.svg"); }
-.metrics > :nth-child(3) { --symbol: url("../../shared/ui/icons/metric-buyers.svg"); }
-.metrics > :nth-child(4) { --symbol: url("../../shared/ui/icons/metric-capacity.svg"); }
+.metrics > :first-child { --symbol: var(--orbit-sky) url("../../shared/ui/icons/metric-accounts.svg"); }
+.metrics > :nth-child(2) { --symbol: var(--orbit-amber) url("../../shared/ui/icons/metric-calendar.svg"); }
+.metrics > :nth-child(3) { --symbol: var(--orbit-lav) url("../../shared/ui/icons/metric-buyers.svg"); }
+.metrics > :nth-child(4) { --symbol: var(--orbit-mint) url("../../shared/ui/icons/metric-capacity.svg"); }
 .metrics > *::before {
-  content: ''; position: absolute; top: 16px; right: 20px; width: 20px; height: 20px;
-  background: var(--symbol) center no-repeat;
+  content: ''; position: absolute; top: 16px; right: 20px; width: 32px; height: 32px;
+  background: var(--symbol) center no-repeat; border-radius: 10px; pointer-events: none;
 }
 .metrics > div > a::after { content: ''; position: absolute; inset: 0; }
 .metrics > :is(:hover,:focus-within)::after {
@@ -34,26 +34,36 @@
 .stack, .expiry, .tasks, .ledger { min-width: 0; }
 .tasks [data-summary] thead tr { height: 0; min-height: 0; overflow: hidden; }
 .tasks [data-summary] > table > tbody > tr { min-height: 56px; }
-.ledger { background: white; }
+.ledger { container-type: inline-size; background: white; }
 .dashboard .forecast {
-  display: grid; gap: 4px; padding: 16px 20px; font-weight: 600; color: var(--orbit-ink);
-  position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--orbit-line);
+  display: grid; grid-template-columns: fit-content(100%) 1fr; gap: 4px;
+  padding: 16px 20px; font-weight: 600; color: var(--orbit-ink);
+  position: relative; overflow: hidden; border-bottom: 1px solid #e1dbf9;
+  background: linear-gradient(107deg, #f6f4ff, #f2efff 53%, #eae5ff);
 }
-.forecast::before, .forecast::after {
-  content: ""; position: absolute; z-index: -1; border: 1px solid #dcd6ff; border-radius: 50%; transform: rotate(-33deg);
+.forecast > svg {
+  grid-column: 2; position: absolute; top: 0; right: 0; width: min(100%,220px,44cqi); height: 100%; pointer-events: none;
 }
-.forecast::before { right: -52px; top: 24%; width: 248px; height: 46px; }
-.forecast::after {
-  right: 28px; top: 12%; width: 86px; height: 86px; border-color: var(--orbit-lav);
-  box-shadow: 0 0 0 20px var(--orbit-mist), 0 0 0 21px var(--orbit-lav); z-index: -2;
+@keyframes orbit { to { offset-distance: 100%; } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (offset-path: ellipse(99px 19px at 0 0)) {
+    .satellites circle {
+      cx: 0; cy: 0; offset-path: ellipse(99px 19px at 0 0); offset-rotate: 0deg;
+      animation: orbit 20s linear -8.6s infinite;
+    }
+    .satellites circle:last-child { animation-delay: -18s; }
+    .forecast:is(:hover,:focus) .satellites circle { animation-play-state: paused; }
+  }
 }
-.forecast strong { font-family: inherit; }
+.forecast strong, .forecast small { grid-column: 1; }
+.forecast strong { font-family: inherit; font-size: clamp(24px,8.5cqi,30px); }
 .forecast small, .supply > small, .plans small { font-size: 13px; color: var(--orbit-muted); font-weight: 400; }
 .cash { padding: 8px 20px; display: grid; }
 .dashboard .cash a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; color: var(--orbit-body); }
 .cash strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cash a:hover, .flags a:hover { text-decoration: underline; }
-.metrics > :hover, .forecast:hover { background-color: var(--orbit-mist); }
+.metrics > :hover { background-color: var(--orbit-mist); }
+.forecast:hover strong { color: var(--orbit-dark); }
 .metrics a:focus-visible, .forecast:focus-visible { outline-offset: -3px; }
 .supply { container-type: inline-size; }
 .plans { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px 24px; }
@@ -98,16 +108,17 @@
   .stack { display: contents; }
   .content { grid-template-columns: minmax(360px,1.2fr) minmax(0,1fr); }
   .metrics > * { padding: 14px 12px; }
-  .metrics > *::before { right: 12px; top: 14px; }
+  .metrics > *::before { right: 10px; top: 12px; width: 24px; height: 24px; border-radius: 7px; }
   .metrics span, .flags, .chart button { font-size: 12px; }
   .flags { gap: 4px; }
+  .forecast > svg { width: min(100%,220px,38cqi); }
   .dashboard .forecast, .cash, .dashboard .supply { padding-inline: 16px; }
 }
 @media (max-width: 767px) {
   .content { display: contents; }
   .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .metrics > * { padding: 12px; font-size: 13px; gap: 4px; }
-  .metrics > *::before, .dashboard .head > div { display: none; }
+  .dashboard .head > div { display: none; }
   .metrics > :nth-child(2), .metrics > :nth-child(4) { order: -1; }
   .metrics strong { font-size: 24px; line-height: 30px; }
   .tasks { order: 1; }
@@ -129,4 +140,8 @@
   .expiry [data-cards] > table tr:has(td) { grid-template-columns: minmax(0,1fr) auto; }
   .expiry [data-cards] > table td:nth-child(even) > div { font-size: 13px; }
   .expiry [data-cards] > table td:nth-child(n+3) > div { text-align: right; }
+}
+@media (max-width: 343px) {
+  .metrics > * { padding-inline: 8px; }
+  .metrics > *::before { right: 8px; width: 20px; height: 20px; border-radius: 6px; }
 }
