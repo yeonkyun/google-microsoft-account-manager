@@ -177,8 +177,7 @@ export function AccountForm({ account, refresh, refreshing }: { account?: Accoun
               const value = text[key] ?? saved
               const change = (next:string) => setText({...text,[key]:next === saved ? undefined : next})
               return type === 'textarea'
-                ? <TextAreaField key={key} name={key} label={label} value={value} onChange={e => change(e.target.value)}
-                  onFocus={e => e.currentTarget.scrollIntoView?.({block:'nearest'})} />
+                ? <TextAreaField key={key} name={key} label={label} value={value} onChange={e => change(e.target.value)} />
                 : <TextField key={key} name={key} label={label} type={type} required={key === 'email'}
                   value={value} onChange={e => change(e.target.value)} />
             })}

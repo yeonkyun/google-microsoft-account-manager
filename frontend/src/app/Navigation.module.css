@@ -88,6 +88,9 @@
 .compact .operator strong { display: none; }
 .demo { background: var(--orbit-subtle); color: var(--orbit-body); padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; }
 .content { padding: 20px; max-width: 1668px; margin-inline: auto; }
+.content :where(:focus:not(dialog *)) {
+  scroll-margin-block: calc(var(--top) + 8px) calc(var(--dock, 0px) + 8px);
+}
 .sheet {
   padding: 24px;
   max-width: 1000px;
@@ -145,7 +148,7 @@
   .content { padding: 16px; }
 }
 @media (max-width: 767px) {
-  .shell { --rail: 0px; --top: 64px; padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .shell { --rail: 0px; --top: 64px; --dock: calc(80px + env(safe-area-inset-bottom)); padding-bottom: var(--dock); }
   .top, .compact { gap: 8px; }
   .top { padding-inline: 12px; }
   .compact { min-width: 0; }

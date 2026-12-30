@@ -83,7 +83,11 @@ export function Navigation({ items, children, selector, tools, operator }: {
         </Link>
         <div className={styles.compact}>{operator}</div>
       </header>
-      <main id="content" className={styles.content}>{children}</main>
+      <main id="content" className={styles.content} onFocus={({target}) => {
+        if (target.matches(':focus-visible') && !target.closest('dialog')) {
+          target.scrollIntoView?.({block:'nearest'})
+        }
+      }}>{children}</main>
       {viewport === 'mobile' && <nav className={styles.dock} aria-label="빠른 이동">
         {shortcuts(['/', '/buyers', '/buyers/new', '/accounts', '/cash'])}
       </nav>}
