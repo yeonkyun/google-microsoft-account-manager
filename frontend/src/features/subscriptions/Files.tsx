@@ -42,7 +42,8 @@ export function Files({ id }: { id:string }) {
   const [search,filter] = useState('')
   const [message,warn] = useState('')
   const [reading,read] = useState(false)
-  const rows = data?.filter(item => item.name.toLowerCase().includes(search.toLowerCase().trim())) || []
+  const query = search.trim().normalize().toLowerCase()
+  const rows = data?.filter(item => item.name.normalize().toLowerCase().includes(query)) || []
   async function choose(next?:File) {
     if (busy || reading) return
     clear()
