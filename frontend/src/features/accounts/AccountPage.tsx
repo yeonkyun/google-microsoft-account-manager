@@ -10,7 +10,7 @@ import { ApiError } from '../../shared/http/request'
 import { invitations } from '../groups/model'
 import { Button } from '../../shared/ui/Button'
 import { CopyValue } from '../../shared/ui/CopyValue'
-import { SelectField, TextField } from '../../shared/ui/Field'
+import { SelectField, TextAreaField, TextField } from '../../shared/ui/Field'
 import { AccountStatus } from '../../shared/ui/AccountStatus'
 import s from '../../shared/ui/Page.module.css'
 import { ArchiveButton } from './Archive'
@@ -176,10 +176,11 @@ export function AccountForm({ account, refresh, refreshing }: { account?: Accoun
               const saved = original?.[key] ?? ''
               const value = text[key] ?? saved
               const change = (next:string) => setText({...text,[key]:next === saved ? undefined : next})
-              return type === 'textarea' ? <label key={key} className={s.page}>{label}
-                <textarea name={key} value={value} onChange={e => change(e.target.value)} />
-              </label> : <TextField key={key} name={key} label={label} type={type}
-                required={key === 'email'} value={value} onChange={e => change(e.target.value)} />
+              return type === 'textarea'
+                ? <TextAreaField key={key} name={key} label={label} value={value} onChange={e => change(e.target.value)}
+                  onFocus={e => e.currentTarget.scrollIntoView?.({block:'nearest'})} />
+                : <TextField key={key} name={key} label={label} type={type} required={key === 'email'}
+                  value={value} onChange={e => change(e.target.value)} />
             })}
           </div>
         </section>
