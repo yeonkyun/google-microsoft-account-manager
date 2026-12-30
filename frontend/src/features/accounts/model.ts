@@ -3,7 +3,7 @@ import type { Contract } from '../subscriptions/model'
 
 export const fields = [
   ['email', '계정 이메일', 'email'], ['name', '계정 이름', 'text'], ['country', '국가', 'text'],
-  ['recoveryEmail', '복구 이메일', 'email'], ['phone', '전화번호', 'tel'], ['memo', '메모', 'text'],
+  ['recoveryEmail', '복구 이메일', 'email'], ['phone', '전화번호', 'tel'], ['memo', '메모', 'textarea'],
 ] as const
 
 export const statuses = {
