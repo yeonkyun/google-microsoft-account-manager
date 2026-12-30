@@ -30,3 +30,18 @@ test('오늘부터 월말만 합산하고 기한 경과, 혜택 종료와 환율
   expect(read().overdue.map(t => t.id)).toEqual(['a'])
   expect(read('920')).toMatchObject({forecast:9200,unknown:0,net:0})
 })
+
+test('이미 결제한 회차까지는 원화 확정 여부와 무관하게 예정과 기한 경과에서 뺀다',async () => {
+  const send = createDemo()
+  const row = (await send('/subscriptions?platformId=google') as Subscription[])[1]
+  const sub = {...row,start:'2025-06-01',paidThrough:'2025-07-31',nextBill:'2025-08-01'}
+  const rows = [sub,{...sub,id:'late',nextBill:'2025-07-01'},{...sub,id:'new'}]
+  const actual = {id:'a',subscriptionId:sub.id,platformId:sub.platformId,cost:sub.cost,name:sub.plan.name,
+    currency:sub.plan.currency,due:'2025-08-01',date:'2025-08-01',won:29000}
+  const pending = {...actual,id:'pending',subscriptionId:'late',won:null}
+  const old = {...actual,id:'old',subscriptionId:'new',due:'2025-07-01',date:'2025-07-01'}
+  const previous = {...old,id:'first',subscriptionId:sub.id}
+  const data = monthly('2025-08',[],rows,[actual,pending,old,previous],[],'2025-08-01')
+  expect(data).toMatchObject({overdue:[],pending:[pending],expense:29000,forecast:29000})
+  expect(data.upcoming.map(item => item.s.id)).toEqual(['new'])
+})

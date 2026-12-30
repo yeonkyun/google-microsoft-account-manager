@@ -8,7 +8,7 @@ import {Dialog} from '../../shared/ui/Dialog'
 import {TextField,SelectField} from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import type {Subscription} from '../subscriptions/model'
-import {type Charge,type Rate,alreadyRecorded,billable,estimate,following,previousBill} from './costs'
+import {type Charge,type Rate,alreadyRecorded,estimate,following,previousBill} from './costs'
 
 export function RateFields({rate,set,required}:{rate:Rate;set:(r:Rate)=>void;required?:boolean}) {
   return <div className={s.fields}>
@@ -42,7 +42,7 @@ export function CostDialog({row,charge,close,defaultRate,scheduled}:{
   const [pending,setPending] = useState(false)
   const projected = estimate(cost,currency,rate)
   const invalid = !validCost(cost,currency) || (!!rate.rate && projected === null)
-  const next = !charge && due === row.nextBill && billable(row)
+  const next = !charge && !!due && due === row.nextBill && (!row.endsOn || due <= row.endsOn)
   return <Dialog title={charge ? '카드 청구액 확정':'구독비 기록'} busy={busy} close={close} recovery={recovery(close)}>
     <p>{row.email} · {charge?.name || row.plan.name}</p>
     <form className={s.page} onSubmit={async e => {

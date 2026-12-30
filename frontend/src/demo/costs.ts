@@ -37,12 +37,14 @@ export function recordCharge(charges:Charge[],subs:Subscription[],contracts:Cont
   if (!validDay(date) || date > day() || !validDay(due) || due < s.start || due > (s.nextBill || day()) ||
       (s.endsOn && due > s.endsOn) || !validCost(cost,currency) || (rate && estimate(cost,currency,rate) === null)) throw invalid
   const saved = {id:crypto.randomUUID(),platformId:s.platformId,subscriptionId,name,currency,cost,due,date,rate,won}
-  if (due === s.nextBill && billable(s)) {
+  if (due === s.nextBill) {
     const next = following(s)
     record.billingAnchor = billingAnchor(s)
     record.nextBill = next
-    const end = shiftDay(next,-1)
-    if (record.paidThrough < end) record.paidThrough = end
+    if (billable(s)) {
+      const end = [shiftDay(next,-1),s.endsOn,s.benefitEnd].filter(Boolean).sort()[0]
+      if (record.paidThrough < end) record.paidThrough = end
+    }
     record.version++
   }
   charges.unshift(saved)

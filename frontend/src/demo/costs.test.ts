@@ -80,3 +80,30 @@ test('결제일을 바꾼 회차는 비용 확정과 구독 수정 뒤에도 같
   await send('/subscriptions/2',{...row,planVersion:row.plan.version,cost:'29500'},'PATCH')
   expect(quote(await read(),'2025-08-05',1)).toEqual(price)
 })
+
+test.each([
+  {benefitEnd:'',endsOn:'',won:null,expected:'2025-07-31'},
+  {benefitEnd:'2025-07-25',endsOn:'',won:29000,expected:'2025-07-31'},
+  {benefitEnd:'2025-08-14',endsOn:'2025-08-20',won:29000,expected:'2025-08-14'},
+  {benefitEnd:'2025-08-20',endsOn:'2025-08-10',won:null,expected:'2025-08-10'},
+])('학생 혜택 $benefitEnd · 종료 $endsOn 조건에서 결제한 회차만 넘기고 확보 기한을 제한한다',async ({benefitEnd,endsOn,won,expected}) => {
+  const send = createDemo()
+  const read = async () => (await send('/subscriptions?platformId=google') as Subscription[])[1]
+  const row = await read()
+  await send('/subscriptions/2',{...row,planVersion:row.plan.version,deal:'student',benefitEnd,endsOn,
+    start:'2025-07-01',paidThrough:'2025-07-31',nextBill:'2025-08-01'},'PATCH')
+  await send('/charges',{subscriptionId:'2',version:1,due:'2025-08-01',date:'2025-08-01',cost:'29000',won},'POST','pay')
+  expect(await read()).toMatchObject({version:2,nextBill:'2025-09-01',paidThrough:expected})
+})
+
+test('다음 결제일은 이미 기록한 회차보다 뒤로 지정하거나 비울 수 있다',async () => {
+  const {read,send,charge} = await paid('2025-07-01','2025-08-01')
+  const row = await read()
+  const change = (nextBill:string) => send('/subscriptions/2',{...row,planVersion:row.plan.version,nextBill},'PATCH')
+  for (const due of ['2025-08-01','2025-07-31']) {
+    await expect(change(due)).rejects.toMatchObject({code:'CHARGE_CONFLICT',status:409})
+  }
+  await charge('2025-07-01',row.version)
+  expect(await read()).toMatchObject({nextBill:'2025-09-01',version:row.version})
+  await expect(change('')).resolves.toMatchObject({nextBill:''})
+})

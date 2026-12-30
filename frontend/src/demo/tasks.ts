@@ -3,12 +3,11 @@ import {won} from '../shared/money'
 import {type Account,needsAttention,statuses} from '../features/accounts/model'
 import {type Buyer,latestTerms,unpaid} from '../features/buyers/model'
 import {pendingRefund,reasons,balance} from '../features/buyers/refunds'
-import type {Charge} from '../features/cash/costs'
+import {type Charge,billable,lastChargedDues} from '../features/cash/costs'
 import type {Task} from '../features/dashboard/tasks'
 import type {Reminder} from '../features/settings/reminders'
 import type {Subscription} from '../features/subscriptions/model'
 import {reminderDates} from '../features/subscriptions/calendar'
-import {billable} from '../features/cash/costs'
 
 export function tasks(accounts:Account[],subs:Subscription[],buyers:Buyer[],rules:Reminder[],charges:Charge[]) {
   const today = day()
@@ -64,11 +63,12 @@ export function tasks(accounts:Account[],subs:Subscription[],buyers:Buyer[],rule
   for (const c of charges) if (c.won === null) result.push({id:`c${c.id}`,rank:5,category:'청구 미확정',date:c.date,
     detail:c.name,target:subs.find(s => s.id === c.subscriptionId)?.email || c.currency,
     action:'지출 확인',path:`/subscriptions/${c.subscriptionId}`})
+  const lastDue = lastChargedDues(charges)
   for (const s of subs) {
     if (s.deleted || (s.endsOn && s.endsOn < today)) continue
     for (const r of reminderDates(s,rules)) {
       const kind = rules.find(rule => rule.id === r.id)?.kind
-      if (r.from > today || (kind === 'billing' && !billable(s))) continue
+      if (r.from > today || (kind === 'billing' && !billable(s,lastDue.get(s.id)))) continue
       const end = deadlines.get(s.id)
       const benefit = kind === 'benefit' || kind === 'trial'
       const note = benefit ? (end && end > r.date ? `약정 ${end}까지 · 기한 초과`:'일반 요금 전환 확인'):''

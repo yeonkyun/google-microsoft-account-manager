@@ -71,3 +71,15 @@ test('다른 구독의 입금된 약정이 만료되면 미입금 자리의 초�
   b.terms[0].end = day()
   expect(list()).toEqual(['초대 대기','입금 대기'])
 })
+
+test('결제한 회차의 알림은 제거하고 청구 미확정은 유지한다',async () => {
+  const send = createDemo()
+  const s = (await send('/subscriptions?platformId=google') as Subscription[])[1]
+  const charge = {id:'c',subscriptionId:s.id,cost:s.cost,currency:s.plan.currency,name:s.plan.name,
+    platformId:s.platformId,date:day(),due:day(),won:null}
+  const rules = defaults('google')
+  s.nextBill = day()
+  expect(tasks([],[s],[],rules,[charge]).map(t => t.category)).toEqual(['청구 미확정'])
+  s.nextBill = shiftDay(day(),-1)
+  expect(tasks([],[s],[],rules,[{...charge,won:29000}])).toEqual([])
+})
