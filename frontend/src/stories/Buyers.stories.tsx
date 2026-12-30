@@ -12,6 +12,11 @@ export const ExistingSeat = meta.story({
     await userEvent.click(await canvas.findByRole('link',{name:'추가 신청'}))
     await userEvent.selectOptions(await canvas.findByRole('combobox',{name:'배정할 자리'}),'3')
     await userEvent.click(canvas.getByRole('checkbox',{name:/기존 정보와 대조/}))
+    const next = canvas.queryByRole('button',{name:'구독과 자리 선택'})
+    if (next) {
+      await userEvent.click(next)
+      await userEvent.click(canvas.getByRole('button',{name:'금액과 입금 확인'}))
+    }
     await userEvent.click(canvas.getByRole('button',{name:'금액 확인'}))
     await canvas.findByText(/기존 자리 2 · 추가 점유 없음/)
   },
@@ -19,9 +24,12 @@ export const ExistingSeat = meta.story({
 export const Paid = meta.story({
   name:'초대 이메일보다 먼저 받은 입금',render:() => <Demo path="/buyers/new" />,
   play:async ({canvas,userEvent}) => {
-    await userEvent.selectOptions(await canvas.findByRole('combobox',{name:'요금제'}),'2')
     await userEvent.type(await canvas.findByRole('textbox',{name:'카카오톡 닉네임'}),'새봄')
     await userEvent.type(canvas.getByRole('textbox',{name:'입금자명'}),'예시 입금자')
+    const next = canvas.queryByRole('button',{name:'구독과 자리 선택'})
+    if (next) await userEvent.click(next)
+    await userEvent.selectOptions(canvas.getByRole('combobox',{name:'요금제'}),'2')
+    if (next) await userEvent.click(canvas.getByRole('button',{name:'금액과 입금 확인'}))
     await userEvent.click(await canvas.findByRole('checkbox',{name:'입금을 확인했습니다'}))
     await userEvent.click(canvas.getByRole('button',{name:'금액 확인'}))
   },
@@ -39,13 +47,16 @@ export const LostResponse = meta.story({
 export const Delayed = meta.story({
   name:'선입금 후 초대가 하루 늦은 경우',render:() => <Demo path="/buyers/new" />,
   play:async ({canvas,userEvent}) => {
-    await userEvent.selectOptions(await canvas.findByRole('combobox',{name:'요금제'}),'2')
+    await userEvent.type(await canvas.findByRole('textbox',{name:'카카오톡 닉네임'}),'바다')
+    await userEvent.type(canvas.getByRole('textbox',{name:'입금자명'}),'예시 입금자')
+    await userEvent.type(canvas.getByLabelText('초대 이메일'),'late@example.invalid')
+    const next = canvas.queryByRole('button',{name:'구독과 자리 선택'})
+    if (next) await userEvent.click(next)
+    await userEvent.selectOptions(canvas.getByRole('combobox',{name:'요금제'}),'2')
     const date = canvas.getByLabelText(/초대 예정일/)
     await userEvent.clear(date)
     await userEvent.type(date,shiftDay(day(),-1))
-    await userEvent.type(canvas.getByRole('textbox',{name:'카카오톡 닉네임'}),'바다')
-    await userEvent.type(canvas.getByRole('textbox',{name:'입금자명'}),'예시 입금자')
-    await userEvent.type(canvas.getByLabelText('초대 이메일'),'late@example.invalid')
+    if (next) await userEvent.click(canvas.getByRole('button',{name:'금액과 입금 확인'}))
     await userEvent.click(canvas.getByRole('checkbox',{name:'입금을 확인했습니다'}))
     await userEvent.click(canvas.getByRole('button',{name:'금액 확인'}))
     await userEvent.click(await canvas.findByRole('button',{name:'등록 확정'}))

@@ -90,14 +90,8 @@ a.primary:hover { background: var(--orbit-dark); }
 a.secondary:hover, a.link:hover { background: var(--orbit-lav); }
 .fields { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .criteria { display: grid; align-items: end; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%,185px),1fr)); }
-@media (min-width: 768px) {
-  .page .smallConfirm { display: none; }
-}
 @media (max-width: 1279px) {
   .wide > form.split { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 767px) {
-  .page .wideConfirm { display: none; }
 }
 .paste, .file { box-sizing: border-box; display: block; width: 100%; max-width: 100%; margin-top: 8px; font: inherit; }
 .paste { min-height: 160px; padding: 12px; resize: vertical; border: 1px solid var(--orbit-edge); border-radius: 8px; }
