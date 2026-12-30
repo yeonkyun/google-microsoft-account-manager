@@ -41,3 +41,6 @@ test-results/
 *.tsbuildinfo
 .gradle/
 build/
+
+# Java IDE compilation output
+/backend/bin/
