@@ -444,8 +444,14 @@ class BillingTest {
         post("renewals", input, "zero", 409);
         input.remove("payment");
         post("renewals", input, "zero", 201);
-        assertEquals(0, read().get("terms").get(1).get("amount").asInt());
-        assertEquals(1, read().get("payments").size());
+        var renewed = read().get("terms").get(1);
+        assertEquals(0, renewed.get("amount").asInt());
+        edit(Map.of("id", renewed.get("id").asString(), "version", 4, "cancel", true, "reason", "시작 전 중단"), 200);
+        var after = read();
+        assertTrue(after.get("terms").get(1).get("canceled").asBoolean());
+        assertTrue(after.get("terms").get(0).get("adjustment").get("decision").get("applied").asBoolean());
+        assertEquals(1, after.get("payments").size());
+        post("renewals", renewal(5, 4800), "reapply", 409);
     }
 
     @Test
@@ -508,5 +514,30 @@ class BillingTest {
         jdbc.update("UPDATE refund SET status = 'confirmed', amount_won = 160 WHERE id = ?", id);
         post("refunds", transfer(1, id, 160), "send", 409);
         post("refunds", Map.of("version", 1, "paymentId", payment, "id", id, "action", "withdraw", "memo", "오류 정정"), "undo", 201);
+    }
+
+    @Test
+    void zeroWonFirstDayBeforeUseNeedsExplicitCancellationAndSeparateReturn() throws Exception {
+        quote.putAll(Map.of("start", "2026-07-31", "cycleStart", "2026-07-01", "firstEnd", "2026-07-31", "basis", "2026-07-31",
+                "months", 1, "base", 4800, "days", 30, "amount", 0, "deduction", 4800));
+        enroll(0);
+        release(1, 409);
+        edit(Map.of("id", term, "version", 1, "cancel", true, "reason", " "), 400);
+        edit(Map.of("id", term, "version", 1, "cancel", "true", "reason", "이용 전 취소"), 400);
+        edit(Map.of("id", term, "version", 1, "cancel", true, "reason", "이용 전 취소"), 200);
+        var b = read();
+        assertTrue(b.get("terms").get(0).get("canceled").asBoolean());
+        assertTrue(b.get("payments").isEmpty());
+        assertEquals("ready", b.get("seats").get(0).get("status").asString());
+        release(1, 200);
+    }
+
+    @Test
+    void aZeroWonTermThatAlreadyStartedCannotBeCanceled() throws Exception {
+        quote.putAll(Map.of("start", "2025-12-31", "end", "2025-12-31", "basis", "2025-12-31",
+                "months", 1, "base", 4800, "days", 30, "amount", 0, "deduction", 4800));
+        enroll(0);
+        edit(Map.of("id", term, "version", 1, "cancel", true, "reason", "시작 후 취소"), 409);
+        assertFalse(read().get("terms").get(0).get("canceled").asBoolean());
     }
 }

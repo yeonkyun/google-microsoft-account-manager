@@ -113,18 +113,19 @@ class Terms {
                 || input.declined() != null && !(input.declined() instanceof Boolean)) {
             throw new ApiProblem(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "취소와 연장 여부를 확인하세요.");
         }
-        record Before(LocalDate start, LocalDate end, LocalDate limit, boolean declined, boolean unpaid, boolean refunded) {}
+        var today = registry.today();
+        record Before(LocalDate start, LocalDate end, LocalDate limit, boolean declined, boolean unpaid, boolean free, boolean refunded) {}
         var terms = jdbc.query("""
                 SELECT t.starts_on, t.ends_on, t.declined,
                     CASE WHEN t.available AND t.supply_start <= t.starts_on THEN t.through_date END AS supply_limit,
-                    t.charge_won > 0 AND p.id IS NULL AS unpaid,
+                    t.charge_won > 0 AND p.id IS NULL AS unpaid, t.charge_won = 0 AS free,
                     p.balance = 0 AND (t.starts_on >= ? OR EXISTS (SELECT FROM refund
                         WHERE payment_id = p.id AND status = 'sent' AND reason = 'failure')) AS refunded
                 FROM latest_term t LEFT JOIN payment_balance p ON p.bill_id = t.bill_id
                 WHERE t.id = ? AND t.buyer_id = ?
                 """, (row, i) -> new Before(row.getObject("starts_on", LocalDate.class), row.getObject("ends_on", LocalDate.class),
                 row.getObject("supply_limit", LocalDate.class), row.getBoolean("declined"), row.getBoolean("unpaid"),
-                row.getBoolean("refunded")), registry.today(), input.id(), id);
+                row.getBoolean("free"), row.getBoolean("refunded")), today, input.id(), id);
         if (terms.isEmpty()) throw new ApiProblem(HttpStatus.CONFLICT, "VERSION_CONFLICT", "최근 이용 내역을 다시 확인하세요.");
         var before = terms.getFirst();
         boolean cancel = Boolean.TRUE.equals(input.cancel());
@@ -132,10 +133,11 @@ class Terms {
         var end = before.end();
         String action;
         if (cancel) {
-            if (!before.unpaid() && !before.refunded()) {
-                throw new ApiProblem(HttpStatus.CONFLICT, "PAID", "입금 대기 또는 이용 전 전액 환불한 신청만 취소할 수 있습니다.");
+            boolean unusedFree = before.free() && !before.start().isBefore(today);
+            if (!before.unpaid() && !before.refunded() && !unusedFree) {
+                throw new ApiProblem(HttpStatus.CONFLICT, "PAID", "입금 대기, 이용 전 0원 또는 전액 환불한 신청만 취소할 수 있습니다.");
             }
-            action = before.unpaid() ? "신청 취소" : "전액 환불 후 신청 취소";
+            action = before.refunded() ? "전액 환불 후 신청 취소" : "신청 취소";
         } else {
             end = Quote.date(input.end(), Terms::invalidDate);
             if (end.isBefore(before.start()) || end.isAfter(before.end())
