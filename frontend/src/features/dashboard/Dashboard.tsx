@@ -83,7 +83,8 @@ export function Dashboard() {
   }))
   const seats = capacity(members,plans.data,today)
   const cash = monthly(today.slice(0,7),buyers.data,subscriptions.data,charges.data,rates.data,today)
-  const {income,expense,refund,forecast,unknown,pending,upcoming} = cash
+  const {income,expense,refund,forecast,unknown,pending,upcoming,overdue} = cash
+  const estimated = upcoming.some(({s,value}) => s.plan.currency !== 'KRW' && value !== null && value > 0)
   return <div className={`${s.page} ${s.wide} ${d.dashboard}`}>
     <div className={`${s.heading} ${d.head}`}>
       <h1>대시보드</h1>
@@ -131,9 +132,12 @@ export function Dashboard() {
         <div className={d.tasks}><TaskList compact /></div>
         <section aria-label="이번 달 입출금" className={d.ledger}>
           <Link className={d.forecast} to="/cash?show=all">월말까지 결제 예정
-            <strong>{unknown && upcoming.length === unknown ? '환율 확인 필요':won(forecast)}</strong>
-            <small>{!upcoming.length ? '이번 달 남은 결제가 없습니다.'
-              :<>{upcoming.length}건 · {unknown ? `환율 미확인 ${unknown}건 제외`:'예상 금액'}</>}</small>
+            <strong>{unknown && upcoming.length === unknown ? '환율 확인 필요':<>{estimated && '약 '}{won(forecast)}</>}</strong>
+            <small>
+              {!upcoming.length && !overdue.length ? '이번 달 남은 결제가 없습니다.' :
+                <span>예정 {upcoming.length}건{unknown > 0 && ` · 환율 미확인 ${unknown}건 제외`}</span>}
+              {overdue.length > 0 && <span>기한 지난 결제 {overdue.length}건</span>}
+            </small>
             <ForecastOrbit />
           </Link>
           <div className={d.cash}>
