@@ -13,9 +13,11 @@ export type TableColumn<Row> = {
   cell: (row: Row) => ReactNode
 }
 
+export type CardColumn<Row> = Pick<TableColumn<Row>, 'header' | 'cell'>
+
 type RowChoiceProps = {
   label: string
-  description?: string
+  description?: ReactNode
   radioGroup?: string
   checked: boolean
   disabled?: boolean
@@ -39,6 +41,7 @@ type TableProps<Row extends { id: string | number }> = {
   filters?: ReactNode
   footer?: ReactNode
   columns: readonly TableColumn<Row>[]
+  cardColumns?: readonly CardColumn<Row>[]
   rows: readonly Row[]
   details?: {
     openId: Row['id'] | null
@@ -53,7 +56,7 @@ type TableProps<Row extends { id: string | number }> = {
 }
 
 export function DataTable<Row extends { id: number | string }>({
-  title, heading:Heading = 'h2', description, actions, filters, footer, columns, rows, summary, rowState, details,
+  title, heading:Heading = 'h2', description, actions, filters, footer, columns, cardColumns, rows, summary, rowState, details,
   loading, error, emptyText = '표시할 항목이 없습니다.',
 }: TableProps<Row>) {
   const heading = useId()
@@ -84,13 +87,16 @@ export function DataTable<Row extends { id: number | string }>({
     }
   }, [minWidth])
 
-  const cells = columns.map(({ min, max, align, ...column }) => ({
-    ...column,
-    style: cards ? undefined : { minWidth: min, maxWidth: max, textAlign: align },
-  }))
+  const condensed = cards && cardColumns
+  const cells = condensed
+    ? condensed.map(column => ({...column, style:undefined, sort:undefined}))
+    : columns.map(({ min, max, align, ...column }) => ({
+      ...column,
+      style: cards ? undefined : { minWidth: min, maxWidth: max, textAlign: align },
+    }))
   const ready = !loading && !error && rows.length > 0
   return (
-    <section className={styles.list} data-cards={cards || undefined}
+    <section className={styles.list} data-cards={cards || undefined} data-condensed={condensed ? true : undefined}
       data-summary={summary || undefined} data-expandable={details ? true : undefined}>
       <header>
         <div>
@@ -133,7 +139,7 @@ export function DataTable<Row extends { id: number | string }>({
                   ))}
                 </tr>
                 {open && <tr className={styles.detail}>
-                  <td colSpan={columns.length} id={detailId}>{details.render(row)}</td>
+                  <td colSpan={cells.length} id={detailId}>{details.render(row)}</td>
                 </tr>}
               </Fragment>
             )

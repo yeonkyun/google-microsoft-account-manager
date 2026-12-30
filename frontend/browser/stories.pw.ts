@@ -109,6 +109,25 @@ test('계정 가져오기에서 중복과 잘못된 주소를 빼고 한 건만 
   await expect(page.getByText('등록 완료',{exact:true}).first()).toBeVisible()
 })
 
+test('작은 화면에서 계정 요약을 한 행으로 읽고 창을 넓혀도 선택을 유지한다',async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await story(page,'accounts--list')
+  const first = page.getByRole('checkbox',{name:/orbit.001/})
+  const row = page.getByRole('row').filter({has:first})
+  await expect(row).toContainText('서버 01')
+  await expect(row).toContainText('Google AI Pro')
+  await expect(row).toContainText('+1')
+  await expect(row.getByRole('link',{name:/상세/})).toBeVisible()
+  expect(await row.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(84)
+  await first.check()
+  for (const width of [320,767,768,1279,1280,390]) {
+    await page.setViewportSize({width,height:844})
+    await expect(first).toBeChecked()
+  }
+  await row.getByRole('link',{name:/상세/}).click()
+  await expect(page.getByRole('heading',{name:'브라우저 프로필'})).toBeVisible()
+})
+
 test('동명이인 요약은 모바일 전환과 상세 화면 왕복 후에도 유지된다',async ({page}) => {
   await story(page,'buyers--list')
   const search = page.getByRole('searchbox',{name:'구매자 검색'})
@@ -119,7 +138,10 @@ test('동명이인 요약은 모바일 전환과 상세 화면 왕복 후에도 
     await page.setViewportSize({width,height:844})
     await expect(selected).toHaveAttribute('aria-expanded','true')
   }
-  await page.getByRole('link',{name:'00127 상세 보기'}).click()
+  const row = page.getByRole('row').filter({has:selected})
+  await expect(row).toContainText('카카오톡 오픈채팅')
+  expect(await row.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(84)
+  await row.getByRole('link',{name:'00127 상세 보기'}).click()
   await expect(page.getByText('최근 활동')).toBeVisible()
   await page.getByRole('link',{name:'구매자 목록'}).click()
   await expect(search).toHaveValue('하늘')

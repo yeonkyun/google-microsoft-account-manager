@@ -14,7 +14,9 @@ import search from '../../shared/ui/icons/search.svg'
 import calendar from '../../shared/ui/icons/calendar.svg'
 import s from '../../shared/ui/Page.module.css'
 import type {Account,Results} from '../accounts/model'
-import {Summary} from '../buyers/Buyers'
+import {buyerCards,Summary,tabletBuyers} from '../buyers/Buyers'
+import {useViewport} from '../../shared/ui/useViewport'
+import {AccountCaption} from '../accounts/AccountCaption'
 import {type Buyer,currentTerms,matches} from '../buyers/model'
 import d from './Search.module.css'
 
@@ -72,6 +74,7 @@ const columns:TableColumn<Buyer>[] = [
 ]
 
 function ResultsTable({query}:{query:string}) {
+  const tablet = useViewport() === 'tablet'
   const {platform,views} = usePlatform()
   const {request} = useSession()
   const [view,set] = useView('results',{query,page:1,account:1,expanded:''})
@@ -106,12 +109,20 @@ function ResultsTable({query}:{query:string}) {
       <div><h1>‘{query}’ 검색 결과</h1><p role="status" className={s.muted}>구매자 {buyers.length}명 · 관리 계정 {total}개</p></div>
       <Link to="/" className={s.secondary}>대시보드</Link>
     </div>
-    <DataTable title="구매자" columns={columns} rows={buyers.slice((current-1)*8,current*8)}
+    <DataTable title="구매자" columns={tablet ? tabletBuyers : columns} cardColumns={buyerCards} rows={buyers.slice((current-1)*8,current*8)}
       actions={<Link to="/buyers">구매자 목록 ›</Link>} emptyText="일치하는 구매자가 없습니다."
       details={{openId:expanded,onChange:id => set({...state,expanded:id || ''}),render:b => <Summary buyer={b} />}}
       footer={<TablePagination page={current} size={8} totalElements={buyers.length}
         onPageChange={page => set({...state,page,expanded:''})} />} />
     <DataTable title="관리 계정" actions={<Link to="/accounts">계정 목록 ›</Link>} rows={accounts.data.items}
+      cardColumns={[
+        {header:'계정',cell:a => <Link to={`/accounts/${a.id}`} title={a.email}>
+          <span className={s.caption}><span><strong>{a.email}</strong></span></span>
+          <AccountCaption account={a} />
+          {a.memo?.toLowerCase().includes(query.toLowerCase()) && <small>{a.memo}</small>}
+        </Link>},
+        {header:'마지막 상태',cell:a => <AccountStatus status={a.accountStatus} />},
+      ]}
       emptyText="일치하는 관리 계정이 없습니다." columns={[
         {header:'계정',min:205,max:330,cell:a => <Link to={`/accounts/${a.id}`} title={a.email}>{a.email}</Link>},
         {header:'브라우저 프로필',min:132,max:190,cell:a => a.positions.map(p => p.name).join(' · ') || '미배치'},
