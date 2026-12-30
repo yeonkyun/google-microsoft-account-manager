@@ -7,6 +7,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 import javax.crypto.spec.SecretKeySpec;
 
@@ -62,13 +63,17 @@ public final class TestClient implements AutoCloseable {
         return send("POST", path, body, get("/csrf").get("token").asString(), expected);
     }
 
-    public JsonNode send(String method, String path, Object body, String csrf, int expected) throws Exception {
+    public CompletableFuture<HttpResponse<String>> sendAsync(String method, String path, Object body, String csrf) {
         var request = HttpRequest.newBuilder(URI.create(base + path));
         if (csrf != null) request.header("X-CSRF-TOKEN", csrf);
         if (body != null) request.header("Content-Type", "application/json");
         request.method(method, body == null ? HttpRequest.BodyPublishers.noBody()
                 : HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
-        var response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        return http.sendAsync(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    public JsonNode send(String method, String path, Object body, String csrf, int expected) throws Exception {
+        var response = sendAsync(method, path, body, csrf).get();
         assertEquals(expected, response.statusCode(), method + " " + path);
         var result = json.readTree(response.body());
         if (expected >= 400) {
