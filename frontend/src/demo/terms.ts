@@ -1,6 +1,6 @@
 import { type BuyerRecord, latestTerms, unpaid } from '../features/buyers/model'
 import { validDay } from '../features/buyers/quote'
-import { refundedBeforeUse } from '../features/buyers/refunds'
+import { freeBeforeUse, refundedBeforeUse } from '../features/buyers/refunds'
 import type { Group } from '../features/groups/model'
 import { through } from '../features/subscriptions/calendar'
 import { day } from '../shared/dates'
@@ -18,7 +18,7 @@ export function editTerm(b:BuyerRecord,groups:Group[],input:Correction) {
   let title = '신청 취소'
   if (input.cancel) {
     if (refundedBeforeUse(b,item)) title = '전액 환불 후 신청 취소'
-    else if (!unpaid(b).includes(item)) throw new ApiError('PAID','입금 대기 또는 이용 전 전액 환불한 신청만 취소할 수 있습니다.',409)
+    else if (!freeBeforeUse(item) && !unpaid(b).includes(item)) throw new ApiError('PAID','입금 대기, 이용 전 0원 또는 전액 환불한 신청만 취소할 수 있습니다.',409)
     item.canceled = true
   } else {
     const {end} = input

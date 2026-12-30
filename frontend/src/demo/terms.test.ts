@@ -5,6 +5,27 @@ import { day,shiftDay } from '../shared/dates'
 import { createDemo } from './server'
 import { quote } from '../features/buyers/quote'
 import { refundedBeforeUse } from '../features/buyers/refunds'
+import { editTerm } from './terms'
+
+test('0원 신청은 시작 당일까지 사유를 남겨 취소하고 입금과 자리에는 손대지 않는다',async () => {
+  const send = createDemo()
+  const b = (await send('/buyers?platformId=google') as Buyer[])[0]
+  const item = b.terms[0]
+  b.terms = [item]
+  b.payments = []
+  item.amount = 0
+  const seats = structuredClone(b.seats)
+  const change = {id:item.id,version:b.version,cancel:true,end:item.end,reason:'이용 전 취소',declined:false}
+  item.start = shiftDay(day(),-1)
+  expect(() => editTerm(b,[],change)).toThrow()
+  item.start = day()
+  expect(() => editTerm(b,[],{...change,reason:' '})).toThrow()
+  editTerm(b,[],change)
+  expect(latestTerms(b)).toEqual([])
+  expect(b.payments).toEqual([])
+  expect(b.seats).toEqual(seats)
+  expect(b.events.at(-1)?.title).toContain(change.reason)
+})
 
 test('전액 송금 뒤 제공 전 약정을 각각 취소하고 다른 구독이 없을 때만 자리를 돌려준다',async () => {
   const send = createDemo()
