@@ -61,6 +61,9 @@ class Refunds {
                 return new Saved(saved);
             }
             if (payment.pending() == null || !payment.pending().equals(input.id())) throw invalid();
+            if ("delay".equals(payment.reason()) && payment.term() == null && !input.action().equals("withdraw")) {
+                throw unavailable();
+            }
             String action = switch (input.action()) {
                 case "withdraw" -> {
                     jdbc.update("UPDATE refund SET status = 'withdrawn', withdrawn = ? WHERE id = ?", memo(input), input.id());
@@ -92,21 +95,14 @@ class Refunds {
         String term = null;
         long amount = 0;
         if (input.reason().equals("delay")) {
-            record Target(String id, long difference, boolean handled) {}
-            var prices = jdbc.query("""
-                    SELECT a.term_id, a.difference, a.decision IS NOT NULL OR EXISTS (
-                        SELECT FROM refund WHERE term_id = a.term_id AND status <> 'withdrawn'
-                    ) AS handled FROM adjustment a WHERE a.bill_id = ? AND NOT a.canceled
-                    """, (row, i) -> new Target(row.getString("term_id"), row.getLong("difference"),
-                    row.getBoolean("handled")), payment.bill());
-            if (!prices.isEmpty() || input.termId() != null) {
-                var target = prices.stream().filter(t -> t.id().equals(input.termId())).findFirst().orElse(null);
-                if (target == null || target.handled() || target.difference() <= 0 || target.difference() > payment.remaining()) {
-                    throw new ApiProblem(HttpStatus.CONFLICT, "ALREADY_HANDLED", "초대 차액과 기존 처리 내역을 확인하세요.");
-                }
-                term = target.id();
-                amount = target.difference();
-            }
+            term = input.termId();
+            var prices = jdbc.queryForList("""
+                    SELECT a.difference FROM adjustment a WHERE a.bill_id = ? AND a.term_id = ? AND NOT a.canceled
+                    AND a.decision IS NULL AND a.difference BETWEEN 1 AND ?
+                    AND NOT EXISTS (SELECT FROM refund WHERE term_id = a.term_id AND status <> 'withdrawn')
+                    """, Long.class, payment.bill(), term, payment.remaining());
+            if (prices.isEmpty()) throw unavailable();
+            amount = prices.getFirst();
         }
         return jdbc.queryForObject("""
                 INSERT INTO refund (payment_id, term_id, reason, requested_at, due_on, memo, amount_won)
@@ -140,6 +136,10 @@ class Refunds {
     private static String memo(Input input) {
         if (input.memo() == null || input.memo().isBlank() || input.memo().contains("\0")) throw invalid();
         return input.memo().strip();
+    }
+
+    private static ApiProblem unavailable() {
+        return new ApiProblem(HttpStatus.CONFLICT, "ALREADY_HANDLED", "초대 차액과 기존 처리 내역을 확인하세요.");
     }
 
     private static ApiProblem invalid() {

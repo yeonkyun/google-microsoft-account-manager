@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -469,5 +470,43 @@ class BillingTest {
         post("refunds", transfer(4, id, 1000), "again", 400);
         assertEquals(4, read().get("version").asInt());
         assertEquals(1, read().get("payments").get(0).get("refunds").size());
+    }
+
+    @Test
+    void delayRefundRequiresAnExistingPositiveDifferenceOnTheSameBill() throws Exception {
+        enroll(38400);
+        var data = request(1, "delay");
+        assertEquals("ALREADY_HANDLED", post("refunds", data, "delay", 409).get("code").asString());
+        data.put("termId", term);
+        post("refunds", data, "delay", 409);
+        send(1, "2025-12-02");
+        data.putAll(Map.of("version", 2, "termId", "unknown"));
+        post("refunds", data, "delay", 409);
+        post("renewals", renewal(2, 0), "renew", 201);
+        var b = read();
+        data.putAll(Map.of("version", 3, "termId", term, "paymentId",
+                paymentFor(b, b.get("terms").get(1)).get("id").asString()));
+        post("refunds", data, "delay", 409);
+        data.put("paymentId", payment);
+        var id = post("refunds", data, "delay", 201).get("id").asString();
+        post("refunds", confirm(4, id, 161), "confirm", 400);
+        post("refunds", confirm(4, id, 160), "confirm", 201);
+        post("refunds", transfer(5, id, 160), "send", 201);
+        data.put("version", 6);
+        post("refunds", data, "again", 409);
+    }
+
+    @Test
+    void anOlderDelayRequestWithNoTermCanOnlyBeWithdrawn() throws Exception {
+        enroll(38400);
+        var jdbc = app.getBean(JdbcTemplate.class);
+        var id = jdbc.queryForObject("""
+                INSERT INTO refund (payment_id, reason, requested_at, due_on, memo, amount_won)
+                VALUES (?, 'delay', now(), '2026-01-03', '이전 접수', 0) RETURNING id
+                """, String.class, payment);
+        post("refunds", confirm(1, id, 160), "confirm", 409);
+        jdbc.update("UPDATE refund SET status = 'confirmed', amount_won = 160 WHERE id = ?", id);
+        post("refunds", transfer(1, id, 160), "send", 409);
+        post("refunds", Map.of("version", 1, "paymentId", payment, "id", id, "action", "withdraw", "memo", "오류 정정"), "undo", 201);
     }
 }
