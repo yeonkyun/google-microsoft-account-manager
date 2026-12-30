@@ -1,6 +1,6 @@
 import {day} from '../shared/dates'
 import {won} from '../shared/money'
-import {type Account,statuses} from '../features/accounts/model'
+import {type Account,needsAttention,statuses} from '../features/accounts/model'
 import {type Buyer,latestTerms,unpaid} from '../features/buyers/model'
 import {pendingRefund,reasons,balance} from '../features/buyers/refunds'
 import type {Charge} from '../features/cash/costs'
@@ -56,7 +56,7 @@ export function tasks(accounts:Account[],subs:Subscription[],buyers:Buyer[],rule
     }
   }
   for (const a of accounts) {
-    if (a.archivedAt || !['verification','suspended'].includes(a.accountStatus)) continue
+    if (a.archivedAt || !needsAttention(a.accountStatus)) continue
     result.push({id:`a${a.id}`,rank:a.plans.length ? 2:4,category:statuses[a.accountStatus],target:a.email,
       date:'',detail:`연결된 구독 ${a.plans.length}건 · 계정 상태 확인`,action:'계정 확인',path:`/accounts/${a.id}`})
   }

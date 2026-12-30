@@ -28,7 +28,7 @@
 .metrics span, .flags { margin-top: auto; font-size: 13px; color: var(--orbit-muted); }
 .flags { position: relative; display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .flags [data-status="active"] { color: var(--orbit-teal); }
-.flags [data-status="verification"] { color: var(--orbit-gold); }
+.flags [data-status="verification"], .flags [data-status="recovery"] { color: var(--orbit-gold); }
 .flags [data-status="suspended"] { color: var(--orbit-red); }
 .content { grid-template-columns: minmax(0,1fr) clamp(390px,34%,560px); align-items: start; }
 .stack, .expiry, .tasks, .ledger { min-width: 0; }

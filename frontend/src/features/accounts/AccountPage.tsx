@@ -14,7 +14,7 @@ import { SelectField, TextField } from '../../shared/ui/Field'
 import { AccountStatus } from '../../shared/ui/AccountStatus'
 import s from '../../shared/ui/Page.module.css'
 import { ArchiveButton } from './Archive'
-import { type Account, type AccountDetail, fields, statuses } from './model'
+import { type Account, type AccountDetail, fields, needsAttention, statuses } from './model'
 
 export function AccountPage({ edit = false }: { edit?: boolean }) {
   const { id } = useParams()
@@ -37,7 +37,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
     <Link to="/accounts/archive">보관함 보기</Link></div>
   if (edit) return <AccountForm key={account.id} account={account} refreshing={isFetching} refresh={() => void refetch()} />
   const {family,workspaces,checkedAt,checkedIn} = account
-  const issue = account.accountStatus === 'verification' || account.accountStatus === 'suspended'
+  const issue = needsAttention(account.accountStatus)
   return (
     <div className={s.page}>
       <div className={s.heading}>
