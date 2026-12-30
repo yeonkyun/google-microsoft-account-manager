@@ -145,6 +145,7 @@ const sections = [
     ['buyers--delayed','초대 차액 환불과 연장 차감'],
   ]],
   ['이용 기간', '만료와 연장', [
+    ['dashboard--expiry','만료일별 구매자 확인'],
     ['buyers--expiring','만료 예정 구매자'],
     ['buyers--renew','연장할 두 구독 합산'],
     ['buyers--prepaid','미리 받은 연장료 연결'],

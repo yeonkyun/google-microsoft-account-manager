@@ -17,12 +17,14 @@ import type {Buyer} from './model'
 import {Renew} from './Renew'
 import {type Expiration,expirations,people} from './usage'
 
-export function ExpiryTable({rows,groups,days,compact=false,filters,paging}:{
-  rows:Expiration[];groups:Group[];days:number;compact?:boolean;filters?:React.ReactNode
+export function ExpiryTable({rows,groups,days,preview,filters,paging}:{
+  rows:Expiration[];groups:Group[];days:number;preview?:'overview'|'period';filters?:React.ReactNode
   paging?:{page:number;change:(n:number)=>void}
 }) {
   const [selected,select] = useState<Expiration>()
+  const compact = !!preview
   const page = Math.max(1,Math.min(paging?.page || 1,Math.ceil(rows.length/10)))
+  const visible = paging ? rows.slice((page-1)*10,page*10):preview === 'overview' ? rows.slice(0,4):rows
   const today = day()
   const name = ({b}:Expiration) => <Link to={`/buyers/${b.id}`} title={b.contacts[0].value}>
     <strong>{b.contacts[0].value}</strong><small>{compact ? b.contacts[0].channel:b.number}</small></Link>
@@ -50,7 +52,7 @@ export function ExpiryTable({rows,groups,days,compact=false,filters,paging}:{
     <DataTable title="만료 예정 구매자" heading={compact ? 'h2':'h1'} summary={compact}
       description={`${people(rows)}명 · 구독 ${rows.length}건${compact ? '':` · ${today} ~ ${shiftDay(today,days)}`}`}
       actions={compact ? <Link to="/buyers/expiring?show=all">전체 보기 ›</Link>:<Link className={s.secondary} to="/settings/reminders">알림 설정</Link>}
-      filters={filters} rows={compact ? rows.slice(0,4):rows.slice((page-1)*10,page*10)} columns={columns}
+      filters={filters} rows={visible} columns={columns}
       emptyText="선택한 기간에 만료 예정인 구매자가 없습니다."
       footer={paging && <TablePagination page={page} size={10} totalElements={rows.length} onPageChange={paging.change} />} />
     {selected && <Renew buyer={selected.b} initialId={selected.id} groups={groups} close={() => select(undefined)} />}

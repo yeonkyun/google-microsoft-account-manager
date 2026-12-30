@@ -29,7 +29,7 @@ const date = (r:Task) => !r.date ? '—':r.date === day() ? '오늘':r.date
 const compactColumns:TableColumn<Task>[] = [
   {header:'항목',min:113,max:155,cell:r => <StatusBadge tone={tone(r)}>{r.category}</StatusBadge>},
   {header:'관련 대상',min:131,max:380,cell:r => <Link to={r.path} title={r.detail}><strong>{r.target}</strong><small>{r.detail}</small></Link>},
-  {header:'기준일',align:'right',min:82,max:112,cell:r => date(r).slice(-5)},
+  {header:'기준일',align:'right',min:82,max:112,cell:r => r.date && date(r).slice(-5).replace('-','.')},
 ]
 const columns:TableColumn<Task>[] = [
   {...compactColumns[0],min:147,max:207},
