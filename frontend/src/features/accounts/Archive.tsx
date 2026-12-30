@@ -70,7 +70,7 @@ export function Archive() {
 
   return <div className={s.page}>
     {message && <p role="status" className={s.success}>{message}</p>}
-    <DataTable title="보관함" description={`${platform.name} · 보관 중 ${data?.length ?? '…'}개`} summary
+    <DataTable title="보관함" heading="h1" description={`${platform.name} · 보관 중 ${data?.length ?? '…'}개`} summary
       actions={<Link className={s.secondary} to={`/accounts?platform=${platform.id}`}>목록으로</Link>}
       filters={<TextField label="보관 계정 검색" type="search" placeholder="이메일 검색" compact value={search} onChange={e => filter(e.target.value)} />}
       rows={rows} loading={isPending} emptyText={search ? '일치하는 계정이 없습니다.' : '보관한 계정이 없습니다.'}

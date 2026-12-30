@@ -59,7 +59,7 @@ export function Dashboard() {
   const seats = capacity(members,plans.data,today)
   const cash = monthly(today.slice(0,7),buyers.data,subscriptions.data,charges.data,rates.data,today)
   const {income,expense,refund,forecast,unknown,pending,upcoming} = cash
-  return <div className={`${s.page} ${d.dashboard}`}>
+  return <div className={`${s.page} ${s.wide} ${d.dashboard}`}>
     <div className={`${s.heading} ${d.head}`}>
       <h1>대시보드</h1>
       <div className={s.actions}>

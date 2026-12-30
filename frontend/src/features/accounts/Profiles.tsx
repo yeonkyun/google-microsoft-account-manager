@@ -107,7 +107,7 @@ export function Profiles() {
     const item = await save<Profile>('/profiles', { ...Object.fromEntries(new FormData(form)), platformId:platform.id })
     if (item) { select(item.id); filter(''); open(false) }
   }
-  return <div className={s.page}>
+  return <div className={`${s.page} ${s.wide}`}>
     <div className={s.heading}>
       <div><h1>브라우저 프로필</h1><p className={s.muted}>계정의 배치와 순서만 관리합니다. 한 계정을 여러 프로필에 담을 수 있습니다.</p></div>
       <Button disabled={!!draft} onClick={() => { clear(); open(true) }}>프로필 추가</Button>

@@ -88,7 +88,7 @@ export function AccountList() {
   return (
     <>
     {assigning && <Assign ids={selected} close={() => assign(false)} />}
-    <DataTable title="계정 관리" summary rows={rows}
+    <DataTable title="계정 관리" heading="h1" summary rows={rows}
       columns={tablet ? columns.filter(col => !['프로필 · 순서', '신규 배정'].includes(col.header)) : columns}
       description={`${platform.name} 계정 ${data?.totalAccounts ?? '…'}개 · 프로필 미배정 ${data?.unassigned ?? '…'}개`}
       actions={<div className={s.actions}>

@@ -47,7 +47,7 @@ export function Platforms() {
     }
   }
   return (
-    <div className={s.page}>
+    <div className={`${s.page} ${s.wide}`}>
       <div><h1>설정</h1><p className={s.muted}>플랫폼을 등록하고 관리할 서비스를 선택하세요.</p></div>
       <SettingsTabs />
       <div className={s.split}>

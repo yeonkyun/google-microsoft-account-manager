@@ -72,7 +72,7 @@ export function Cash() {
   const currencies = [...new Set(all.map(r => r.plan.currency))].filter(c => c !== 'KRW')
   const current = (currency:string) => rates.data?.find(r => r.currency === currency)
   const show = (type:string) => set({...view,type,search:'',page:1})
-  return <div className={s.page}>
+  return <div className={`${s.page} ${s.wide}`}>
     <div className={s.heading}>
       <div><h1>월별 정산</h1><p className={s.muted}>{platform.name} · 실제 거래일 기준</p></div>
       <div className={s.actions}>
