@@ -2,12 +2,17 @@ package com.example.orbit.account;
 
 import java.time.Instant;
 import java.time.InstantSource;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import com.example.orbit.activity.Activity;
 import com.example.orbit.shared.ApiProblem;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.SqlArrayValue;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,7 +43,7 @@ class AccountRegistry {
     }
 
     ManagedAccount update(long id, AccountInput input) {
-        if (input.version() == null || input.version() < 0) throw invalid("version");
+        AccountInput.version(input.version());
         if (input.supplied().contains("platformId")) throw invalid("platformId");
         var account = find(id);
         if (account.archivedAt != null) {
@@ -54,7 +59,29 @@ class AccountRegistry {
         }
     }
 
-    boolean registered(String provider, String email, Long exceptId) {
+    List<String> registeredEmails(String provider) {
+        return jdbc.queryForList("SELECT email FROM managed_account WHERE provider = ?", String.class, provider);
+    }
+
+    void importRows(String provider, List<AccountInput> rows) {
+        var ids = jdbc.queryForList("""
+                INSERT INTO account_ref (provider) SELECT ? FROM generate_series(1, ?) RETURNING id
+                """, Long.class, provider, rows.size());
+        var imported = new ArrayList<ManagedAccount>();
+        var now = time.instant();
+        for (int i = 0; i < rows.size(); i++) {
+            var account = new ManagedAccount();
+            account.id = ids.get(i);
+            account.provider = provider;
+            account.updatedAt = now;
+            rows.get(i).apply(account, now);
+            imported.add(account);
+        }
+        accounts.saveAll(imported);
+        activity.record(provider, rows.size() + "개", "관리 계정", "가져오기");
+    }
+
+    private boolean registered(String provider, String email, Long exceptId) {
         return jdbc.queryForObject("""
                 SELECT EXISTS (SELECT FROM managed_account
                     WHERE provider = ? AND lower(btrim(email)) = lower(?) AND id IS DISTINCT FROM ?)
@@ -64,9 +91,17 @@ class AccountRegistry {
     private ManagedAccount save(ManagedAccount account, AccountInput input) {
         input.apply(account, time.instant());
         boolean creating = account.id == null;
+        if (creating || input.email() != null || input.checkedProfileId() != null) lockPlatform(account.provider);
+        if (input.checkedProfileId() != null) {
+            boolean member = jdbc.queryForObject("""
+                    SELECT EXISTS (SELECT FROM profile_member WHERE profile_id = ? AND account_id = ?)
+                    """, Boolean.class, input.checkedProfileId(), account.id);
+            if (!member || input.accountStatus() == null) {
+                throw new ApiProblem(HttpStatus.CONFLICT, "INVALID_PROFILE", "계정이 속한 프로필을 다시 선택하세요.");
+            }
+        }
         if (creating || input.email() != null) {
             // 중복 위반이 발생하면 DB 오류 로그에 이메일이 남으므로 잠금 후 확인한다.
-            lockPlatform(account.provider);
             if (registered(account.provider, account.email, account.id)) {
                 throw new ApiProblem(HttpStatus.CONFLICT, "ACCOUNT_DUPLICATE", "이미 등록한 계정입니다. 보관함도 확인하세요.");
             }
@@ -91,6 +126,29 @@ class AccountRegistry {
 
     private ApiProblem conflict() {
         return new ApiProblem(HttpStatus.CONFLICT, "VERSION_CONFLICT", "다른 화면에서 변경했습니다. 최신 값과 비교하세요.");
+    }
+
+    record Position(String id, String name, int slot) {}
+    record Membership(String checkedIn, List<Position> positions) {}
+
+    Map<Long, Membership> memberships(List<Long> ids) {
+        var profiles = new HashMap<Long, Membership>();
+        jdbc.query("""
+                SELECT a.id AS account_id, checked.name AS checked_in, p.id, p.name, m.slot
+                FROM managed_account a
+                LEFT JOIN profile_label checked ON checked.id = a.checked_profile_id
+                LEFT JOIN profile_position m ON m.account_id = a.id
+                LEFT JOIN profile_label p ON p.id = m.profile_id
+                WHERE a.id = ANY(?) ORDER BY p.created_at, p.id
+                """, row -> {
+            var name = row.getString("checked_in");
+            var membership = profiles.computeIfAbsent(row.getLong("account_id"),
+                    ignored -> new Membership(name, new ArrayList<>()));
+            if (row.getString("id") != null) {
+                membership.positions().add(new Position(row.getString("id"), row.getString("name"), row.getInt("slot")));
+            }
+        }, new SqlArrayValue("bigint", ids.toArray()));
+        return profiles;
     }
 
     ManagedAccount find(long id) {

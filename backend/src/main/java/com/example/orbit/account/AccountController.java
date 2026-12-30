@@ -20,12 +20,7 @@ import static com.example.orbit.account.AccountInput.FIELDS;
 @Transactional
 class AccountController {
     record View(@JsonUnwrapped AccountSearch.Row account, String country, String recoveryEmail,
-                String phone, String memo, Object family, List<?> workspaces) {
-        static View of(ManagedAccount account) {
-            return new View(AccountSearch.Row.of(account), account.country, account.recoveryEmail,
-                    account.phone, account.memo, null, List.of());
-        }
-    }
+                String phone, String memo, Object family, List<?> workspaces) {}
     record Copy(@NotBlank String field) {}
     record Recorded(boolean recorded) {}
 
@@ -37,22 +32,29 @@ class AccountController {
         this.activity = activity;
     }
 
+    private View view(ManagedAccount account) {
+        var membership = registry.memberships(List.of(account.id)).get(account.id);
+        if (membership == null) throw new ApiProblem(HttpStatus.NOT_FOUND, "ACCOUNT_NOT_FOUND", "계정을 찾을 수 없습니다.");
+        return new View(AccountSearch.Row.of(account, membership), account.country, account.recoveryEmail,
+                account.phone, account.memo, null, List.of());
+    }
+
     @PostMapping
     ResponseEntity<View> create(@Valid @RequestBody AccountInput input) {
         var account = registry.create(input);
-        return ResponseEntity.created(URI.create("/api/v1/accounts/" + account.id)).body(View.of(account));
+        return ResponseEntity.created(URI.create("/api/v1/accounts/" + account.id)).body(view(account));
     }
 
     @PatchMapping("/{id}")
     View update(@PathVariable long id, @Valid @RequestBody AccountInput input) {
-        return View.of(registry.update(id, input));
+        return view(registry.update(id, input));
     }
 
     @GetMapping("/{id}")
     View detail(@PathVariable long id) {
         var account = registry.find(id);
         activity.account(account.provider, id, "관리 계정", "조회");
-        return View.of(account);
+        return view(account);
     }
 
     @PostMapping("/{id}/copy")

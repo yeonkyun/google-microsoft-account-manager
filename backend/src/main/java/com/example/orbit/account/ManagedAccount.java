@@ -21,6 +21,7 @@ class ManagedAccount {
     boolean allowNew = true;
     String accountStatus = "unverified";
     Instant checkedAt;
+    String checkedProfileId;
     Instant archivedAt;
     Instant updatedAt;
 }
