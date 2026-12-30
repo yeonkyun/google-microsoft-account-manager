@@ -266,6 +266,50 @@ class CashDashboardTest {
     }
 
     @Test
+    void aFreeLineDoesNotTriggerAnInvitationUntilTheWholeBillIsSettled() throws Exception {
+        var extra = create("/subscriptions", contract);
+        var family = create("/groups", Map.of("platformId", provider, "accountId", owner, "name", "Group",
+                "capacity", 1, "extra", 0, "subscriptionIds", List.of(subscription, extra)));
+        var free = new HashMap<String, Object>(Map.of("subscriptionId", subscription, "name", "Family", "start", "2026-01-31",
+                "end", "2026-01-31", "cycleStart", "2026-01-01", "firstEnd", "2026-01-31", "basis", "2026-01-31"));
+        free.putAll(Map.of("monthlyWon", 4800, "days", 30, "months", 1, "base", 4800, "deduction", 4800, "amount", 0));
+        var full = new HashMap<>(free);
+        full.putAll(Map.of("subscriptionId", extra, "basis", "full", "days", 0, "deduction", 0, "amount", 4800));
+        var order = Map.of("platformId", provider, "groupId", family, "version", 0, "payer", "가상",
+                "contact", Map.of("channelId", "open", "value", "푸름"), "email", "", "lines", List.of(free, full));
+        var buyer = api.send("POST", "/enrollments", order, csrf, 201, provider).get("id").asString();
+        var tasks = list("tasks").toString();
+        assertTrue(tasks.contains("1건 · 4,800원"));
+        assertFalse(tasks.contains("초대 이메일"));
+        var bill = list("buyers").get(0).get("terms").get(0).get("orderId").asString();
+        api.send("POST", "/buyers/" + buyer + "/payments", Map.of("version", 1, "orderId", bill, "payer", "가상",
+                "date", "2026-01-01", "amount", 4800), csrf, 201, provider);
+        tasks = list("tasks").toString();
+        assertTrue(tasks.contains("초대 이메일"));
+        assertFalse(tasks.contains("입금 대기"));
+    }
+
+    @Test
+    void expiredPaidSubscriptionCannotTriggerAnInvitationForAnUnpaidOneOnTheSameSeat() throws Exception {
+        var buyer = enroll(false);
+        var seat = list("buyers").get(0).get("seats").get(0);
+        var family = seat.get("groupId").asString();
+        var extra = create("/subscriptions", contract);
+        api.send("PATCH", "/groups/" + family, Map.of("platformId", provider, "accountId", owner, "name", "Group",
+                "capacity", 1, "extra", 0, "subscriptionIds", List.of(subscription, extra), "version", 1), csrf, 200);
+        var past = new HashMap<String, Object>(Map.of("subscriptionId", extra, "name", "Family", "start", "2025-12-01",
+                "end", "2025-12-31", "cycleStart", "2025-12-01", "firstEnd", "2025-12-31", "basis", "full"));
+        past.putAll(Map.of("monthlyWon", 4800, "days", 0, "months", 1, "base", 4800, "deduction", 0, "amount", 4800));
+        var order = Map.of("platformId", provider, "groupId", family, "version", 2, "payer", "가상",
+                "buyerId", buyer, "memberId", seat.get("id").asString(), "confirmed", true, "email", "", "lines", List.of(past),
+                "payment", Map.of("amount", 4800, "date", "2025-12-01"));
+        assertFalse(api.send("POST", "/enrollments", order, csrf, 201, provider + "past").get("unassigned").asBoolean());
+        var tasks = list("tasks").toString();
+        assertTrue(tasks.contains("입금 대기"));
+        assertFalse(tasks.contains("초대 이메일"));
+    }
+
+    @Test
     void tasksPrioritizeDueRefundsAndUnassignedPaymentsWhileCashStaysInEachActualMonth() throws Exception {
         var buyer = enroll(true);
         var path = "/buyers/" + buyer;

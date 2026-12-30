@@ -118,7 +118,9 @@ class TaskController {
         }, provider);
         jdbc.query("""
                 SELECT a.id, a.buyer_id, a.status, a.email, f.name, max(t.ends_on) AS last_day,
-                    bool_or(t.charge_won = 0 OR p.id IS NOT NULL) AS ready,
+                    bool_or(t.ends_on >= ?::date AND (p.id IS NOT NULL OR NOT EXISTS (
+                        SELECT FROM term u WHERE u.bill_id = t.bill_id AND NOT u.canceled AND u.charge_won > 0
+                    ))) AS ready,
                     (SELECT sent_on FROM invitation WHERE assignment_id = a.id ORDER BY id DESC LIMIT 1) AS sent_on
                 FROM assignment a JOIN family f ON f.id = a.family_id
                 LEFT JOIN latest_term t ON t.assignment_id = a.id LEFT JOIN payment p ON p.bill_id = t.bill_id
@@ -145,7 +147,7 @@ class TaskController {
                 tasks.add(new Task(id, 7, false, "수락 대기", Objects.toString(row.getString("sent_on"), ""),
                         row.getString("name") + " · 가입 결과 확인", "구매자 보기", target, path));
             }
-        }, provider);
+        }, today, provider);
     }
 
     private void schedules(List<Task> tasks, String provider, LocalDate today) {
