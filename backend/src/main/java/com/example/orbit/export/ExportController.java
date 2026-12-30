@@ -57,9 +57,14 @@ class ExportController {
                 FROM requested r JOIN buyer b ON b.id = r.id AND b.provider = r.provider
                 JOIN contact c ON c.buyer_id = b.id AND c.is_primary JOIN channel ch ON ch.id = c.channel_id
                 CROSS JOIN LATERAL (
-                    SELECT string_agg(t.name, ' · ' ORDER BY t.ends_on, t.created_at, t.bill_id, t.position) AS names,
+                    SELECT string_agg(t.name, ' · ' ORDER BY t.ends_on, first.created_at, first.bill_id, first.position) AS names,
                            min(t.ends_on) AS nearest
-                    FROM latest_term t WHERE t.buyer_id = b.id AND t.ends_on >= r.today
+                    FROM latest_term t CROSS JOIN LATERAL (
+                        SELECT created_at, bill_id, position FROM term
+                        WHERE assignment_id = t.assignment_id AND subscription_id = t.subscription_id AND NOT canceled
+                        ORDER BY created_at, bill_id, position LIMIT 1
+                    ) first
+                    WHERE t.buyer_id = b.id AND t.ends_on >= r.today
                 ) current
                 """,
             "cash", """
