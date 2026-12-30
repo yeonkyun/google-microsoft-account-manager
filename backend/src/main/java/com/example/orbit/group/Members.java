@@ -10,6 +10,7 @@ import java.util.Map;
 
 import com.example.orbit.account.AccountRegistry;
 import com.example.orbit.activity.Activity;
+import com.example.orbit.billing.Adjustments;
 import com.example.orbit.shared.ApiProblem;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.Valid;
@@ -39,11 +40,13 @@ public class Members {
     private final JdbcTemplate jdbc;
     private final AccountRegistry registry;
     private final Activity activity;
+    private final Adjustments adjustments;
 
-    Members(JdbcTemplate jdbc, AccountRegistry registry, Activity activity) {
+    Members(JdbcTemplate jdbc, AccountRegistry registry, Activity activity, Adjustments adjustments) {
         this.jdbc = jdbc;
         this.registry = registry;
         this.activity = activity;
+        this.adjustments = adjustments;
     }
 
     public Map<String, List<Member>> load(String provider, String family, String id) {
@@ -112,7 +115,7 @@ public class Members {
             var buyer = current.getFirst().buyer();
             if (buyer != null) {
                 if (release && jdbc.queryForObject("""
-                        SELECT EXISTS (SELECT FROM term WHERE assignment_id = ? AND ends_on >= ?)
+                        SELECT EXISTS (SELECT FROM term WHERE assignment_id = ? AND NOT canceled AND ends_on >= ?)
                         """, Boolean.class, id, registry.today())) {
                     throw new ApiProblem(HttpStatus.CONFLICT, "LIVE_TERM", "남은 이용 기간이 있습니다. 이 자리의 구독을 모두 확인하세요.");
                 }
@@ -173,7 +176,11 @@ public class Members {
         }
         jdbc.update("UPDATE family SET version = version + 1 WHERE id = ?", family);
         activity.record(provider, id, "초대 상태", release ? "자리 반환" : "기록");
-        return load(provider, family, id).get(family).getFirst();
+        var member = load(provider, family, id).get(family).getFirst();
+        if (sent != null && member.buyerId() != null && member.events().stream().filter(e -> e.sentOn() != null).count() == 1) {
+            adjustments.firstSend(member.buyerId(), id, sent);
+        }
+        return member;
     }
 
     public boolean knownAddress(String provider, String email, String exceptBuyer) {
@@ -205,7 +212,7 @@ public class Members {
             var seats = jdbc.queryForList("""
                     SELECT seat_no FROM assignment a
                     WHERE id = ? AND family_id = ? AND buyer_id = ? AND email = ? AND released_at IS NULL
-                    AND NOT EXISTS (SELECT FROM term WHERE assignment_id = a.id AND subscription_id = ANY(?))
+                    AND NOT EXISTS (SELECT FROM term WHERE assignment_id = a.id AND NOT canceled AND subscription_id = ANY(?))
                     """, Long.class, member, family, buyer, email, new SqlArrayValue("text", subscriptions.toArray()));
             return seats.isEmpty() ? 0 : seats.getFirst();
         }

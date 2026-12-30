@@ -5,7 +5,7 @@ import { Dialog } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { type Buyer, latestTerms, unpaid } from './model'
-import { refundedBeforeUse } from './refunds'
+import { freeBeforeUse, refundedBeforeUse } from './refunds'
 
 export function TermEditor({buyer,close}:{buyer:Buyer;close:() => void}) {
   const {save,busy,error,clear} = useSave()
@@ -14,6 +14,7 @@ export function TermEditor({buyer,close}:{buyer:Buyer;close:() => void}) {
   const [id,select] = useState(options[0].id)
   const [cancel,set] = useState(false)
   const t = options.find(t => t.id === id)
+  const free = t && freeBeforeUse(t)
   const refunded = t && refundedBeforeUse(buyer,t)
   async function submit(form:HTMLFormElement) {
     const data = new FormData(form)
@@ -29,8 +30,8 @@ export function TermEditor({buyer,close}:{buyer:Buyer;close:() => void}) {
     </SelectField>
     {t && <form key={t.id} className={s.page} onSubmit={e => {e.preventDefault(); void submit(e.currentTarget)}}>
       <p>이용 시작 {t.start} · 최초 만료일 {t.originalEnd || t.end}</p>
-      {(refunded || unpaid(buyer).includes(t)) && <label className={s.check}>
-        {refunded ? '전액 환불한 신청 취소':'입금 대기 신청 취소'}
+      {(free || refunded || unpaid(buyer).includes(t)) && <label className={s.check}>
+        {refunded ? '전액 환불한 신청 취소':free ? '이용 전 0원 신청 취소':'입금 대기 신청 취소'}
         <input type="checkbox" checked={cancel} onChange={e => set(e.target.checked)} /></label>}
       {!cancel && <>
         <TextField label="만료일" name="end" type="date" required defaultValue={t.end} min={t.start} />

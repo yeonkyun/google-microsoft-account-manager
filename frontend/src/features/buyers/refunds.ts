@@ -22,6 +22,10 @@ export function refundable(b:BuyerRecord,p:Payment) {
   return balance(p)-b.terms.reduce((sum,t) => t.orderId === p.orderId ? sum+creditFor(t) : sum,0)
 }
 
+export function freeBeforeUse(t:Term) {
+  return t.amount === 0 && t.start >= day()
+}
+
 export function refundedBeforeUse(b:BuyerRecord,t:Term) {
   const payment = b.payments.find(p => p.orderId === t.orderId)
   return !!payment && balance(payment) === 0 && (t.start >= day() ||

@@ -27,16 +27,16 @@ public class Activity {
         save(provider, accountId, null, item, action);
     }
 
-    public void record(String provider, String target, String item, String action) {
-        save(provider, null, target, item, action);
+    public long record(String provider, String target, String item, String action) {
+        return save(provider, null, target, item, action);
     }
 
-    private void save(String provider, Long accountId, String target, String item, String action) {
+    private long save(String provider, Long accountId, String target, String item, String action) {
         var operator = SecurityContextHolder.getContext().getAuthentication().getName();
-        jdbc.update("""
+        return jdbc.queryForObject("""
                 INSERT INTO account_event (operator_id, provider, account_id, target, item, action, occurred_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """, Long.parseLong(operator), provider, accountId, target, item, action, Timestamp.from(time.instant()));
+                VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id
+                """, Long.class, Long.parseLong(operator), provider, accountId, target, item, action, Timestamp.from(time.instant()));
     }
 
     @GetMapping("/api/v1/activity")

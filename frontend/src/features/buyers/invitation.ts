@@ -2,7 +2,7 @@ import type { Subscription } from '../subscriptions/model'
 import type { Term } from './model'
 import { prorated, type Quote, quote } from './quote'
 
-export type Adjustment = {sentOn:string;decision?:{kind:'keep'|'credit';memo:string}} & (
+export type Adjustment = {sentOn:string;decision?:{kind:'keep'|'credit';memo:string;applied?:boolean}} & (
   {review:true;end?:string} | {review?:false;amount:number}
 )
 

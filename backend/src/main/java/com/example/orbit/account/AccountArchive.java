@@ -49,15 +49,17 @@ class AccountArchive {
         jdbc.query("""
                 SELECT a.id, a.email, a.version, a.archived_at, s.id AS subscription_id,
                     f.id AS group_id, f.id IS NOT NULL AND (f.used > 0 OR f.extra IS DISTINCT FROM 0) AS held,
-                    history.trades, history.live,
+                    history.trades, history.live, history.pending,
                     EXISTS (SELECT FROM roster WHERE subscription_id = s.id) AS team,
                     p.name || ' (' || p.currency || ')' AS label, s.ends_on IS NULL OR s.ends_on >= ? AS ongoing
                 FROM managed_account a LEFT JOIN subscription s ON s.account_id = a.id
                 LEFT JOIN plan p ON p.id = s.plan_id
                 LEFT JOIN family_usage f ON f.owner_id = a.id
                 LEFT JOIN (
-                    SELECT family_id, count(DISTINCT bill_id) AS trades, bool_or(ends_on >= ?) AS live
-                    FROM term WHERE provider = ? GROUP BY family_id
+                    SELECT t.family_id, count(DISTINCT t.bill_id) AS trades, bool_or(NOT t.canceled AND t.ends_on >= ?) AS live,
+                        bool_or(p.pending) AS pending
+                    FROM term t LEFT JOIN payment_balance p ON p.bill_id = t.bill_id
+                    WHERE t.provider = ? GROUP BY t.family_id
                 ) history ON history.family_id = f.id
                 WHERE a.provider = ? AND a.archived_at IS NOT NULL AND (?::bigint IS NULL OR a.id = ?)
                 ORDER BY a.archived_at DESC, a.id, s.created_at, s.id
@@ -67,6 +69,7 @@ class AccountArchive {
                 var blockers = new ArrayList<String>();
                 if (row.getBoolean("live")) blockers.add("남은 이용 기간");
                 if (row.getBoolean("held")) blockers.add("반환할 자리");
+                if (row.getBoolean("pending")) blockers.add("처리 중인 환불");
                 accounts.put(id, new Archived(id, row.getString("email"), row.getInt("version"),
                         row.getTimestamp("archived_at").toInstant(), row.getInt("trades"), blockers,
                         row.getString("group_id"), new ArrayList<>()));

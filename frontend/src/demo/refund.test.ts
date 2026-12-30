@@ -15,6 +15,13 @@ async function setup() {
   return {record,read}
 }
 
+test('초대 지연 차액은 실제 발송과 연결된 약정에서만 환불할 수 있다',async () => {
+  const {record,read} = await setup()
+  await expect(record({version:0,action:'request',reason:'delay',due:day(),memo:'발송 기록 전'}))
+    .rejects.toMatchObject({status:409})
+  expect((await read()).refunds).toBeUndefined()
+})
+
 test('접수·확정은 입출금에서 제외하고 송금일에만 부분 환불을 한 번 반영한다',async () => {
   const {record,read} = await setup()
   const open = {version:0,action:'request',reason:'failure',due:day(),memo:'운영자 사유'}

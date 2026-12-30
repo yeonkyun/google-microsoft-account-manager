@@ -21,6 +21,7 @@ export function AdjustmentPanel({buyer:b,term:t}:{buyer:Buyer;term:Term}) {
   const refund = paid?.refunds?.find(r => r.termId === t.id && r.status !== 'withdrawn')
   const current = latestTerms(b).includes(t)
   const decision = change.decision
+  const applied = decision?.kind === 'credit' && (decision.applied || !current)
   const amount = difference(t)
   const available = amount && paid && !pendingRefund(paid) && refundable(b,paid) >= amount
   function close() { choose(undefined); clear() }
@@ -38,8 +39,8 @@ export function AdjustmentPanel({buyer:b,term:t}:{buyer:Buyer;term:Term}) {
       : <p className={s.note}>재계산 {won(change.amount)} · 안내액보다 {won(Math.abs(t.amount-change.amount))} {change.amount < t.amount ? '적음':'많음'}</p>}
     {refund ? <p>차액 환불 {refund.status === 'sent' ? '완료':'진행 중'} · {won(refund.amount)} · 입금 내역에서 확인하세요.</p>
       : decision ? <div className={s.heading}>
-        <p>{labels[decision.kind]}{decision.kind === 'credit' && !current && ' 적용 완료'} · {decision.memo}</p>
-        {(decision.kind === 'keep' || current) &&
+        <p>{labels[decision.kind]}{applied && ' 적용 완료'} · {decision.memo}</p>
+        {!applied &&
           <Button variant="secondary" onClick={() => choose('reopen')}>{labels.reopen}</Button>}
       </div> : <>
         <p className={s.muted}>기존 이용 기간과 입금 내역은 그대로입니다. 환불 여부와 처리 조건을 먼저 확인하세요.</p>

@@ -2,6 +2,7 @@ package com.example.orbit.buyer;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 
@@ -20,10 +21,19 @@ import org.springframework.web.bind.annotation.*;
 class BuyerController {
     record Contact(String id, String channelId, String channel, String value) {}
     record Seat(@JsonUnwrapped Members.Member member, String groupId, String group) {}
-    record Term(String id, String orderId, String memberId, String subscriptionId, String name, String start,
-                String end, long monthlyWon, long amount, Quote quote, String expectedPayer) {}
+    record Decision(String kind, String memo, boolean applied) {}
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record Payment(String id, String orderId, long amount, String date, String payer, String memo, Instant confirmedAt) {}
+    record Adjustment(String sentOn, boolean review, Long amount, String end, Decision decision) {}
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record Term(String id, String orderId, String memberId, String subscriptionId, String name, String start,
+                String end, long monthlyWon, long amount, Quote quote, String expectedPayer, String previous,
+                int months, long credit, String originalEnd, boolean declined, boolean canceled, Adjustment adjustment) {}
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record Refund(String id, String status, String reason, Instant requestedAt, String due, String memo, long amount,
+                  long used, long fee, Long loss, String basis, String date, String withdrawn, String termId) {}
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record Payment(String id, String orderId, long amount, String date, String payer, String memo, Instant confirmedAt,
+                   List<Refund> refunds) {}
     record Event(Instant time, String title) {}
     record Buyer(String id, String number, String platformId, int version, String payer, String memo,
                  List<Contact> contacts, List<Seat> seats, List<Term> terms, List<Payment> payments, List<Event> events) {}
@@ -75,7 +85,8 @@ class BuyerController {
             }
         }, platformId);
         jdbc.query("""
-                SELECT t.*, b.expected_payer FROM term t JOIN bill b ON b.id = t.bill_id
+                SELECT t.*, b.expected_payer, a.sent_on, a.amount_won, a.proposed_end, a.decision, a.reason, a.applied
+                FROM term t JOIN bill b ON b.id = t.bill_id LEFT JOIN adjustment a ON a.term_id = t.id
                 WHERE t.provider = ? ORDER BY t.created_at, t.bill_id, t.position
                 """, row -> {
             var sub = row.getString("subscription_id");
@@ -86,10 +97,30 @@ class BuyerController {
             long monthly = row.getLong("monthly_won");
             long amount = row.getLong("charge_won");
             var basis = row.getString("basis");
-            var quote = new Quote(sub, name, start, end, months, row.getString("first_end"), row.getString("cycle_start"),
-                    basis == null ? "full" : basis, row.getInt("days_late"), monthly, monthly * months, monthly * months - amount, amount);
+            var original = row.getString("original_end");
+            var previous = row.getString("previous_id");
+            var quote = previous == null ? new Quote(sub, name, start, original == null ? end : original, months,
+                    row.getString("first_end"), row.getString("cycle_start"), basis == null ? "full" : basis,
+                    row.getInt("days_late"), monthly, monthly * months, monthly * months - amount, amount) : null;
+            var decision = row.getString("decision");
+            var sent = row.getString("sent_on");
+            var price = row.getObject("amount_won", Long.class);
+            var adjustment = sent == null ? null : new Adjustment(sent, price == null, price, row.getString("proposed_end"),
+                    decision == null ? null : new Decision(decision, row.getString("reason"), row.getBoolean("applied")));
             result.get(row.getString("buyer_id")).terms().add(new Term(row.getString("id"), row.getString("bill_id"),
-                    row.getString("assignment_id"), sub, name, start, end, monthly, amount, quote, row.getString("expected_payer")));
+                    row.getString("assignment_id"), sub, name, start, end, monthly, amount, quote, row.getString("expected_payer"),
+                    previous, months, row.getLong("credit_won"), original, row.getBoolean("declined"), row.getBoolean("canceled"), adjustment));
+        }, platformId);
+        var refunds = new HashMap<String, List<Refund>>();
+        jdbc.query("""
+                SELECT r.* FROM refund r JOIN payment p ON p.id = r.payment_id JOIN buyer b ON b.id = p.buyer_id
+                WHERE b.provider = ? ORDER BY r.requested_at, r.id
+                """, row -> {
+            refunds.computeIfAbsent(row.getString("payment_id"), k -> new ArrayList<>()).add(new Refund(
+                    row.getString("id"), row.getString("status"), row.getString("reason"), row.getTimestamp("requested_at").toInstant(),
+                    row.getString("due_on"), row.getString("memo"), row.getLong("amount_won"), row.getLong("used_won"),
+                    row.getLong("fee_won"), row.getObject("loss_won", Long.class), row.getString("basis"), row.getString("sent_on"),
+                    row.getString("withdrawn"), row.getString("term_id")));
         }, platformId);
         jdbc.query("""
                 SELECT p.* FROM payment p JOIN buyer b ON b.id = p.buyer_id
@@ -97,14 +128,17 @@ class BuyerController {
                 """, row -> {
             result.get(row.getString("buyer_id")).payments().add(new Payment(row.getString("id"), row.getString("bill_id"),
                     row.getLong("actual_won"), row.getString("paid_on"), row.getString("payer"), row.getString("memo"),
-                    row.getTimestamp("confirmed_at").toInstant()));
+                    row.getTimestamp("confirmed_at").toInstant(), refunds.getOrDefault(row.getString("id"), List.of())));
         }, platformId);
         jdbc.query("""
-                SELECT e.* FROM account_event e JOIN buyer b ON b.id = e.target
+                SELECT e.*, concat_ws(' · ', t.name, e.item || ' ' || e.action,
+                    c.previous_end || ' → ' || c.new_end, c.reason) AS title
+                FROM account_event e JOIN buyer b ON b.id = e.target
+                LEFT JOIN term_change c ON c.event_id = e.id LEFT JOIN term t ON t.id = c.term_id
                 WHERE e.provider = ? AND b.provider = e.provider ORDER BY e.id
                 """, row -> {
             result.get(row.getString("target")).events().add(new Event(row.getTimestamp("occurred_at").toInstant(),
-                    row.getString("item") + " " + row.getString("action")));
+                    row.getString("title")));
         }, platformId);
         return List.copyOf(result.values());
     }
