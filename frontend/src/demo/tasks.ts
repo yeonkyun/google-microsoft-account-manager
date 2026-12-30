@@ -32,6 +32,7 @@ export function tasks(accounts:Account[],subs:Subscription[],buyers:Buyer[],rule
         detail:`${t.name} · ${t.adjustment.review ? '새 회차와 기간 확인':'안내액과 차액 확인'}`,action:'구매자 보기',target,path})
     }
     const due = unpaid(b)
+    const unpaidOrders = new Set(due.map(t => t.orderId))
     if (due.length) result.push({id:`u${b.id}`,rank:6,category:'입금 대기',date:due[0].start,
       detail:`${due.length}건 · ${won(due.reduce((n,t) => n+t.amount,0))}`,action:'입금 확인',target,path})
     const terms = latestTerms(b)
@@ -47,7 +48,7 @@ export function tasks(accounts:Account[],subs:Subscription[],buyers:Buyer[],rule
         result.push({...task,rank:3,category:'이용 종료',date:last,detail:'연장 또는 자리 반환 여부를 확인하세요.'})
       } else if (m.status === 'failed') {
         result.push({...task,rank:1,category:'가입 확인',detail:`${m.group} · 가입 문제를 확인하세요.`})
-      } else if (m.status === 'ready' && held.some(t => !due.includes(t))) {
+      } else if (m.status === 'ready' && held.some(t => t.end >= today && !unpaidOrders.has(t.orderId))) {
         result.push({...task,rank:2,category:m.email ? '초대 대기':'초대 이메일',
           detail:m.email ? '초대 발송 결과를 기록하세요.':'구매자에게 받은 주소를 등록하세요.'})
       } else if (m.status === 'sent') {
