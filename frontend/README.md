@@ -15,8 +15,8 @@ npm run dev
 [대시보드](http://127.0.0.1:5173/)로 들어가 [이용 안내](http://127.0.0.1:5173/guide)에서 업무를 골라 시작한다. 변경을 이어서 보려면 앱 안의 메뉴로 이동한다.
 
 - **체험 모드**에서는 가상 운영자로 시작한다. 로그아웃한 뒤 ‘체험 시작’과 ‘체험 인증 완료’로 다시 들어갈 수 있다. 예시 자료는 현재 탭의 메모리에만 있어 새로고침하면 초기화된다. 실제 개인정보와 증빙은 입력하지 않는다.
-- **서버 모드**는 `VITE_MODE=server npm run dev`로 실행한다. [운영 빌드](src/main.tsx)도 항상 같은 출처의 [`/api/v1`](src/shared/http/request.ts)을 사용한다. 서버가 없으면 연결 오류가 표시된다. 운영자 인증·영구 저장·동시 요청 처리는 별도 API 서버가 필요하다.
-- **운영 파일**은 `npm run build`로 `dist/`에 만든다. `npm run preview`로 빌드 결과를 확인한다. 배포할 때는 화면 경로를 새로 열어도 `index.html`을 제공하고 `/api/`와 정적 파일은 이 규칙에서 제외한다.
+- **서버 모드**에서는 먼저 [설치 절차](../README.md#첫-설치)에 따라 로컬 서버를 8080 포트에서 실행한다. `frontend/`에서 `VITE_MODE=server npm run dev`를 실행하면 [Vite](vite.config.ts)가 `/api` 요청을 `http://127.0.0.1:8080`으로 전달한다. 가상 자료가 섞이지 않으며 서버가 없으면 연결 오류가 표시된다.
+- **운영 빌드**는 `npm run build`로 `dist/`에 만든다. [앱](src/main.tsx)은 항상 같은 출처의 [`/api/v1`](src/shared/http/request.ts)을 사용한다. 화면을 변경하면 프론트를 먼저 빌드한 뒤 Spring Boot JAR를 다시 만든다.
 
 ## 검증
 
@@ -34,6 +34,8 @@ npm run test:browser
 [CI](../.github/workflows/ci.yml)는 타입·린트와 Vitest 검사를 실행하고 앱과 Storybook을 각각 빌드한다. Linux CI에서는 브라우저 설치에 `--with-deps`를 추가한다.
 
 [브라우저 테스트](playwright.config.ts)는 앞에서 빌드한 `build/storybook/`과 `dist/`를 각각 6127·6128 포트에서 임시로 연다. [업무 화면](browser/stories.pw.ts)에서는 선택 유지, 입금 중복 방지와 일부 화면의 접근성을 검사한다. [운영 빌드](browser/production.pw.ts)에서는 미연결 상태와 가상 API를 통한 로그인·권한 거부·세션 만료를 확인한다.
+
+[서버 통합 검사](browser/live.ts)는 저장소 루트에서 `backend/check.sh --workflows`로 실행한다. 임시 DB에 가상 운영자를 등록하고 실제 React 빌드로 신청·정산·첨부를 저장한 뒤 별도로 복원한 DB에서 다시 확인한다.
 
 ## 공통 컨트롤
 
