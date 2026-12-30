@@ -102,8 +102,7 @@ class SubscriptionController {
     private static LocalDate billingAnchor(Existing current, LocalDate start, int cycle, LocalDate next) {
         var anchor = current != null && current.start().equals(start) && current.cycle() == cycle
                 && (next == null || !next.isBefore(current.anchor())) ? current.anchor() : start;
-        if (next == null || next.getDayOfMonth() == Math.min(anchor.getDayOfMonth(), next.lengthOfMonth())) return anchor;
-        return next;
+        return Subscriptions.billingAnchor(anchor, cycle, next);
     }
 
     private Subscription save(String id, Input input) {

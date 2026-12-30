@@ -55,6 +55,10 @@ public class AccountRegistry {
         return save(account, input);
     }
 
+    public static String statusLabel(String status) {
+        return STATUSES.get(status);
+    }
+
     public LocalDate today() {
         return LocalDate.ofInstant(time.instant(), ZoneId.of("Asia/Seoul"));
     }
