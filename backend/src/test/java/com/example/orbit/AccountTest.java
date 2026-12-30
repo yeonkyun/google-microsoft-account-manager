@@ -205,6 +205,22 @@ class AccountTest {
     }
 
     @Test
+    void searchReturnsOnlyMemosMatchingANonblankQuery() throws Exception {
+        var id = platform("Memo search");
+        var account = api.post("/accounts", Map.of("platformId", id, "email", "owner@example.invalid",
+                "memo", "Follow up"), 201);
+        var filters = new HashMap<String, Object>(Map.of("platformId", id, "page", 1, "size", 8, "query", " FOLLOW "));
+        var item = api.post("/accounts/search", filters, 200).get("items").get(0);
+        assertTrue(item.hasNonNull("memo"));
+        assertEquals("Follow up", item.get("memo").asString());
+        for (String query : new String[] {"owner", "  "}) {
+            filters.put("query", query);
+            assertFalse(api.post("/accounts/search", filters, 200).get("items").get(0).has("memo"));
+        }
+        assertEquals("Follow up", api.get("/accounts/" + account.get("id").asString()).get("memo").asString());
+    }
+
+    @Test
     void searchFiltersBeforePagingAndCountsOnlyAccountsInTheSelectedPlatform() throws Exception {
         var id = platform("Search");
         register(id, "z@example.invalid");

@@ -2,8 +2,11 @@ package com.example.orbit.account;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -29,7 +32,14 @@ class AccountSearch {
                     account.version, List.of(), List.of());
         }
     }
-    record Results(List<Row> items, int page, int size, int totalElements, int totalAccounts,
+    record Match(@JsonUnwrapped Row account, @JsonInclude(JsonInclude.Include.NON_NULL) String memo) {
+        static Match of(ManagedAccount account, String term) {
+            var memo = account.memo;
+            boolean matched = !term.isEmpty() && memo != null && memo.toLowerCase(Locale.ROOT).contains(term);
+            return new Match(Row.of(account), matched ? memo : null);
+        }
+    }
+    record Results(List<Match> items, int page, int size, int totalElements, int totalAccounts,
                    int unassigned, List<?> profiles, List<String> matchingIds) {}
 
     private final JdbcTemplate jdbc;
@@ -69,7 +79,8 @@ class AccountSearch {
                 """.formatted(order, direction, direction), Long.class, search.platformId(), status, status,
                 query, query, query, search.profileId(), search.subscription());
         var page = ids.stream().skip((long) (search.page() - 1) * search.size()).limit(search.size()).toList();
-        var rows = accounts.findAllById(page).stream().collect(Collectors.toMap(a -> a.id, Row::of));
+        var term = query.toLowerCase(Locale.ROOT);
+        var rows = accounts.findAllById(page).stream().collect(Collectors.toMap(a -> a.id, a -> Match.of(a, term)));
         var items = page.stream().map(rows::get).toList();
         return new Results(items, search.page(), search.size(), ids.size(), total, total, List.of(),
                 ids.stream().map(String::valueOf).toList());
