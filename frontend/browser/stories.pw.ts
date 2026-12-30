@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 
@@ -413,4 +414,50 @@ test('구독 상세의 새 결제에만 정산에서 저장한 환율을 적용�
   await click('구독비 기록')
   await expect(dialog.getByLabel('적용 환율 (원)')).toHaveValue('935.5')
   await expect(dialog).toContainText('예상 원화 비용 · 9,355원')
+})
+
+test('다른 페이지에서 고른 두 계정의 이메일만 CSV에 담는다',async ({page}) => {
+  await story(page,'accounts--export')
+  const dialog = page.getByRole('dialog',{name:'계정 내보내기'})
+  await expect(dialog.getByRole('button',{name:'2행 다운로드'})).toBeVisible()
+  const fields = dialog.getByRole('group',{name:'열 선택'})
+  for (const name of ['계정 이름','계정 상태','프로필','구독','국가','신규 배정 허용']) {
+    await fields.getByRole('checkbox',{name,exact:true}).uncheck()
+  }
+  await dialog.getByLabel('파일 형식').selectOption('csv')
+  await page.setViewportSize({width:390,height:844})
+  await expect(dialog.getByText('2행 · 1열')).toBeVisible()
+  const event = page.waitForEvent('download')
+  await dialog.getByRole('button',{name:'2행 다운로드'}).click()
+  const csv = await readFile(await (await event).path(),'utf8')
+  expect(csv.trim().split(/\r?\n/)).toEqual(['"계정 이메일"','"orbit.001@example.invalid"','"orbit.011@example.invalid"'])
+})
+
+test('증빙 선택 오류를 고치고 업로드 전후에 같은 파일을 확인한다',async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await story(page,'plans--files')
+  const dialog = page.getByRole('dialog',{name:'증빙 파일 추가'})
+  const name = '가상 증빙.png'
+  const file = dialog.locator('input[type=file]')
+  const upload = dialog.getByRole('button',{name:'업로드',exact:true})
+  await file.setInputFiles({name,mimeType:'image/png',buffer:Buffer.from('본문')})
+  await expect(upload).toBeDisabled()
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  const buffer = await dialog.getByRole('heading').screenshot()
+  await file.setInputFiles({name,mimeType:'image/png',buffer})
+  await expect(dialog.getByRole('alert')).toBeHidden()
+  await dialog.getByRole('button',{name:'선택 파일 보기'}).click()
+  await expect(page.getByRole('img',{name})).toBeVisible()
+  await page.keyboard.press('Escape')
+  await upload.click()
+  await expect(dialog).toBeHidden()
+  await page.getByLabel('파일명 검색').fill('증빙')
+  await page.getByRole('button',{name:'미리보기',exact:true}).click()
+  await expect(page.getByRole('img',{name})).toBeVisible()
+  await page.keyboard.press('Escape')
+  const event = page.waitForEvent('download')
+  await page.getByRole('button',{name:'다운로드',exact:true}).click()
+  const download = await event
+  expect(download.suggestedFilename()).toBe(name)
+  expect((await readFile(await download.path())).equals(buffer)).toBe(true)
 })
