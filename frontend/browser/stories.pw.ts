@@ -48,7 +48,7 @@ test('사이드바의 하위 메뉴를 들여쓰고 화면에 맞는 빠른 이�
   const left = await group.getByText('계정 및 구독').evaluate(el => el.getBoundingClientRect().left)
   const icons = await group.locator('a > :first-child').evaluateAll(els => els.map(el => el.getBoundingClientRect().left))
   expect(new Set(icons).size).toBe(1)
-  expect(icons[0] - left).toBeGreaterThanOrEqual(12)
+  expect(icons[0] - left).toBe(12)
   await page.setViewportSize({width:1280,height:800})
   await expect(page.getByRole('button',{name:'로그아웃'})).toBeInViewport({ratio:1})
 
