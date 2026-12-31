@@ -90,7 +90,7 @@
   overflow: hidden;
 }
 .field[data-compact] :is(input, select) {
-  min-height: 38px;
+  min-height: 40px;
   font: inherit;
   letter-spacing: inherit;
   color: var(--orbit-body);

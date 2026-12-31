@@ -96,10 +96,10 @@ export function Cash() {
           actions={<ExportButton kind="cash" month={month}
             rows={results.map(r => ({id:r.id,label:`${r.date} · ${r.type} · ${won(r.value)} · ${r.target}`}))} />}
           filters={<>
+            <TextField compact type="search" label="거래 검색" value={search} placeholder="구매자, 입금자, 관리 계정" onChange={e => set({...view,search:e.target.value,page:1})} />
             <SelectField compact label="거래 구분" value={type} onChange={e => set({...view,type:e.target.value,page:1})}>
               <option value="">전체 거래</option><option>입금</option><option>환불</option><option>구독비</option>
             </SelectField>
-            <TextField compact type="search" label="거래 검색" value={search} placeholder="구매자, 입금자, 관리 계정" onChange={e => set({...view,search:e.target.value,page:1})} />
           </>} rows={results.slice((page-1)*10,page*10)}
           columns={[
             {header:'거래일',min:80,max:153,cell:r => <time dateTime={r.date}>{r.date.slice(5).replace('-','.')}</time>},

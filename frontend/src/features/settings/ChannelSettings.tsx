@@ -34,16 +34,13 @@ export function Channels() {
   const {data,error,isPending,refetch} = useChannels()
   const [selected,set] = useState<Channel|'new'>()
   return <div className={s.page}>
-    <div className={s.heading}>
-      <div><h1>연락 채널</h1><p className={s.muted}>구매자에게 연락하는 방법과 등록할 정보를 설정합니다.</p></div>
-      <Button onClick={() => set('new')}>채널 추가</Button>
-    </div>
-    <SettingsTabs />
-    <DataTable title="공통 연락 채널" rows={data || []} loading={isPending}
+    <SettingsTabs description="구매자 연락 방법과 입력 항목을 설정합니다." />
+    <DataTable title="공통 연락 채널" actions={<Button onClick={() => set('new')}>채널 추가</Button>}
+      rows={data || []} loading={isPending}
       error={error ? {message:'채널을 불러오지 못했습니다.',retry:() => void refetch()}:undefined}
       columns={[
         { header:'채널 이름',min:172,max:440,cell:c => c.name },
-        { header:'구매자 등록 시 입력 항목',min:180,max:408,cell:c => c.label },
+        { header:'등록 항목',min:180,max:408,cell:c => c.label },
         { header:'입력 형식',min:106,max:235,cell:c => kinds[c.kind] },
         { header:'동작',min:86,max:118,cell:c => <Button variant="secondary" aria-label={`${c.name} 수정`} onClick={() => set(c)}>수정</Button> },
       ]} footer="연락용 이메일과 초대 이메일은 따로 관리합니다." />

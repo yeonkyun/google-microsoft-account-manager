@@ -110,19 +110,19 @@ export function Buyers() {
   }
   return <div className={s.page}>
     <DataTable title="구매자 관리" heading="h1" description={`전체 ${data?.length || 0}명 · 검색 결과 ${rows.length}명`}
-      actions={<div className={s.actions}>
+      tools={<>
         <ExportButton kind="buyers" rows={rows.map(b => ({id:b.id,label:`${b.number} · ${b.contacts[0].value}`}))} />
         <Link className={s.secondary} to="/buyers/expiring">만료 예정</Link>
         <Link className={s.secondary} to="/quotes">배정 후보</Link>
         <Link className={s.primary} to="/buyers/new">구매자 등록</Link>
-      </div>}
+      </>}
       rows={rows.slice((page-1)*size,page*size)} columns={tablet ? tabletBuyers : buyerColumns} cardColumns={buyerCards}
       details={{openId:expanded,onChange:id => change({page,expanded:id || ''}),render:b => <Summary buyer={b} />}}
       loading={isPending || channels.isPending || groups.isPending} emptyText={data?.length ? '일치하는 구매자가 없습니다.':'등록한 구매자가 없습니다.'}
       error={error || channels.error || groups.error ? {message:'구매자와 그룹, 채널 목록을 확인하세요.',retry:() => { void refetch(); void channels.refetch(); void groups.refetch() }}:undefined}
       filters={<>
         <TextField label="구매자 검색" type="search" compact value={search} onChange={e => change({search:e.target.value})}
-          placeholder="번호, 닉네임, 이메일, 입금자명 검색" />
+          placeholder="번호, 닉네임, 이메일, 입금자명" />
         <SelectField label="연락 채널" compact value={channel} onChange={e => change({channel:e.target.value})}>
           <option value="">전체 채널</option>
           {channels.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -135,7 +135,7 @@ export function Buyers() {
           <option value="number">번호순</option><option value="recent">최근 등록순</option><option value="expiry">만료 임박순</option>
         </SelectField>
         <Button variant="secondary" onClick={() => change(initial)}>초기화</Button>
-      </>} />
-    <TablePagination size={size} page={page} totalElements={rows.length} onPageChange={page => change({page})} />
+      </>}
+      footer={<TablePagination size={size} page={page} totalElements={rows.length} onPageChange={page => change({page})} />} />
   </div>
 }

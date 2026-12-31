@@ -1,3 +1,11 @@
+tr:has(.taskLink) { position: relative; cursor: pointer; }
+.taskLink::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+tr:has(.taskLink:focus-visible) { outline: 2px solid var(--orbit-main); outline-offset: -2px; }
+.meta { display: grid; gap: 4px; justify-items: end; }
+[data-condensed] .taskLink { gap: 4px; color: var(--orbit-ink); }
+[data-condensed] .taskLink strong { overflow: hidden; text-overflow: ellipsis; }
+[data-condensed] .taskLink small { white-space: normal; text-wrap: balance; overflow-wrap: anywhere; }
+
 .bell {
   display: grid;
   place-items: center;

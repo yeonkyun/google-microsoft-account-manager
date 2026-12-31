@@ -47,9 +47,8 @@ export function Platforms() {
     }
   }
   return (
-    <div className={`${s.page} ${s.wide}`}>
-      <div><h1>설정</h1><p className={s.muted}>플랫폼을 등록하고 관리할 서비스를 선택하세요.</p></div>
-      <SettingsTabs />
+    <div className={s.page}>
+      <SettingsTabs description="플랫폼을 등록하고 관리할 서비스를 선택하세요." />
       <div className={s.split}>
         <DataTable title={`등록한 플랫폼 ${options.length}개`} rows={options}
           rowState={item => item.id === platform.id ? 'selected' : undefined}
@@ -65,10 +64,12 @@ export function Platforms() {
         <form className={s.panel} onSubmit={event => { event.preventDefault(); void save() }}>
           <h2>{edit ? '플랫폼 이름 수정' : '플랫폼 추가'}</h2>
           <TextField ref={input} label="플랫폼 이름" required maxLength={80} value={name} error={error}
-            placeholder="예) OpenAI" disabled={busy} hint="이름만 입력하면 바로 계정을 등록할 수 있습니다."
+            placeholder="예) OpenAI" disabled={busy} hint={edit ? '이름을 바꿔도 연결된 계정과 구독은 유지됩니다.' : '이름만 입력하면 바로 계정을 등록할 수 있습니다.'}
             onChange={event => { setName(event.currentTarget.value); setError(''); setNotice('') }} />
-          <Button type="submit" loading={busy}>{edit ? '변경 저장' : '플랫폼 추가'}</Button>
-          {edit && <Button variant="secondary" disabled={busy} onClick={() => start()}>취소</Button>}
+          <div className={s.actions}>
+            {edit && <Button variant="secondary" disabled={busy} onClick={() => start()}>취소</Button>}
+            <Button type="submit" loading={busy}>{edit ? '변경 저장' : '플랫폼 추가'}</Button>
+          </div>
           {notice && <p className={s.success} role="status">{notice}</p>}
         </form>
       </div>

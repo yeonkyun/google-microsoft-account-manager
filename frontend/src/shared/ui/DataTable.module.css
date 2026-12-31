@@ -25,9 +25,35 @@
 .list h2 { font-size: 18px; line-height: 26px; font-weight: 600; }
 .list header p, .notice { margin: 3px 0 0; font-size: 13px; line-height: 19px; color: var(--orbit-muted); }
 .filters { padding-block: 0 var(--space-16); }
+.toolbar .filters { flex: 1; min-width: 0; padding: 0; }
 .filters:has(input[type="date"]) { align-items: end; }
 .filters > * { max-width: 100%; }
 .filters > :has(input[type="search"]) { flex: 1 1 240px; max-width: min(448px, 100%); }
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  container-type: inline-size;
+  gap: var(--space-8) var(--space-16);
+  padding: 0 var(--inset) var(--space-16);
+}
+.tools { display: flex; align-items: center; gap: var(--space-8); }
+@media (min-width: 768px) {
+  .toolbar .filters {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: minmax(154px,2fr);
+    grid-auto-columns: minmax(0,1fr);
+  }
+  .toolbar .filters > :has(input[type="search"]) { max-width: none; }
+}
+@container (width < 1060px) {
+  .toolbar > .filters, .tools { flex-basis: 100%; }
+  .tools > :is(a,button) { flex: 1; padding-inline: 4px; }
+}
+@container (width < 1330px) {
+  .toolbar > .filters:has(+ .tools > :nth-child(6)) { flex-basis: 100%; }
+}
 .notice { min-height: 144px; justify-content: center; overflow-wrap: anywhere; }
 .list :is(table, thead, tbody) { display: block; }
 .list tr {
@@ -178,19 +204,35 @@
 @media (max-width: 767px) {
   .list h1 { font-size: 22px; line-height: 30px; }
   .list header { padding-block: var(--space-12); }
-  .filters { padding-bottom: var(--space-12); }
-  .list[data-condensed] > header > div + div { width: 100%; }
-  .list[data-condensed] > header > div + div:has(> :nth-child(6 of a,button)) > :nth-child(-n+2) {
-    flex-basis: calc(50% - 4px);
+  .list header:has(> div > h1):has(> :is(a,button)) > div:first-child {
+    flex: 1;
+    min-width: 0;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
-  .list[data-condensed] > header > div + div > :is(a,button) {
+  .filters { padding-bottom: var(--space-12); }
+  .toolbar { padding-bottom: var(--space-12); }
+  .tools { flex-wrap: wrap; }
+  .toolbar .tools:has(> :nth-child(6 of a,button)) > :nth-child(-n+2) { flex-basis: calc(50% - 4px); }
+  .toolbar .tools > :is(a,button) {
     flex: 1 0 auto; min-height: 44px; padding-inline: 4px; font-size: 13px;
   }
-  .list[data-condensed] > .filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .list[data-condensed] > .filters > :has(input[type="search"]) { grid-column: 1 / -1; max-width: none; }
+  .filters:has(> [data-field]) {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .filters > :has(input[type="search"]),
+  .filters > :last-child:nth-child(odd of :not(:has(input[type="search"]))),
+  .filters:has(input[type="date"]) > :not(:has(input[type="date"])) {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+}
+@media (max-width: 439px) {
+  .filters:has(input[type="date"]) { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 359px) {
-  .list[data-condensed] > header > div + div:has(> :nth-child(4 of a,button)) {
+  .toolbar .tools {
     display: grid;
     grid-template-columns: repeat(2,minmax(0,1fr));
   }

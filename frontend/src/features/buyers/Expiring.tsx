@@ -50,7 +50,7 @@ export function ExpiryTable({rows,groups,days,preview,filters,paging,loading}:{
   }
   return <>
     <DataTable title="만료 예정 구매자" heading={compact ? 'h2':'h1'} summary={compact}
-      description={`${people(rows)}명 · 구독 ${rows.length}건${compact ? '':` · ${today} ~ ${shiftDay(today,days)}`}`}
+      description={<>{people(rows)}명 · 구독 {rows.length}건 {!compact && <span className={s.period}>{today} ~ {shiftDay(today,days)}</span>}</>}
       actions={compact ? <Link to="/buyers/expiring?show=all">전체 보기 ›</Link>:<Link className={s.secondary} to="/settings/reminders">알림 설정</Link>}
       filters={filters} rows={visible} columns={columns} loading={loading} loadingRows={compact ? 4 : undefined}
       emptyText="선택한 기간에 만료 예정인 구매자가 없습니다."
