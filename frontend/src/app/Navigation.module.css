@@ -14,9 +14,9 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-:where(.shell) :where(h1, h2, h3, p) { margin: 0; }
+:where(.shell,.pageText) :where(h1, h2, h3, p) { margin: 0; }
 .sheet p { color: var(--orbit-body); }
-.shell h1 { font-size: 26px; letter-spacing: -0.7px; line-height: 36px; }
+:is(.shell,.pageText) h1 { font-size: 26px; letter-spacing: -0.7px; line-height: 36px; }
 :where(.shell) a { color: var(--orbit-dark); text-decoration: none; }
 .shell a:focus-visible { outline: 2px solid var(--orbit-main); outline-offset: 1px; }
 .skip { position: fixed; background: white; padding: 12px; top: -80px; z-index: 5; }
@@ -121,7 +121,7 @@
 }
 @media (max-width: 1279px) {
   .shell { --rail: 88px; --top: 76px; }
-  .shell h1 { font-size: 23px; }
+  :is(.shell,.pageText) h1 { font-size: 23px; }
   .top { left: 0; padding: 0 16px; }
   .rail { top: var(--top); padding: 20px 10px; }
   .rail > :not(nav), .rail .brand { display: none; }

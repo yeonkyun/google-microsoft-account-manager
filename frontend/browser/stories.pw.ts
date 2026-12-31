@@ -333,6 +333,31 @@ test('오늘 할 일은 한 가지 링크로 행의 빈 곳과 키보드에서 �
   }
 })
 
+test('독립 목록의 페이지 제목은 표 패널 위에 놓고 왼쪽을 맞춘다',async ({page}) => {
+  for (const id of ['accounts--list','buyers--list','accounts--archive','plans--catalog','buyers--tasks','buyers--expiring','accounts--loading','buyers--list-loading','plans--catalog-loading','buyers--expiring-loading']) {
+    await story(page,id)
+    const main = page.getByRole('main')
+    const title = main.getByRole('heading',{level:1})
+    await expect(title).toBeVisible()
+    const table = main.getByRole('table',{name:await title.innerText(),exact:true})
+    await expect(table).toBeVisible()
+    for (const width of [1920,1280,820,390,320]) {
+      await page.setViewportSize({width,height:844})
+      await expect.poll(async () => {
+        const panel = await table.locator('..').evaluate(el => el.getBoundingClientRect())
+        const heading = await title.evaluate(el => el.getBoundingClientRect())
+        return heading.left === panel.left && heading.bottom < panel.top
+      },{message:`${id} ${width}`}).toBe(true)
+      if (id === 'plans--catalog' && width < 768) {
+        const action = await main.getByRole('link',{name:'요금제 등록'}).evaluate(el => el.getBoundingClientRect())
+        const label = await title.evaluate(el => el.getBoundingClientRect())
+        expect(action.left).toBeGreaterThan(label.right)
+        expect(action.top).toBeLessThan(label.bottom)
+      }
+    }
+  }
+})
+
 test('관리 목록은 검색부터 등록까지 같은 작업 영역에서 폭을 나눠 쓴다',async ({page}) => {
   for(const [id,name] of [['buyers--list','구매자'],['accounts--list','계정']]) {
     await story(page,id)
@@ -344,8 +369,8 @@ test('관리 목록은 검색부터 등록까지 같은 작업 영역에서 폭�
       await expect.poll(async () => {
         const box = await search.evaluate(el => el.getBoundingClientRect())
         const end = await add.evaluate(el => el.getBoundingClientRect())
-        const title = await page.locator('main h1').evaluate(el => el.getBoundingClientRect())
-        return box.x === title.x && (width >= 1440 ? box.y === end.y : box.y <= end.y) &&
+        const panel = await page.getByRole('table',{name:`${name} 관리`}).locator('..').evaluate(el => el.getBoundingClientRect())
+        return box.x === panel.x + (width >= 1280 ? 20:16) && (width >= 1440 ? box.y === end.y : box.y <= end.y) &&
           (width >= 768 || Math.abs(box.right-end.right) < 1)
       },{message:`${id} ${width}`}).toBe(true)
     }
@@ -1155,7 +1180,7 @@ test('작은 화면에서 계정 요약을 한 행으로 읽고 창을 넓혀도
   await expect(page.getByRole('heading',{name:'브라우저 프로필'})).toBeVisible()
 })
 
-test('계정 목록의 제목과 검색, 첫 열의 시작선을 맞춘다',async ({page}) => {
+test('계정 목록의 검색과 첫 열의 시작선을 맞춘다',async ({page}) => {
   await story(page,'accounts--list')
   const main = page.getByRole('main')
   await expect(main.getByRole('checkbox',{name:/orbit.001/})).toBeVisible()
@@ -1163,9 +1188,9 @@ test('계정 목록의 제목과 검색, 첫 열의 시작선을 맞춘다',asyn
     await page.setViewportSize({width,height:945})
     await expect.poll(() => main.locator('section').first().evaluate(list => {
       const left = list.getBoundingClientRect().left
-      return [...list.querySelectorAll('h1, input[type="search"], thead th:first-child, tbody tr:first-child > td:first-child')]
+      return [...list.querySelectorAll('input[type="search"], thead th:first-child, tbody tr:first-child > td:first-child')]
         .map(node => node.getBoundingClientRect().left - left)
-    })).toEqual(Array(4).fill(width >= 1280 ? 20:16))
+    })).toEqual(Array(3).fill(width >= 1280 ? 20:16))
   }
 })
 

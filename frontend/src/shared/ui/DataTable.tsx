@@ -2,6 +2,7 @@ import { Fragment, type ReactNode, useId, useLayoutEffect, useRef, useState } fr
 import { Button } from './Button'
 import { LoadingStatus, Skeleton } from './Skeleton'
 import styles from './DataTable.module.css'
+import s from './Page.module.css'
 import closedIcon from './icons/row-closed.svg'
 import openIcon from './icons/row-open.svg'
 
@@ -103,16 +104,20 @@ export function DataTable<Row extends { id: number | string }>({
   const caption = loading && description !== undefined ? <Skeleton width={124} /> : description
   const fields = filters && <div className={styles.filters}>{filters}</div>
   const ready = !loading && !error && rows.length > 0
-  return (
+  const isPage = Heading === 'h1'
+  const titleBar = (
+    <header className={isPage ? s.heading : undefined}>
+      <div>
+        <Heading id={heading}>{title}</Heading>
+        {(caption || hint) && <p className={isPage ? s.muted : undefined}>{caption} {hint}</p>}
+      </div>
+      {actions}
+    </header>
+  )
+  const panel = (
     <section className={styles.list} data-cards={cards || undefined} data-condensed={condensed ? true : undefined}
       data-summary={summary || undefined} data-expandable={details ? true : undefined}>
-      <header>
-        <div>
-          <Heading id={heading}>{title}</Heading>
-          {(caption || hint) && <p>{caption} {hint}</p>}
-        </div>
-        {actions}
-      </header>
+      {!isPage && titleBar}
       {tools ? <div className={styles.toolbar}>
         {fields}
         <div className={styles.tools}>{tools}</div>
@@ -183,4 +188,5 @@ export function DataTable<Row extends { id: number | string }>({
       )}
     </section>
   )
+  return isPage ? <div className={s.page}>{titleBar}{panel}</div> : panel
 }

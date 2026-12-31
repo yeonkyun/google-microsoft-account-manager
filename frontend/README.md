@@ -79,6 +79,8 @@ npm run test:browser
 
 ## 공통 표
 
+[계정 관리](previews/accounts.png)와 [구매자 관리](previews/buyers-mobile.png)처럼 표가 페이지의 중심이면 `heading="h1"`을 지정한다. 페이지 제목·건수와 `actions`는 패널 위에, 검색 조건과 `tools`는 패널 안에 표시한다. [조회 중](http://127.0.0.1:6006/?path=/story/orbit-buyers--list-loading)에도 위치를 유지한다. 대시보드의 부분 목록은 기본값인 `h2`를 써서 패널 안에 제목을 둔다.
+
 ![배정 후보에서 선택한 행과 제외한 행의 비교](previews/data-table.png)
 
 [배정 후보 예시](http://127.0.0.1:6006/?path=/story/orbit-datatable--candidates)에서 한 행을 선택한 뒤 창을 줄여 본다. 열의 최소 너비 합계가 실제 표 안쪽보다 크거나 창이 767px 이하이면 카드로 전환한다. 같은 행과 입력 요소를 계속 사용해 선택을 유지한다.

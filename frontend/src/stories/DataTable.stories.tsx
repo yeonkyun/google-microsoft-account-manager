@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import preview from '../../.storybook/preview'
+import layout from '../app/Navigation.module.css'
 import { Button } from '../shared/ui/Button'
 import { DataTable, RowChoice, type TableColumn } from '../shared/ui/DataTable'
 import { SelectField, TextField } from '../shared/ui/Field'
@@ -117,12 +118,12 @@ function PagedAccounts() {
     },
   ]
   return (
-    <div className={styles.canvas}>
-      <DataTable title="계정 목록" description={`가상 계정 ${accounts.length}개 · 검색 결과 ${results.length}개`}
-        actions={<div className={styles.row}>
+    <div className={`${styles.canvas} ${layout.pageText}`}>
+      <DataTable title="계정 목록" heading="h1" description={`가상 계정 ${accounts.length}개 · 검색 결과 ${results.length}개`}
+        tools={<>
           <span role="status">{selected.size}개 선택</span>
           <Button variant="secondary" disabled={!selected.size} onClick={() => setSelected(new Set())}>선택 해제</Button>
-        </div>}
+        </>}
         filters={<>
           <TextField compact type="search" label="계정 검색" placeholder="계정 이메일 검색" value={query}
             onChange={event => { setQuery(event.currentTarget.value); reset() }} />
