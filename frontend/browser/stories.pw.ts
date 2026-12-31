@@ -17,6 +17,59 @@ async function checkLayout(page:Page) {
   expect(violations.map(v => [v.id,v.nodes.map(n => n.target)])).toEqual([])
 }
 
+test('프로필 탭은 키보드로 이동하고 순서를 편집하는 동안 현재 목록을 유지한다',async ({page}) => {
+  await page.setViewportSize({width:1920,height:945})
+  await story(page,'accounts--profiles')
+  const tabs = page.getByRole('tablist',{name:'프로필 구분'})
+  const all = tabs.getByRole('tab',{name:/전체/})
+  const local = tabs.getByRole('tab',{name:/로컬/})
+  const server = tabs.getByRole('tab',{name:/서버/})
+  const panel = page.getByRole('tabpanel')
+  await expect(all).toHaveAttribute('aria-selected','true')
+  await all.press('ArrowLeft')
+  await expect(local).toBeFocused()
+  await expect(panel.getByRole('button',{name:/로컬 01/})).toBeVisible()
+  await expect(panel.getByRole('button',{name:/서버 01/})).toHaveCount(0)
+  await local.press('Home')
+  await all.press('ArrowRight')
+  await expect(server).toBeFocused()
+  await expect(panel.getByRole('button',{name:/로컬 01/})).toHaveCount(0)
+  await server.press('End')
+  await page.getByRole('button',{name:'순서 편집'}).click()
+  await expect(local).toHaveAttribute('aria-selected','true')
+  await expect(server).toBeDisabled()
+  await page.setViewportSize({width:320,height:760})
+  const choice = panel.getByRole('combobox',{name:'프로필 선택'})
+  await expect(choice).toBeDisabled()
+  await expect(choice).toHaveValue('local')
+  await page.getByRole('button',{name:'취소'}).click()
+  await expect(choice).toBeEnabled()
+  await page.getByRole('button',{name:'프로필 추가'}).click()
+  await expect(page.getByRole('dialog').getByLabel('구분')).toHaveValue('local')
+  await page.keyboard.press('Escape')
+  await expect(server).toBeEnabled()
+  await checkLayout(page)
+})
+
+test('모바일에서 취소는 손가락으로 누르기 충분하고 저장과 같은 행에 있다',async ({page}) => {
+  for (const id of ['buyers--enroll','plans--editor']) {
+    await story(page,id)
+    const cancel = page.getByRole('link',{name:'취소'})
+    await expect(cancel).toBeVisible()
+    for(const width of [320,390,820,1920]) {
+      await page.setViewportSize({width,height:844})
+      await page.evaluate(() => document.fonts.ready)
+      const box = await cancel.evaluate(el => el.getBoundingClientRect())
+      expect(box.width).toBeGreaterThanOrEqual(80)
+      expect(box.height).toBeGreaterThanOrEqual(width<1280?44:40)
+      if(id === 'plans--editor') {
+        const save = await page.getByRole('button',{name:/구독 저장|변경 저장/}).evaluate(el => el.getBoundingClientRect())
+        expect(save.y).toBe(box.y)
+      }
+    }
+  }
+})
+
 test('업무별 둘러보기의 모든 링크가 빌드에 포함된다',async ({page,request}) => {
   const {entries} = await (await request.get('/index.json')).json()
   await story(page,'overview--workflows')
