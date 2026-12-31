@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSave } from '../../app/useSave'
 import { shiftDay } from '../../shared/dates'
 import { won } from '../../shared/money'
+import styles from './BuyerPage.module.css'
 import { Button } from '../../shared/ui/Button'
 import { Dialog } from '../../shared/ui/Dialog'
 import { TextField } from '../../shared/ui/Field'
@@ -71,9 +72,11 @@ export function Renew({buyer,groups,initialId,close}:{
       </>}
       {paid && total > 0 && <ReceiptFields b={buyer} total={total} id={paymentId} set={choose} />}
       {error && <p role="alert" className={s.error}>{error.message}</p>}
-      <Button type="submit" loading={busy} disabled={invalid || (total > 0 && (!paid || missing))}>
-        {total > 0 ? '입금 및 연장 확정':'연장 확정'}
-      </Button>
+      <div className={styles.renewActions}>
+        <Button type="submit" loading={busy} disabled={invalid || (total > 0 && (!paid || missing))}>
+          {total > 0 ? '입금 및 연장 확정':'연장 확정'}
+        </Button>
+      </div>
     </form>
   </Dialog>
 }

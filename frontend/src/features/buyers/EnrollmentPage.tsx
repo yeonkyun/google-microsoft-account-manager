@@ -176,7 +176,7 @@ export function EnrollmentPage() {
               {q.months < months && <p className={s.note}>제공 기한에 따라 요청한 {months}개월 중 {q.months}개월만 청구합니다.</p>}
               <PriceSummary item={q} />
             </div>)}
-          {!invalid && (!mobile || lines.length > 1) && <div className={s.heading}>합계<strong>{won(total)}</strong></div>}
+          {!invalid && lines.length > 1 && <div className={s.heading}>합계<strong>{won(total)}</strong></div>}
         </section>
         <section className={s.panel}>
           <h2>입금 정보</h2>
@@ -198,7 +198,7 @@ export function EnrollmentPage() {
       close={() => unresolved ? navigate('/buyers',{replace:true}) : confirm(undefined)}>
       <p>{pending.payer} · {pending.email || '초대 이메일 미등록'}</p>
       <p>{groups.data?.find(g => g.id === pending.groupId)?.email} · {existing ? `기존 자리 ${existing.seat.slot} · 추가 점유 없음`:'1자리'}</p>
-      {pending.lines.map(q => <PriceSummary key={q.subscriptionId} item={q} />)}
+      {pending.lines.map(q => <PriceSummary key={q.subscriptionId} item={q} showAmount={pending.lines.length > 1} />)}
       <strong>청구 합계 {won(pending.lines.reduce((n,q) => n+q.amount,0))}</strong>
       <p>{pending.payment ? `실제 입금 ${won(pending.payment.amount)} · ${pending.payment.date}` :
         pending.lines.some(q => q.amount) ? '입금 대기':'입금 불필요'}</p>

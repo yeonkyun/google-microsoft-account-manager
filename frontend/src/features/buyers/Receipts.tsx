@@ -60,14 +60,19 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
       const lines = b.terms.filter(t => t.orderId === p.orderId && (returned || !t.canceled))
       const diff = p.amount-lines.reduce((n,t) => n+t.amount,0)
       const status = pendingRefund(p)?.status
-      return <div key={p.id}>
+      return <article key={p.id}>
         <div className={styles.payment}><span>{p.date} · {p.payer}</span><strong>{won(p.amount)}</strong>
-          {refundable(b,p) > 0 && <Button variant="secondary" onClick={() => open(p)}>
+          {refundable(b,p) > 0 && <Button variant="secondary" aria-describedby={`receipt-${p.id}`} onClick={() => open(p)}>
             {status === 'confirmed' ? '송금 확인':status === 'requested' ? '환불 금액 확인':'환불 접수'}
           </Button>}
         </div>
-        <p>{p.orderId ? lines.map(t => t.canceled ? `${t.name} (취소)`:t.name).join(' · '):'미배정 입금'}
-          {returned ? ' · 전액 환불' : p.orderId && diff !== 0 && ` · ${won(Math.abs(diff))} ${diff > 0 ? '초과':'부족'}`}</p>
+        <div id={`receipt-${p.id}`}>
+          {p.orderId ? lines.map(t => <div key={t.id}>
+            <p>{t.name}{t.canceled && ' (취소)'}</p>
+            <small className={s.muted}>{t.previous ? '연장':'신규'} · {t.start} ~ {t.end}</small>
+          </div>) : <p>미배정 입금</p>}
+          {returned ? <p>전액 환불</p> : p.orderId && diff !== 0 && <p>{won(Math.abs(diff))} {diff > 0 ? '초과':'부족'}</p>}
+        </div>
         {p.memo && <p>{p.memo}</p>}
         {p.confirmedAt && <small className={s.muted}>{timestamp(p.confirmedAt)} 확인</small>}
         {p.refunds?.map(r => <details key={r.id}>
@@ -79,7 +84,7 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
           {r.basis && <p>산정 근거 · {r.basis}</p>}
           {r.withdrawn && <p>철회 사유 · {r.withdrawn}{r.amount > 0 && ` · 철회한 금액 ${won(r.amount)}`}</p>}
         </details>)}
-      </div>
+      </article>
     })}
     {!b.payments.length && <p className={s.muted}>아직 확인한 입금이 없습니다.</p>}
   </section>
