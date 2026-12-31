@@ -55,7 +55,7 @@ export function BuyerResults() {
       header: '가까운 만료일', min: 124, max: 216, align: 'center', sort: descending ? 'descending' : 'ascending',
       cell: row => date(nearest(row)),
     },
-    { header: '입금', min: 71, max: 151, align: 'center', cell: () => <StatusBadge tone="success">완료</StatusBadge> },
+    { header: '입금', min: 71, max: 151, cell: () => <StatusBadge tone="success">완료</StatusBadge> },
   ]
   return (
     <div className={styles.canvas}>

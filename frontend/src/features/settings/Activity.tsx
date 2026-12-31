@@ -65,7 +65,7 @@ export function ActivityLog() {
         { header:'작업자', min:96, max:183, cell:e => e.actor },
         { header:'대상 번호', min:128, max:400, cell:e => <span title={e.target}>{e.target}</span> },
         { header:'항목', min:120, max:260, cell:item },
-        { header:'작업', min:96, max:168, align:'center', cell:badge },
+        { header:'작업', min:96, max:168, cell:badge },
       ]}
       footer={<TablePagination page={page} size={size} totalElements={results.length} onPageChange={move} />}
     />

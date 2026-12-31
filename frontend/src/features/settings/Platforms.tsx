@@ -83,7 +83,7 @@ export function Platforms() {
     { header: '플랫폼', min: 130, max: 500, cell: item => <span className={styles.name}>
       <PlatformIcon {...item} /><strong title={item.name}>{item.name}</strong>
     </span> },
-    { header: '관리 상태', min: 125, max: 246, align:'center', cell: item => item.id === platform.id
+    { header: '관리 상태', min: 125, max: 246, cell: item => item.id === platform.id
       ? <StatusBadge tone="selected">선택 중</StatusBadge>
       : <Button disabled={busy || dirty} size="small" variant="secondary" aria-label={`${item.name} 전환`} onClick={() => choose(item.id)}>전환</Button> },
   ]

@@ -122,7 +122,7 @@ function ResultsTable({query}:{query:string}) {
         {header:'브라우저 프로필',min:132,max:190,cell:a => a.positions.map(p => p.name).join(', ') || '미배치'},
         {header:'구독 요금제',min:152,max:258,cell:a => <span title={names(a)}>{names(a)}</span>},
         {header:'일치한 메모',min:166,max:325,cell:a => a.memo?.toLowerCase().includes(query.toLowerCase()) ? a.memo:'—'},
-        {header:'마지막 상태',min:108,max:160,align:'center',cell:a => <AccountStatus status={a.accountStatus} />},
+        {header:'마지막 상태',min:108,max:160,cell:a => <AccountStatus status={a.accountStatus} />},
       ]} footer={<TablePagination page={account} size={8} totalElements={total} onPageChange={account => set({...state,account})} />} />
   </div>
 }
