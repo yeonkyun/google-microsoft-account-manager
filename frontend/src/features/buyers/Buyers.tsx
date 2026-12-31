@@ -122,7 +122,7 @@ export function Buyers() {
       error={error || channels.error || groups.error ? {message:'구매자와 그룹, 채널 목록을 확인하세요.',retry:() => { void refetch(); void channels.refetch(); void groups.refetch() }}:undefined}
       filters={<>
         <TextField label="구매자 검색" type="search" compact value={search} onChange={e => change({search:e.target.value})}
-          placeholder="번호, 닉네임, 이메일, 입금자명" />
+          placeholder="번호·닉네임·메일·입금자" />
         <SelectField label="연락 채널" compact value={channel} onChange={e => change({channel:e.target.value})}>
           <option value="">전체 채널</option>
           {channels.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}

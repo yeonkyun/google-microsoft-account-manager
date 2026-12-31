@@ -298,6 +298,78 @@ test('구독과 정산의 요약 선택이 필터에 반영되고 그룹 집계�
   await expect(groups.locator('button,a')).toHaveCount(0)
 })
 
+test('구독과 그룹은 모바일에서 상태와 날짜 또는 자리 수를 함께 읽고 행 어디서나 상세를 연다',async ({page}) => {
+  for (const [id,table,heading] of [['plans--subscriptions','계정별 구독','구독 수정'],['groups--list','그룹별 자리 현황','그룹 수정']]) {
+    await page.setViewportSize({width:1920,height:945})
+    await story(page,id)
+    const row = page.getByRole('table',{name:table}).locator('tbody tr:not([data-state=loading])').first()
+    const link = row.getByRole('link')
+    await expect(link).toHaveCount(1)
+    const href = await link.getAttribute('href')
+    const cells = await row.locator('td').allTextContents()
+    for(const width of [320,360,390,430,767]) {
+      await page.setViewportSize({width,height:844})
+      await expect(row.locator('td')).toHaveCount(2)
+      await expect(link).toHaveAttribute('href',href || 'missing')
+      for(const cell of cells.slice(0,-1)) if(cell!=='—') await expect(row).toContainText(cell)
+      expect(await row.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(112)
+    }
+    await row.scrollIntoViewIfNeeded()
+    const r = await row.evaluate(el => el.getBoundingClientRect())
+    await page.mouse.click(r.right-6,r.top+10)
+    await expect(page.getByText(heading,{exact:true}).first()).toBeVisible()
+  }
+})
+
+test('태블릿에서 구독 정렬과 초기화가 검색 줄에서 혼자 떨어지지 않는다',async ({page}) => {
+  await story(page,'plans--subscriptions')
+  const search = page.getByRole('searchbox',{name:'구독 검색'})
+  const sort = page.getByRole('combobox',{name:'정렬'})
+  for (const value of ['','example']) {
+    await search.fill(value)
+    for (const width of [768,820,1024,1280,1920]) {
+      await page.setViewportSize({width,height:844})
+      const y = await search.evaluate(el => el.getBoundingClientRect().y)
+      await expect.poll(() => sort.evaluate(el => el.getBoundingClientRect().y)).toBe(y)
+      if (value) {
+        const reset = page.getByRole('button',{name:'초기화',exact:true})
+        expect(await reset.evaluate(el => el.getBoundingClientRect().y)).toBe(y)
+      }
+    }
+  }
+})
+
+test('구독 조건이 있을 때만 초기화가 나타나고 선택을 모두 지운다',async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await story(page,'plans--subscriptions')
+  const reset = page.getByRole('button',{name:'초기화',exact:true})
+  const search = page.getByRole('searchbox',{name:'구독 검색'})
+  await expect(search).toBeVisible()
+  await expect(reset).toHaveCount(0)
+  await page.getByRole('button',{name:/가족 공유 중/}).click()
+  await search.fill('orbit.002')
+  await page.getByRole('combobox',{name:'정렬'}).selectOption('benefitEnd')
+  await reset.click()
+  await expect(search).toHaveValue('')
+  await expect(page.getByRole('combobox',{name:'정렬'})).toHaveValue('nextBill')
+  await expect(page.getByRole('button',{name:/전체 구독/})).toHaveAttribute('aria-pressed','true')
+  await expect(reset).toHaveCount(0)
+})
+
+test('정산에서 거래의 날짜와 대상, 부호가 있는 금액과 상태를 작은 화면에서도 보존한다',async ({page}) => {
+  await page.setViewportSize({width:1920,height:945})
+  await story(page,'cash--overview')
+  const row = page.getByRole('table',{name:'거래 내역'}).locator('tbody tr:not([data-state=loading])').first()
+  await expect(row.locator('td')).toHaveCount(5)
+  const cells = await row.locator('td').allTextContents()
+  for(const width of [320,390,430]) {
+    await page.setViewportSize({width,height:844})
+    await expect(row.locator('td')).toHaveCount(2)
+    for(const cell of cells) await expect(row).toContainText(cell)
+    expect(await row.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(90)
+  }
+})
+
 test('업무별 둘러보기의 모든 링크가 빌드에 포함된다',async ({page,request}) => {
   const {entries} = await (await request.get('/index.json')).json()
   await story(page,'overview--workflows')

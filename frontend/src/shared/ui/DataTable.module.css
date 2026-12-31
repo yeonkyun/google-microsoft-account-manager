@@ -39,13 +39,20 @@
 }
 .tools { display: flex; align-items: center; gap: var(--space-8); }
 @media (min-width: 768px) {
-  .toolbar .filters {
+  .toolbar .filters, .filters:has(> :nth-child(5 of [data-compact])) {
     display: grid;
     grid-auto-flow: column;
     grid-template-columns: minmax(154px,2fr);
     grid-auto-columns: minmax(0,1fr);
   }
+  .filters:has(> button:nth-child(6)) {
+    grid-template-columns: minmax(148px,1.8fr) repeat(4,minmax(0,1fr)) auto;
+  }
   .toolbar .filters > :has(input[type="search"]) { max-width: none; }
+}
+@media (min-width: 768px) and (max-width: 960px) {
+  .filters > button:nth-child(6) { padding-inline: 8px; }
+  .filters [data-compact] select { padding-inline: 10px 24px; background-position: right 8px center; }
 }
 @container (width < 1060px) {
   .toolbar > .filters, .tools { flex-basis: 100%; }
@@ -199,7 +206,7 @@
 .list[data-condensed] > table > tbody > .card[data-state="loading"] > td:first-child > div { display: grid; gap: 6px; }
 .list[data-expandable] tr[data-state="loading"]:not(.card) td:first-child { padding-left: 34px; }
 @media (min-width: 768px) and (max-width: 1279px) {
-  .list > .filters > :has(input[type="search"]) { flex-basis: 152px; }
+  .list > .filters > :has(input[type="search"]) { flex-basis: 176px; }
 }
 @media (max-width: 767px) {
   .list h1 { font-size: 22px; line-height: 30px; }

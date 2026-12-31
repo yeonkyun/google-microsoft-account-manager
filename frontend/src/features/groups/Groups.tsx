@@ -76,6 +76,9 @@ export function Groups() {
   const group = data?.find(g => g.id === id)
   const all = data || []
   const items = matchingGroups(all,view)
+  const plans = (g:Group) => g.subscriptions.filter(r => r.sharing).map(s => planName(s.plan)).join(', ') || '없음'
+  const badge = ({vacancy:v}:typeof items[number]) =>
+    <StatusBadge tone={v.count ? 'success':'neutral'}>{v.count ? `후보 ${v.count}석` : v.reason}</StatusBadge>
   if (error) return <Button onClick={() => refetch()}>그룹 다시 불러오기</Button>
   if (id && isPending) return <div className={s.page}>
     <LoadingHeader title="가족 그룹 상세" subtitle={<Skeleton width={176} />} actions={['그룹 목록','계정 상세','그룹 수정']} />
@@ -117,7 +120,7 @@ export function Groups() {
       </MetricGroup>
       <DataTable title="그룹별 자리 현황" loading={isPending} rows={items} emptyText={data?.length ? '일치하는 그룹이 없습니다.':'등록한 그룹이 없습니다.'}
         filters={<>
-          <TextField type="search" label="그룹 검색" compact placeholder="그룹, 관리 계정, 초대 이메일 검색" value={view.search} onChange={e => set({...view,search:e.target.value})} />
+          <TextField type="search" label="그룹 검색" compact placeholder="그룹·계정·초대 메일" value={view.search} onChange={e => set({...view,search:e.target.value})} />
           <SelectField label="요금제" compact disabled={isPending} value={view.plan} onChange={e => set({...view,plan:e.target.value})}>
             <option value="">모든 요금제</option>
             {Array.from(new Map(all.flatMap(g => g.subscriptions).map(s => [s.planId,planName(s.plan)])),([id,name]) => <option key={id} value={id}>{name}</option>)}
@@ -126,15 +129,20 @@ export function Groups() {
             <option value="">배정 상태</option><option value="open">배정 후보</option><option value="blocked">배정 제외</option>
           </SelectField>
         </>}
+        cardColumns={[
+          {header:'그룹과 공유 요금제',cell:g => <Link className={s.rowLink} to={`/groups/${g.id}`}>
+            <strong>{g.name}</strong><small>{g.email}</small><small>{plans(g)}</small>
+          </Link>},
+          {header:'배정과 자리 사용',cell:g => <div className={s.rowMeta}>
+            {badge(g)}<small>사용 {occupied(g).length} / {g.capacity}석</small>
+          </div>},
+        ]}
         columns={[
           {header:'가족 그룹',min:114,max:200,cell:g => <strong>{g.name}</strong>},
           {header:'관리 계정',min:206,max:310,cell:g => g.email},
-          {header:'공유 요금제',min:174,max:354,cell:g => g.subscriptions.filter(r => r.sharing).map(s => planName(s.plan)).join(', ') || '없음'},
+          {header:'공유 요금제',min:174,max:354,cell:plans},
           {header:'자리 사용',min:130,max:190,cell:g => <><meter value={occupied(g).length} max={g.capacity} aria-label="내부 자리 사용" /> {occupied(g).length} / {g.capacity}</>},
-          {header:'신규 배정',min:140,max:220,cell:g => {
-            const v = g.vacancy
-            return <StatusBadge tone={v.count ? 'success':'neutral'}>{v.count ? `후보 ${v.count}석` : v.reason}</StatusBadge>
-          }},
+          {header:'신규 배정',min:140,max:220,cell:badge},
           {header:'동작',min:58,max:72,cell:g => <Link className={s.link} to={`/groups/${g.id}`}>상세</Link>},
         ]} />
     </>}

@@ -27,8 +27,8 @@ const tone = (r:Task) => r.rank <= 1 ? 'danger':r.schedule ? 'info':r.rank <= 3 
 const date = (r:Task) => !r.date ? '—':r.date === day() ? '오늘':r.date
 
 const taskLink = (r:Task,detail=false) =>
-  <Link className={styles.taskLink} to={r.path} aria-label={detail ? undefined : `${r.target} · ${r.detail} · ${r.action}`} title={r.detail}>
-    <strong>{r.target}</strong>{detail && <small>{r.detail}</small>}
+  <Link className={s.rowLink} to={r.path} aria-label={detail ? undefined : `${r.target} · ${r.detail} · ${r.action}`} title={r.detail}>
+    <strong>{r.target}</strong>{detail && <small className={styles.detail}>{r.detail}</small>}
   </Link>
 
 const compactColumns:TableColumn<Task>[] = [
@@ -44,7 +44,7 @@ const columns:TableColumn<Task>[] = [
 ]
 const cards:CardColumn<Task>[] = [
   compactColumns[1],
-  {header:'항목과 기준일',cell:r => <div className={styles.meta}>
+  {header:'항목과 기준일',cell:r => <div className={s.rowMeta}>
     {compactColumns[0].cell(r)}
     {r.date && <time dateTime={r.date} className={r.date < day() ? s.error:s.muted}>{date(r)}</time>}
   </div>},

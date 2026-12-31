@@ -62,6 +62,7 @@ export function Cash() {
   const all = subs.data || []
   const data = monthly(month,buyers.data || [],all,charges.data || [],rates.data || [])
   const {rows,income,refund,expense,net,upcoming,overdue,forecast,unknown,pending} = data
+  const amount = (r:typeof rows[number]) => <strong title={won(r.value)} className={r.value > 0 ? s.success:undefined}>{r.value > 0 && '+'}{won(r.value)}</strong>
   const results = loading ? [] : rows.filter(r => (!type || r.type === type) && r.target.toLowerCase().includes(search.trim().toLowerCase()))
   const page = Math.min(view.page,Math.ceil(results.length/10) || 1)
   const months = new Set([month,...Array.from({length:14},(_,i) => shiftMonth(today,1-i).slice(0,7))])
@@ -104,16 +105,23 @@ export function Cash() {
           actions={<ExportButton kind="cash" month={month}
             rows={results.map(r => ({id:r.id,label:`${r.date} · ${r.type} · ${won(r.value)} · ${r.target}`}))} />}
           filters={<>
-            <TextField compact type="search" label="거래 검색" value={search} placeholder="구매자, 입금자, 관리 계정" onChange={e => set({...view,search:e.target.value,page:1})} />
+            <TextField compact type="search" label="거래 검색" value={search} placeholder="구매자·입금자·계정" onChange={e => set({...view,search:e.target.value,page:1})} />
             <SelectField compact label="거래 구분" value={type} onChange={e => set({...view,type:e.target.value,page:1})}>
               <option value="">전체 거래</option><option>입금</option><option>환불</option><option>구독비</option>
             </SelectField>
           </>} rows={results.slice((page-1)*10,page*10)}
+          cardColumns={[
+            {header:'대상과 거래일',cell:r => {
+              const title = <><strong>{r.target}</strong><small><time dateTime={r.date}>{r.date.slice(5).replace('-','.')}</time> · {r.type}</small></>
+              return r.path ? <Link className={s.rowLink} to={r.path}>{title}</Link>:<div className={s.rowLink}>{title}</div>
+            }},
+            {header:'금액과 상태',cell:r => <div className={s.rowMeta}>{amount(r)}<small>{r.status}</small></div>},
+          ]}
           columns={[
             {header:'거래일',min:80,max:153,cell:r => <time dateTime={r.date}>{r.date.slice(5).replace('-','.')}</time>},
             {header:'구분',min:82,max:132,cell:r => <StatusBadge tone={r.type === '입금' ? 'success':r.type === '환불' ? 'danger':'neutral'}>{r.type}</StatusBadge>},
             {header:'대상',min:190,max:475,cell:r => r.path ? <Link title={r.target} to={r.path}>{r.target}</Link>:r.target},
-            {header:'거래 금액',min:110,max:182,align:'right',cell:r => <strong title={won(r.value)} className={r.value > 0 ? s.success:undefined}>{r.value > 0 && '+'}{won(r.value)}</strong>},
+            {header:'거래 금액',min:110,max:182,align:'right',cell:amount},
             {header:'상태',min:95,max:144,align:'right',cell:r => r.status},
           ]} emptyText="조건에 맞는 거래가 없습니다."
           footer={<TablePagination page={page} totalElements={results.length} size={10} onPageChange={page => set({...view,page})} />} />
