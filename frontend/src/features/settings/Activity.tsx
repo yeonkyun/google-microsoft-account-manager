@@ -27,6 +27,7 @@ export function ActivityLog() {
     return (!action || action === e.action) && (!start || date >= start) && (!end || date <= end) &&
       [e.actor,e.item,e.target].some(field => field.toLowerCase().includes(search.trim().toLowerCase()))
   }) || []
+  const badge = (e:Activity) => <StatusBadge tone={e.action === '삭제' ? 'danger' : 'neutral'}>{e.action}</StatusBadge>
   return <div className={s.page}>
     <SettingsTabs description="열람 이력을 한국 시간 기준으로 확인합니다." />
     <DataTable title="열람 기록" summary description="대상 번호와 항목만 기록하고 실제 값은 저장하지 않습니다."
@@ -42,12 +43,20 @@ export function ActivityLog() {
         <TextField label="종료일" type="date" min={start || undefined} value={end} onChange={e => filter({end:e.target.value})} />
         <Button variant="secondary" onClick={() => filter(initial)}>초기화</Button>
       </>}
+      cardColumns={[
+        {header:'항목과 대상 번호',cell:e => <>
+          <strong>{e.item}</strong>
+          <span className={s.caption}><span title={e.target}>대상 {e.target}</span></span>
+          <span className={s.caption}>{timestamp(e.time)}</span>
+        </>},
+        {header:'작업과 작업자',cell:e => <div className={s.rowMeta}>{badge(e)}<small>{e.actor}</small></div>},
+      ]}
       columns={[
         { header:'시각', min:166, max:241, cell:e => timestamp(e.time) },
         { header:'작업자', min:105, max:183, cell:e => e.actor },
         { header:'대상 번호', min:168, max:400, cell:e => <span title={e.target}>{e.target}</span> },
         { header:'항목', min:134, max:260, cell:e => e.item },
-        { header:'작업', min:105, max:168, cell:e => <StatusBadge tone={e.action === '삭제' ? 'danger' : 'neutral'}>{e.action}</StatusBadge> },
+        { header:'작업', min:105, max:168, cell:badge },
       ]}
       footer={<TablePagination page={page} size={size} totalElements={results.length} onPageChange={move} />}
     />

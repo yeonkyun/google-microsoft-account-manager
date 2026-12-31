@@ -5,7 +5,7 @@ import { type Platform, usePlatform } from '../../app/Platform'
 import { useSession } from '../../app/Session'
 import { ApiError } from '../../shared/http/request'
 import { Button } from '../../shared/ui/Button'
-import { DataTable } from '../../shared/ui/DataTable'
+import { DataTable, type TableColumn } from '../../shared/ui/DataTable'
 import { TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
@@ -46,21 +46,22 @@ export function Platforms() {
       setBusy(false)
     }
   }
+  const columns:TableColumn<Platform>[] = [
+    { header: '플랫폼', min: 130, max: 500, cell: item => <strong title={item.name}>{item.name}</strong> },
+    { header: '관리 상태', min: 125, max: 246, cell: item => item.id === platform.id
+      ? <StatusBadge tone="selected">선택 중</StatusBadge>
+      : <Button disabled={busy} variant="secondary" onClick={() => choose(item.id)}>전환</Button> },
+    { header: '관리', min: 90, max: 100, align: 'right', cell: item =>
+      <Button variant="secondary" disabled={busy} aria-label={`${item.name} 이름 수정`}
+        onClick={() => start(item)}>수정</Button> },
+  ]
   return (
     <div className={s.page}>
       <SettingsTabs description="플랫폼을 등록하고 관리할 서비스를 선택하세요." />
       <div className={s.split}>
         <DataTable title={`등록한 플랫폼 ${options.length}개`} rows={options}
           rowState={item => item.id === platform.id ? 'selected' : undefined}
-          columns={[
-            { header: '플랫폼', min: 130, max: 500, cell: item => <strong title={item.name}>{item.name}</strong> },
-            { header: '관리 상태', min: 125, max: 246, cell: item => item.id === platform.id
-              ? <StatusBadge tone="selected">선택 중</StatusBadge>
-              : <Button disabled={busy} variant="secondary" onClick={() => choose(item.id)}>전환</Button> },
-            { header: '관리', min: 90, max: 100, align: 'right', cell: item =>
-              <Button variant="secondary" disabled={busy} aria-label={`${item.name} 이름 수정`}
-                onClick={() => start(item)}>수정</Button> },
-          ]} />
+          columns={columns} cardColumns={columns} />
         <form className={s.panel} onSubmit={event => { event.preventDefault(); void save() }}>
           <h2>{edit ? '플랫폼 이름 수정' : '플랫폼 추가'}</h2>
           <TextField ref={input} label="플랫폼 이름" required maxLength={80} value={name} error={error}

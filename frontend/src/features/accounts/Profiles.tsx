@@ -71,24 +71,41 @@ function Members({ profile, draft, edit }: { profile: Profile | undefined; draft
       show(true)
     }
   }
-  const columns: TableColumn<Profile['members'][number]>[] = [
+  type Member = Profile['members'][number]
+  const subscriptions = (m:Member) => m.plans.map(p => p.name).join(', ') || '구독 없음'
+  const columns: TableColumn<Member>[] = [
       { header:'순서', min:52, max:84, cell:m => members.indexOf(m)+1 },
       { header:'계정 이메일', min:206, max:461, cell:m =>
         draft ? m.email : <Link to={`/accounts/${m.id}`}>{m.email}</Link> },
-      { header:'구독', min:138, max:322, cell:m => m.plans.map(p => p.name).join(', ') || '구독 없음' },
+      { header:'구독', min:138, max:322, cell:subscriptions },
       { header:'상태', min:94, max:206, cell:m => <AccountStatus status={m.accountStatus} /> },
   ]
-  if (draft) columns.push({ header:'순서 변경 · 해제', min:203, max:216, cell:m => {
-        const i = members.indexOf(m)
-        return <div className={s.actions}>
-          <Button variant="secondary" aria-label={`${m.email} 위로`} disabled={busy || !i} onClick={() => change(i,-1)}>↑</Button>
-          <Button variant="secondary" aria-label={`${m.email} 아래로`} disabled={busy || i === members.length-1} onClick={() => change(i,1)}>↓</Button>
-          <Button variant="soft" aria-label={`${m.email} 배치 해제`} disabled={busy} onClick={() => change(i,0)}>해제</Button>
-        </div>
-      } })
+  const controls = (m:Member) => {
+    const i = members.indexOf(m)
+    return <div className={s.actions}>
+      <Button variant="secondary" aria-label={`${m.email} 위로`} disabled={busy || !i} onClick={() => change(i,-1)}>↑</Button>
+      <Button variant="secondary" aria-label={`${m.email} 아래로`} disabled={busy || i === members.length-1} onClick={() => change(i,1)}>↓</Button>
+      <Button variant="soft" aria-label={`${m.email} 배치 해제`} disabled={busy} onClick={() => change(i,0)}>해제</Button>
+    </div>
+  }
+  if (draft) columns.push({ header:'순서 변경 · 해제', min:203, max:216, cell:controls })
   return <DataTable title={profile?.name || '프로필 계정'} loading={!profile}
     description={profile ? `${kinds[profile.kind]} · 계정 ${members.length}개` : ''}
     columns={columns} rows={members} emptyText="배치한 계정이 없습니다."
+    cardColumns={draft ? [
+      {header:'계정 순서 편집',cell:m => <>
+        <span className={s.caption}><span><strong>{m.email}</strong></span><AccountStatus status={m.accountStatus} /></span>
+        <span className={s.caption}><span>{subscriptions(m)}</span></span>
+        <div className={s.heading}><strong>{members.indexOf(m)+1}번</strong>{controls(m)}</div>
+      </>},
+    ] : [
+      {header:'계정과 구독',cell:m => <Link className={s.rowLink} to={`/accounts/${m.id}`}>
+        <strong>{m.email}</strong><small>{subscriptions(m)}</small>
+      </Link>},
+      {header:'상태와 순서',cell:m => <div className={s.rowMeta}>
+        <AccountStatus status={m.accountStatus} /><small>{members.indexOf(m)+1}번</small>
+      </div>},
+    ]}
     actions={<div className={s.actions}>{draft ? <>
       <Button disabled={busy} variant="secondary" onClick={() => { edit(); clear() }}>취소</Button>
       <Button loading={busy} onClick={submit}>순서 저장</Button></> : <>

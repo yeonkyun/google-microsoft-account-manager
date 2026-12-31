@@ -680,6 +680,75 @@ test('모바일 구독 시작일을 하단 메뉴 위로 스크롤한다',async 
   await expect.poll(() => start.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(top)
 })
 
+test('모바일 만료 목록은 구매자와 연장 조건을 묶고 연장 버튼에서만 대화상자를 연다',async ({page}) => {
+  await page.setViewportSize({width:1920,height:945})
+  await story(page,'buyers--expiring')
+  const row = page.getByRole('table',{name:'만료 예정 구매자'}).locator('tbody tr:has(button)').first()
+  const buyer = row.getByRole('link')
+  await expect(buyer).toBeVisible()
+  const href = await buyer.getAttribute('href')
+  const info = await row.locator('td').allTextContents()
+  for(const width of [320,390,430,767]) {
+    await page.setViewportSize({width,height:844})
+    await expect(row.locator('td')).toHaveCount(2)
+    await expect(buyer).toHaveAttribute('href',href || 'missing')
+    for(const index of [1,2,5]) await expect(row).toContainText(info[index])
+    await expect(row.locator('td:first-child time')).toHaveText('~'+info[4])
+    expect(await row.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(120)
+  }
+  const blocked = page.getByRole('table',{name:'만료 예정 구매자'}).locator('tbody tr').filter({hasText:'연장 조건 확인 필요'}).first()
+  await expect(blocked.getByRole('link')).toHaveCount(1)
+  await row.getByRole('button',{name:/연장/}).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+})
+
+test('작은 화면에서 프로필 계정은 순서와 구독을 유지하고 편집을 취소하면 다시 상세를 연다',async ({page}) => {
+  await page.setViewportSize({width:320,height:760})
+  await story(page,'accounts--profiles')
+  const row = page.locator('main tbody tr:has(a[href*="/accounts/"])').first()
+  await expect(row.locator('td')).toHaveCount(2)
+  const email = await row.locator('strong').innerText()
+  await expect(row).toContainText('1번')
+  await expect(row).toContainText('Google AI Pro')
+  await page.getByRole('button',{name:'순서 편집'}).click()
+  const down = page.getByRole('button',{name:email+' 아래로'})
+  await expect(down).toBeEnabled()
+  expect(await down.evaluate(el => el.closest('tr')?.getBoundingClientRect().height)).toBeLessThanOrEqual(135)
+  await down.click()
+  await expect(page.getByRole('button',{name:email+' 위로'})).toBeEnabled()
+  await page.getByRole('button',{name:'취소'}).click()
+  await row.getByRole('link').click()
+  await expect(page.getByRole('link',{name:'계정 수정'})).toBeVisible()
+})
+
+test('모바일 열람 기록은 날짜, 작업자와 대상을 같은 행에 유지한다',async ({page}) => {
+  await page.setViewportSize({width:1920,height:945})
+  await story(page,'activity--history')
+  const row = page.getByRole('table',{name:'열람 기록'}).locator('tbody tr:not([data-state=loading])').first()
+  await expect(row.locator('td')).toHaveCount(5)
+  const desktop = await row.locator('td').allTextContents()
+  await page.setViewportSize({width:320,height:760})
+  await expect(row.locator('td')).toHaveCount(2)
+  for(const text of desktop) await expect(row).toContainText(text)
+  expect(await row.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(100)
+})
+
+test('모바일 설정은 이름, 현재 값과 작업을 짧은 행 안에서 확인하고 편집한다',async ({page}) => {
+  for (const [id,info,dialog] of [
+    ['settings--platforms','선택 중','플랫폼 이름 수정'],
+    ['settings--channels','텍스트','연락 채널 수정'],
+    ['plans--reminders','일 전부터','알림 수정'],
+  ]) {
+    await page.setViewportSize({width:320,height:760})
+    await story(page,id)
+    const row = page.locator('main tbody tr:has(button)').first()
+    await expect(row).toContainText(info)
+    expect(await row.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(90)
+    await row.getByRole('button',{name:/수정/}).click()
+    await expect(page.getByRole('heading',{name:dialog})).toBeVisible()
+  }
+})
+
 test('모바일 만료 목록에서 구매자 이름과 번호가 한 번에 하단 메뉴 위로 올라온다',async ({page}) => {
   await page.setViewportSize({width:390,height:844})
   await story(page,'buyers--expiring')
