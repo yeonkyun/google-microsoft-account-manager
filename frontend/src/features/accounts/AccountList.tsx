@@ -26,13 +26,15 @@ export function AccountList() {
   const [params, setParams] = useSearchParams()
   const status = params.get('status')
   const [filters, setFilters] = useView('accounts', initial,status ? {status:Object.hasOwn(statuses,status) ? status:''}:undefined)
+  const [selecting, setSelecting] = useState(!!params.get('target'))
   const [selected, setSelected] = useState(new Set<string>())
   const [assigning, assign] = useState(false)
   const size = 10
   const number = Number(params.get('page'))
   const page = Number.isSafeInteger(number) && number > 0 ? number : 1
-  const sort = params.get('sort') === 'accountStatus' ? 'accountStatus' : 'email'
-  const direction = sort === 'email' && params.get('direction') === 'desc' ? 'desc' : 'asc'
+  const requested = params.get('sort')
+  const sort = requested === 'accountStatus' || requested === 'id' ? requested : 'email'
+  const direction = sort !== 'accountStatus' && params.get('direction') === 'desc' ? 'desc' : 'asc'
   const input = { ...filters, page, size, sort, direction, platformId: platform.id }
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['accounts', input], queryFn: () => request<Results>('/accounts/search', input),
@@ -56,6 +58,9 @@ export function AccountList() {
   }
   const rows = data?.items || []
   function choice(row:Account,description?:ReactNode) {
+    if (!selecting) return <span className={s.rowLink} title={row.email}>
+      <strong>{row.email}</strong>{description && <small>{description}</small>}
+    </span>
     return <RowChoice label={row.email} checked={selected.has(row.id)} description={description}
       onChange={() => {
         const next = new Set(selected)
@@ -67,12 +72,12 @@ export function AccountList() {
   const subscriptions = (row:Account) => row.plans.map(p => p.name).join(', ') || '구독 없음'
   const columns: TableColumn<Account>[] = [
     {
-      header: '계정 이메일', min: 231, max: 331,
+      header: '계정 이메일', min: tablet ? 180 : 231, max: 331,
       sort: sort === 'email' ? direction === 'asc' ? 'ascending' : 'descending' : undefined,
-      cell: row => choice(row,tablet ? row.positions.map(p => p.name).join(', ') || '미배정' : undefined),
+      cell: choice,
     },
     {
-      header: '프로필 순서', min: 112, max: 196, cell: row => {
+      header: '프로필 순서', min: 112, max: 196, align: 'center', cell: row => {
         const positions = profileLabels(row)
         const i = row.positions.findIndex(p => p.id === filters.profileId)
         return <span title={positions.join(', ')}>{positions[Math.max(0, i)] || '미배정'}
@@ -80,13 +85,18 @@ export function AccountList() {
       },
     },
     {
-      header: '상태', min: 96, max: 142,
+      header: '상태', min: 96, max: 142, align: 'center',
       sort: sort === 'accountStatus' ? 'ascending' : undefined,
       cell: row => <AccountStatus status={row.accountStatus} />,
     },
-    { header: '구독 요금제', min: 145, max: 244, cell: subscriptions },
-    { header: '자리 사용', min: 74, max: 110, cell: row => row.capacity ? `${row.used} / ${row.capacity}` : '—' },
-    { header: '신규 배정', min: 72, max: 104, cell: row => row.allowNew ? '허용' : '중지' },
+    { header: '구독 요금제', min: tablet ? 132 : 145, max: 244, cell: row => (
+      <span className={s.caption} title={subscriptions(row)}>
+        <span><strong>{row.plans[0]?.name || '구독 없음'}</strong></span>
+        {row.plans.length > 1 && <b>+{row.plans.length - 1}</b>}
+      </span>
+    ) },
+    { header: '자리 사용', min: 74, max: 110, align: 'center', cell: row => row.capacity ? `${row.used} / ${row.capacity}` : '—' },
+    { header: '신규 배정', min: 72, max: 104, align: 'center', cell: row => row.allowNew ? '허용' : '중지' },
   ]
   return (
     <>
@@ -98,8 +108,17 @@ export function AccountList() {
         {header:'계정 이메일',cell:row => choice(row,<AccountCaption account={row} profile={filters.profileId} />)},
         ...columns.filter(c => c.header === '상태'),
       ]}
-      columns={tablet ? columns.filter(col => !['프로필 순서', '신규 배정'].includes(col.header)) : columns}
-      description={`${platform.name} 계정 ${data?.totalAccounts ?? '…'}개 (프로필 미배정 ${data?.unassigned ?? '…'}개)`}
+      columns={tablet ? columns.filter(col => col.header !== '신규 배정') : columns}
+      description={`${platform.name} ${data?.totalAccounts ?? '…'}개 (프로필 미배정 ${data?.unassigned ?? '…'}개)`}
+      actions={<Button variant={selecting ? 'soft' : 'secondary'} disabled={!selecting && !rows.length}
+        onClick={() => {
+          if (selecting && params.has('target')) {
+            params.delete('target')
+            setParams(params, {replace:true})
+          }
+          setSelecting(!selecting)
+          setSelected(new Set())
+        }}>{selecting ? '선택 취소' : '선택'}</Button>}
       tools={<>
         {selected.size > 0 && <Button variant="secondary" onClick={() => setSelected(new Set())}>
           {selected.size}개 선택 해제</Button>}
@@ -131,6 +150,7 @@ export function AccountList() {
         <SelectField compact label="정렬" value={`${sort}-${direction}`} onChange={e => move(1, e.currentTarget.value)}>
           <option value="email-asc">이메일 A–Z</option><option value="email-desc">이메일 Z–A</option>
           <option value="accountStatus-asc">상태순</option>
+          <option value="id-desc">최근 추가순</option><option value="id-asc">오래된순</option>
         </SelectField>
         {Object.values(filters).some(Boolean) && <Button variant="secondary" onClick={() => filter(initial)}>초기화</Button>}
       </>}
@@ -138,10 +158,10 @@ export function AccountList() {
       emptyText={data?.totalAccounts ? '조건에 맞는 계정이 없습니다.' : '등록한 계정이 없습니다.'}
       rowState={row => selected.has(row.id) ? 'selected' : undefined}
       footer={<TablePagination page={page} size={size} totalElements={data?.totalElements || 0}
-        onPageChange={move} selection={{
+        onPageChange={move} selection={selecting ? {
           pageIds: rows.map(row => row.id), allIds: data?.matchingIds,
           add: ids => setSelected(current => new Set([...current, ...ids])),
-        }} />}
+        } : undefined} />}
     />
     </>
   )

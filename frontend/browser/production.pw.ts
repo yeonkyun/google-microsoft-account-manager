@@ -142,13 +142,17 @@ test('활동이 많아도 상세 패널을 넘치지 않고 초대와 입금 버
   await expect(history.getByRole('listitem')).toHaveCount(40)
   for(const width of [1920,1280,820,390,320]) {
     await page.setViewportSize({width,height:844})
-    const heading = await page.getByRole('heading',{name:'초대와 가입'}).evaluate(el => el.getBoundingClientRect().toJSON())
-    const [invite,pay,refund] = await Promise.all(['초대 관리','입금 확인','환불 접수'].map(rect))
-    expect(Math.abs(invite.y+invite.height/2-heading.y-heading.height/2)).toBeLessThan(1)
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await expect.poll(() => page.getByRole('region',{name:'초대와 가입'}).evaluate(el => {
+      const heading = el.querySelector('h2')?.getBoundingClientRect()
+      const invite = el.querySelector('button')?.getBoundingClientRect()
+      if (!heading || !invite) return Infinity
+      return Math.abs(invite.y+invite.height/2-heading.y-heading.height/2)
+    })).toBeLessThan(1)
+    const [pay,refund] = await Promise.all(['입금 확인','환불 접수'].map(rect))
     expect([pay.x,pay.width,pay.height]).toEqual([refund.x,refund.width,refund.height])
     expect(pay.height).toBe(width < 1280 ? 44:40)
     expect(await history.evaluate(el => el.clientHeight <= 400 && el.scrollHeight > el.clientHeight)).toBe(true)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   }
   await history.getByRole('listitem').last().scrollIntoViewIfNeeded()
   await expect(history.getByRole('listitem').last()).toBeInViewport()

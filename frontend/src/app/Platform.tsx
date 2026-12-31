@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { createContext, type ReactNode, useContext, useState } from 'react'
+import { createContext, type ReactNode, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { LoadingContent, Skeleton } from '../shared/ui/Skeleton'
 import { useViewport } from '../shared/ui/useViewport'
 import mark from '../shared/ui/icons/orbit.svg'
 import { Button } from '../shared/ui/Button'
-import { SelectField } from '../shared/ui/Field'
 import google from '../shared/ui/icons/google.svg'
 import styles from './Navigation.module.css'
 import { SessionPanel, useSession } from './Session'
@@ -99,14 +98,67 @@ export function useView<T>(name: string, initial: T, fromLink?: Partial<T>): [T,
   return [current, next => { views.set(entry,location.key); views.set(key, next); set(next) }]
 }
 
+function platformLabel(item: Platform) {
+  return <>
+    <span className={styles.platformMark} data-platform={item.id} aria-hidden="true">
+      {item.id === 'google' ? <img src={google} alt="" /> : item.id === 'microsoft' ? null : [...item.name][0]}
+    </span>
+    <span>{item.name}</span>
+  </>
+}
+
 export function PlatformSelect() {
-  const { platform, options, choose } = usePlatform()
+  const { platform, options, choose, views } = usePlatform()
+  const id = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [active, setActive] = useState(-1)
+  const current = options.indexOf(platform)
+  const open = active >= 0
+  const target = open ? `${id}-${active}` : undefined
+  useLayoutEffect(() => {
+    if (views.delete('focusPlatform')) trigger.current?.focus()
+  }, [views])
+  useLayoutEffect(() => {
+    if (target) document.getElementById(target)?.scrollIntoView?.({block:'nearest'})
+  }, [target])
+
+  function select(item: Platform) {
+    setActive(-1)
+    if (item.id === platform.id) return
+    choose(item.id)
+    views.set('focusPlatform', true)
+  }
+
   return (
     <div className={styles.platform}>
-      {platform.id === 'google' && <img src={google} alt="" />}
-      <SelectField compact label="플랫폼" value={platform.id} onChange={e => choose(e.currentTarget.value)}>
-        {options.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </SelectField>
+      <button type="button" role="combobox" ref={trigger} title={platform.name}
+        aria-label={`플랫폼 선택, 현재 ${platform.name}`} aria-controls={id} aria-expanded={open}
+        aria-activedescendant={target} onBlur={() => setActive(-1)}
+        onClick={event => {
+          event.currentTarget.focus()
+          setActive(open ? -1 : current)
+        }}
+        onKeyDown={event => {
+          const key = event.key
+          if (key === 'ArrowDown' || key === 'ArrowUp') {
+            const next = (open ? active : current) + (key === 'ArrowDown' ? 1 : -1)
+            setActive((next + options.length) % options.length)
+          } else if (key === 'Home') setActive(0)
+          else if (key === 'End') setActive(options.length - 1)
+          else if (open && key === 'Escape') setActive(-1)
+          else if (open && (key === 'Enter' || key === ' ')) select(options[active])
+          else return
+          event.preventDefault()
+        }}>{platformLabel(platform)}</button>
+      <div id={id} role="listbox" aria-label="플랫폼" hidden={!open}>
+        {open && options.map((item, index) =>
+          <button key={item.id} type="button" role="option" tabIndex={-1} id={`${id}-${index}`}
+            aria-selected={item.id === platform.id} data-active={index === active || undefined}
+            onMouseDown={event => event.preventDefault()} onClick={() => select(item)}>
+            {platformLabel(item)}
+          </button>
+        )}
+      </div>
     </div>
   )
 }

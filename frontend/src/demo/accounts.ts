@@ -60,11 +60,12 @@ export function searchAccounts(accounts: Account[], input: Search) {
     (!profileId || (profileId === 'none' ? !row.positions.length : row.positions.some(p => p.id === profileId))) &&
     (!subscription || (subscription === 'yes' ? row.plans.length > 0 :
       subscription === 'no' ? !row.plans.length : row.plans.some(plan => plan.deal === subscription))))
-  const field = sort === 'accountStatus' || sort === 'id' ? sort : 'email'
-  filtered.sort((a, b) => {
-    const order = a[field].localeCompare(b[field], 'ko', { numeric: true }) || a.id.localeCompare(b.id)
-    return direction === 'desc' ? -order : order
-  })
+  // 체험 계정은 임의 ID를 쓰므로 배열에 추가한 순서가 서버의 등록 번호 순서다.
+  if (sort !== 'id') {
+    const field = sort === 'accountStatus' ? sort : 'email'
+    filtered.sort((a, b) => a[field].localeCompare(b[field], 'ko', { numeric: true }))
+  }
+  if (direction === 'desc') filtered.reverse()
   return {
     items: structuredClone(filtered.slice((page - 1) * size, page * size)),
     totalElements: filtered.length, totalAccounts: all.length, matchingIds: filtered.map(row => row.id),
