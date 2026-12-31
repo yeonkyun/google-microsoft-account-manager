@@ -5,32 +5,71 @@ import { Link, useNavigate } from '../../app/links'
 import { usePlatform, useView } from '../../app/Platform'
 import { useCollection } from '../../app/useCollection'
 import { useSave } from '../../app/useSave'
+import { day } from '../../shared/dates'
 import { money, validCost, won } from '../../shared/money'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import s from '../../shared/ui/Page.module.css'
+import { RateDialog } from '../cash/CostDialog'
+import { cardRate, estimate, rateLabel, type Rate } from '../cash/costs'
 import { modes, type Plan, planName } from './model'
 import type { Reminder } from '../settings/reminders'
 
 const currencies = [...new Set(['KRW','JPY','USD','EUR',...Intl.supportedValuesOf('currency')])]
 
+function supplierCost(p:Plan,rates?:Rate[]) {
+  if (p.perSeat) return '좌석별 과금'
+  const fee = money(p.cost,p.currency)
+  const stored = rates?.find(r => r.currency === p.currency)
+  if (!stored) return fee
+  const projected = estimate(p.cost,p.currency,stored)
+  return projected === null ? fee : `${fee} (약 ${won(projected)})`
+}
+
+function RateCalculator({initial,rates,close}:{initial:string;rates:Rate[];close:()=>void}) {
+  const [currency,setCurrency] = useState(initial && initial !== 'KRW' ? initial : 'JPY')
+  const [date,setDate] = useState(day())
+  const [cost,setCost] = useState('')
+  const [actual,setActual] = useState('')
+  const rate = {...cardRate(cost,actual,currency),date}
+  const current = rates.find(r => r.currency === currency)
+  return <RateDialog title="환율 계산기" rate={rate} close={close}>
+    <div className={s.fields}>
+      <SelectField label="결제 통화" value={currency} onChange={e => setCurrency(e.target.value)}>
+        {currencies.filter(code => code !== 'KRW').map(code => <option key={code}>{code}</option>)}
+      </SelectField>
+      <TextField label="환율 기준일" type="date" required value={date} max={day()} onChange={e => setDate(e.target.value)} />
+      <TextField label={`외화 결제액 (${currency})`} required inputMode="decimal" value={cost} onChange={e => setCost(e.target.value)} />
+      <TextField label="카드 청구액 (원)" required inputMode="numeric" value={actual} onChange={e => setActual(e.target.value)} />
+    </div>
+    <div className={s.heading}>
+      <span className={s.muted}>적용 환율</span>
+      <output aria-label="카드 결제 환율"><strong>{rateLabel(rate)}</strong></output>
+    </div>
+    {current && <p className={s.muted}>저장된 환율은 {current.date} 기준 {rateLabel(current)}입니다.</p>}
+    {cost && actual && !rate.rate && <p role="alert" className={s.error}>두 금액은 0보다 커야 합니다. {currency}의 소수 자릿수와 원화가 정수인지 확인하세요.</p>}
+  </RateDialog>
+}
+
 export function Plans() {
   const { platform } = usePlatform()
   const { data, error, refetch, isPending } = useCollection<Plan>('/plans')
   const rules = useCollection<Reminder>('/reminders')
+  const rates = useCollection<Rate>('/rates')
+  const [calculator,setCalculator] = useState(false)
   const [values, filter] = useView('plans',{ search:'', currency:'' })
   const rows = data?.filter(p => (!values.currency || p.currency === values.currency) &&
     planName(p).toLowerCase().includes(values.search.trim().toLowerCase())) || []
   const cycle = (p:Plan) => p.cycle === 1 ? '매월' : '매년'
-  const cost = (p:Plan) => p.perSeat ? '좌석별 과금' : money(p.cost,p.currency)
+  const cost = (p:Plan) => supplierCost(p,rates.data)
   const monthly = (p:Plan) => p.mode === 'none' || p.workspace ? '—' : won(p.monthlyWon)
   const sharing = (p:Plan) => p.workspace ? '워크스페이스' : modes[p.mode]
   const reminderNames = (p:Plan) => rules.data?.filter(r => p.reminderIds.includes(r.id)).map(r => r.name).join(', ')
   const reminders = (p:Plan) => rules.isPending ? <Skeleton width="68%" /> : rules.error ? '확인 필요' : reminderNames(p) || '—'
-  return <DataTable title="요금제" heading="h1" summary hint={`${platform.name} 요금제는 결제 통화별로 등록할 수 있습니다.`}
-    rowAction={p => ({to:`/plans/${p.id}/edit`,label:`${planName(p)} 수정`,title:[planName(p),reminderNames(p)].filter(Boolean).join('\n')})}
+  return <><DataTable title="요금제" heading="h1" summary hint={`${platform.name} 요금제는 결제 통화별로 등록할 수 있습니다.`}
+    rowAction={p => ({to:`/plans/${p.id}/edit`,label:`${planName(p)} 수정`,title:[planName(p),cost(p),reminderNames(p)].filter(Boolean).join('\n')})}
     actions={<Link className={s.primary} to="/plans/new">요금제 등록</Link>}
     filters={<>
       <TextField type="search" label="요금제 검색" compact placeholder="요금제 이름 검색" value={values.search}
@@ -39,6 +78,8 @@ export function Plans() {
         <option value="">모든 통화</option>
         {Array.from(new Set(data?.map(p => p.currency)), code => <option key={code}>{code}</option>)}
       </SelectField>
+      {rates.error ? <Button variant="secondary" onClick={() => rates.refetch()}>환율 다시 불러오기</Button> :
+        <Button variant="secondary" disabled={rates.isPending} onClick={() => setCalculator(true)}>환율 계산기</Button>}
     </>}
     loading={isPending} rows={rows} emptyText={data?.length ? '검색 조건에 맞는 요금제가 없습니다.' : '등록한 요금제가 없습니다.'}
     error={error ? { message:'요금제를 가져오지 못했습니다.', retry:() => void refetch() } : undefined}
@@ -58,13 +99,15 @@ export function Plans() {
       { header:'요금제', min:175, max:334, cell:p => <strong>{p.name}</strong> },
       { header:'통화', min:75, max:147, align:'center', cell:p => <StatusBadge tone={p.currency === 'KRW' ? 'neutral':'selected'}>{p.currency}</StatusBadge> },
       { header:'주기', min:72, max:90, align:'center', cell:cycle },
-      { header:'공급사 기본 요금', min:132, max:210, align:'right', cell:cost },
+      { header:'공급사 기본 요금', min:158, max:210, align:'right', cell:cost },
       { header:'월 이용료', min:95, max:175, align:'right', cell:monthly },
       { header:'공유 방식', min:108, max:186, align:'center', cell:sharing },
       { header:'연결된 알림', min:150, max:290, cell:reminders },
       { header:'계정 수', min:72, max:124, align:'center', cell:p => `${p.accountCount}개` },
     ]}
     footer="월 이용료 변경은 새 신청과 연장에 적용됩니다. 이미 확정한 금액과 기간은 유지합니다." />
+    {calculator && <RateCalculator initial={values.currency} rates={rates.data || []} close={() => setCalculator(false)} />}
+  </>
 }
 
 export function PlanEditor() {
@@ -95,6 +138,7 @@ export function PlanEditor() {
 function PlanForm({ item }: { item?:Plan }) {
   const { platform, views } = usePlatform()
   const rules = useCollection<Reminder>('/reminders')
+  const rates = useCollection<Rate>('/rates')
   const navigate = useNavigate()
   const { save, busy, error } = useSave()
   const [plan,set] = useState<Plan>(() => item || { id:'', platformId:platform.id, version:0, name:'', currency:'KRW',
@@ -162,7 +206,7 @@ function PlanForm({ item }: { item?:Plan }) {
       </section>
       <section className={s.panel}>
         <h2>선택 미리보기</h2><strong>{plan.name ? planName(plan):'요금제 이름을 입력하세요.'}</strong>
-        <p>{modes[mode]}, {plan.cycle === 1 ? '매월':'매년'} {perSeat ? '좌석별 과금': valid && money(cost,currency)}</p>
+        <p>{modes[mode]}, {plan.cycle === 1 ? '매월':'매년'} {(perSeat || valid) && supplierCost(plan,rates.data)}</p>
         {mode !== 'none' && !workspace && <p>구매자 월 이용료 {won(plan.monthlyWon)}</p>}
         <div className={s.heading}><h2>연결할 알림</h2><Link className={s.link} to="/settings/reminders">알림 설정</Link></div>
         {rules.isPending && <Skeleton width="72%" />}

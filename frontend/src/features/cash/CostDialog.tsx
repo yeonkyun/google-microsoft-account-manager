@@ -1,5 +1,6 @@
 import { Skeleton, LoadingStatus } from '../../shared/ui/Skeleton'
-import {useState} from 'react'
+import {type ReactNode,useState} from 'react'
+import {usePlatform} from '../../app/Platform'
 import {useCollection} from '../../app/useCollection'
 import {useSave} from '../../app/useSave'
 import {day} from '../../shared/dates'
@@ -9,7 +10,7 @@ import {Dialog} from '../../shared/ui/Dialog'
 import {TextField,SelectField} from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import type {Subscription} from '../subscriptions/model'
-import {type Charge,type Rate,alreadyRecorded,estimate,following,previousBill} from './costs'
+import {type Charge,type Rate,alreadyRecorded,estimate,following,initialRate,previousBill,rateLabel} from './costs'
 
 export function RateFields({rate,set,required}:{rate:Rate;set:(r:Rate)=>void;required?:boolean}) {
   return <div className={s.fields}>
@@ -23,8 +24,22 @@ export function RateFields({rate,set,required}:{rate:Rate;set:(r:Rate)=>void;req
   </div>
 }
 
-export function initialRate(currency:string):Rate {
-  return {currency,date:day(),unit:currency === 'JPY' ? 100:1,rate:''}
+export function RateDialog({title,rate,close,children}:{title:string;rate:Rate;close:()=>void;children:ReactNode}) {
+  const {platform} = usePlatform()
+  const {busy,save,error} = useSave()
+  const valid = rate.currency !== 'KRW' && estimate('1',rate.currency,rate) !== null
+  return <Dialog title={title} close={close} busy={busy}>
+    <form className={s.page} onSubmit={async e => {
+      e.preventDefault()
+      if (valid && await save('/rates',{...rate,platformId:platform.id},'PUT')) close()
+    }}>
+      {children}
+      {!valid && rate.rate && <p role="alert" className={s.error}>오늘까지의 기준일과 0보다 큰 환율을 입력하세요. 환율은 소수점 여섯 자리까지 저장합니다.</p>}
+      <p className={s.muted}>{platform.name}의 {rate.currency} 결제 예정액에 적용합니다. 이미 기록한 비용은 유지합니다.</p>
+      {error && <p role="alert" className={s.error}>{error.message}</p>}
+      <Button type="submit" disabled={!valid} loading={busy}>예상 환율 저장</Button>
+    </form>
+  </Dialog>
 }
 
 export function CostDialog({row,charge,close,defaultRate,scheduled}:{
@@ -53,7 +68,7 @@ export function CostDialog({row,charge,close,defaultRate,scheduled}:{
         {subscriptionId:row.id,version:row.version,due,date,cost,rate:rate.rate ? rate:undefined,won:value})) close()
     }}>
       {charge ? <p>{charge.date} 결제 {money(cost,currency)}{charge.rate &&
-        ` (${charge.rate.date} 기준 ${charge.rate.unit} ${currency}당 ${charge.rate.rate}원)`}</p> : <>
+        ` (${charge.rate.date} 기준 ${rateLabel(charge.rate)})`}</p> : <>
         <div className={s.fields}>
           <TextField label="회차 기준일" type="date" value={due} min={row.start} max={row.nextBill || today} required onChange={e => setDue(e.target.value)} />
           <TextField label="실제 결제일" type="date" value={date} max={today} required onChange={e => setDate(e.target.value)} />

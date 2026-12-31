@@ -3,14 +3,12 @@ import { useSearchParams } from 'react-router'
 import { Link } from '../../app/links'
 import {usePlatform,useView} from '../../app/Platform'
 import {useCollection} from '../../app/useCollection'
-import {useSave} from '../../app/useSave'
 import {day,shiftMonth} from '../../shared/dates'
 import {money,won} from '../../shared/money'
 import {Button} from '../../shared/ui/Button'
 import {ExportButton} from '../../shared/ui/Export'
 import {Skeleton} from '../../shared/ui/Skeleton'
 import {DataTable} from '../../shared/ui/DataTable'
-import {Dialog} from '../../shared/ui/Dialog'
 import {TextField,SelectField} from '../../shared/ui/Field'
 import {Metric,MetricGroup} from '../../shared/ui/MetricGroup'
 import s from '../../shared/ui/Page.module.css'
@@ -18,28 +16,9 @@ import {StatusBadge} from '../../shared/ui/StatusBadge'
 import {TablePagination} from '../../shared/ui/TablePagination'
 import type {Buyer} from '../buyers/model'
 import type {Subscription} from '../subscriptions/model'
-import {CostDialog,initialRate,RateFields} from './CostDialog'
-import {type Rate,type Charge,estimate} from './costs'
+import {CostDialog,RateDialog,RateFields} from './CostDialog'
+import {type Rate,type Charge,initialRate,rateLabel} from './costs'
 import {monthly} from './monthly'
-
-function EditRate({initial,close}:{initial:Rate;close:()=>void}) {
-  const {platform} = usePlatform()
-  const {busy,save,error} = useSave()
-  const [rate,set] = useState(initial)
-  const valid = estimate('1',rate.currency,rate) !== null
-  return <Dialog title={`${rate.currency} 예상 환율`} close={close} busy={busy}>
-    <form className={s.page} onSubmit={async e => {
-      e.preventDefault()
-      if (valid && await save('/rates',{...rate,platformId:platform.id},'PUT')) close()
-    }}>
-      <p>직접 입력한 환율은 {platform.name}의 같은 통화 결제 예정액에 적용합니다. 이미 기록한 비용은 유지합니다.</p>
-      <RateFields rate={rate} set={set} required />
-      {!valid && rate.rate && <p className={s.error}>0보다 큰 환율을 소수점 여섯 자리까지 입력하세요.</p>}
-      {error && <p role="alert" className={s.error}>{error.message}</p>}
-      <Button type="submit" disabled={!valid} loading={busy}>예상 환율 저장</Button>
-    </form>
-  </Dialog>
-}
 
 export function Cash() {
   const {platform} = usePlatform()
@@ -148,9 +127,12 @@ export function Cash() {
             <p className={s.muted}>{row.nextBill} {money(row.cost,row.plan.currency)} {rate && `(${rate.date} 환율)`}</p>
             {row.nextBill === today && <Button variant="soft" size="small" onClick={() => setEdit({row})}>결제 확인</Button>}
           </div>)}
-          {currencies.map(c => <Button key={c} variant="secondary" onClick={() => setRate(current(c) || initialRate(c))}>
-            {current(c) ? `${current(c)?.unit} ${c}당 ${current(c)?.rate}원 변경`:`${c} 환율 입력`}
-          </Button>)}
+          {currencies.map(c => {
+            const stored = current(c)
+            return <Button key={c} variant="secondary" onClick={() => setRate(stored || initialRate(c))}>
+              {stored ? `${rateLabel(stored)} 변경`:`${c} 환율 입력`}
+            </Button>
+          })}
         </section>}
         {!loading && month === now && overdue.length > 0 && <section className={s.scrollPanel}><h2>기한 지난 결제 {overdue.length}건</h2>
           {overdue.map(row => <div className={s.heading} key={row.id}>
@@ -161,6 +143,8 @@ export function Cash() {
       </div>
     </div>
     {edit && <CostDialog {...edit} scheduled defaultRate={current(edit.row.plan.currency)} close={() => setEdit(undefined)} />}
-    {rate && <EditRate initial={rate} close={() => setRate(undefined)} />}
+    {rate && <RateDialog title={`${rate.currency} 예상 환율`} rate={rate} close={() => setRate(undefined)}>
+      <RateFields rate={rate} set={setRate} required />
+    </RateDialog>}
   </div>
 }
