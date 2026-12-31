@@ -692,10 +692,27 @@ test('업무별 둘러보기의 모든 링크가 빌드에 포함된다',async (
   await expect(page.getByRole('heading',{name:'업무별 둘러보기'})).toBeVisible()
   const links = await page.locator('main a').evaluateAll(nodes => nodes.map(a => a.getAttribute('href')))
   expect(links).toEqual(expect.arrayContaining([
-    './?path=/story/orbit-buyers--prepaid', './?path=/story/orbit-buyers--existing-seat',
+    './?path=/story/orbit-overview--design-guide', './?path=/story/orbit-buyers--prepaid', './?path=/story/orbit-buyers--existing-seat',
     './?path=/story/orbit-plans--recorded', './?path=/story/orbit-groups--per-plan', './?path=/story/orbit-dashboard--expiry',
   ]))
   for (const url of links) expect(entries[url?.split('/story/')[1] ?? ''],url ?? '').toBeDefined()
+  await checkLayout(page)
+})
+
+test('디자인 가이드는 문서의 모든 규칙을 싣고 각 항목에서 실제 예시로 연결한다',async ({page,request}) => {
+  const {entries} = await (await request.get('/index.json')).json()
+  const lines = (await readFile('DESIGN.md','utf8')).split(/\r?\n/).filter(Boolean)
+  const headings = lines.filter(line => line.startsWith('## ')).map(line => line.slice(3))
+  const rules = lines.filter(line => line.startsWith('- ')).map(line => line.slice(2))
+  expect(lines).toHaveLength(1 + headings.length + rules.length)
+  await story(page,'overview--design-guide')
+  await expect(page.getByRole('heading',{name:'디자인 가이드'})).toBeVisible()
+  await expect(page.locator('main h2')).toHaveText(headings)
+  await expect(page.getByRole('listitem')).toHaveText(rules)
+  const links = await page.locator('section a').evaluateAll(nodes => nodes.map(a => a.getAttribute('href')))
+  expect(links).toHaveLength(headings.length)
+  for (const url of links) expect(entries[url?.split('/story/')[1] ?? ''],url ?? '').toBeDefined()
+  await page.setViewportSize({width:320,height:720})
   await checkLayout(page)
 })
 

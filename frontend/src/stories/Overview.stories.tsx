@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import preview from '../../.storybook/preview'
+import guide from '../../DESIGN.md?raw'
 import { Button } from '../shared/ui/Button'
 import { SelectField, TextField } from '../shared/ui/Field'
 import orbit from '../shared/ui/icons/orbit.svg'
@@ -176,12 +177,54 @@ const sections = [
 
 function story(key:string) { return `./?path=/story/orbit-${key}` }
 
+const examples:Record<string,[string,string]> = {
+  '작업 순서':['overview--showcase','공통 컴포넌트'],
+  '간격과 글자':['statusbadge--account','상태와 색상'],
+  '제목과 요약':['metricgroup--default','요약 패널'],
+  '버튼과 입력':['button--sizes','크기 비교'],
+  '표와 정렬':['cash--overview','정산 거래일'],
+  '도움말과 오류':['help--default','도움말'],
+  '기간과 금액':['buyers--renew','연장 합계'],
+  '로딩과 긴 목록':['datatable--loading','표 불러오기'],
+  '좁은 화면':['buyers--enroll','구매자 등록'],
+  '변경 후 확인':['dashboard--default','대시보드'],
+}
+
+// DESIGN.md는 섹션 제목과 한 줄짜리 목록으로만 구성한다.
+const [title,...chapters] = guide.trim().split(/^## /m)
+
+function DesignGuidePage() {
+  return <main className={styles.canvas}>
+    <div className={styles.content}>
+      <header>
+        <span className={styles.brand}><img src={orbit} alt="" />Orbit</span>
+        <h1>{title.replace(/^# Orbit /,'').trim()}</h1>
+        <a className={styles.shortcut} href={story('overview--workflows')} target="_top">업무별 둘러보기</a>
+      </header>
+      <div className={`${styles.sheet} ${styles.guide}`}>
+        {chapters.map(chapter => {
+          const [heading,...rules] = chapter.trim().split(/^- /m).map(line => line.trim())
+          const example = examples[heading]
+          return <section key={heading}>
+            <div>
+              <h2>{heading}</h2>
+              {example && <a className={styles.shortcut} href={story(example[0])} target="_top">{example[1]} <span aria-hidden="true">›</span></a>}
+            </div>
+            <ul>{rules.map(rule => <li key={rule}>{rule}</li>)}</ul>
+          </section>
+        })}
+      </div>
+    </div>
+  </main>
+}
+
 function WorkflowsPage() {
   return <main className={styles.canvas}>
     <div className={styles.content}>
       <header>
         <span className={styles.brand}><img src={orbit} alt="" />Orbit</span>
         <h1>업무별 둘러보기</h1>
+        <a className={styles.shortcut} href={story('overview--design-guide')} target="_top">디자인 가이드</a>
         <a className={styles.shortcut} href={story('overview--showcase')} target="_top">공통 컴포넌트</a>
       </header>
       <div className={styles.intro}>
@@ -201,4 +244,5 @@ function WorkflowsPage() {
 }
 
 export const Workflows = meta.story({ name: '업무별 둘러보기', render:() => <WorkflowsPage /> })
+export const DesignGuide = meta.story({ name: '디자인 가이드', render:() => <DesignGuidePage /> })
 export const Showcase = meta.story({ name: '공통 컴포넌트' })
