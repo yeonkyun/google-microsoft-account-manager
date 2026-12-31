@@ -83,6 +83,8 @@
   width: 100%; margin: 0; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 4px;
   background: linear-gradient(var(--orbit-line) 0 0) left bottom 29px / 100% 1px no-repeat;
 }
+.chart > div { min-height: 100px; display: grid; justify-items: center; align-content: end; gap: 10px; padding-bottom: 8px; box-sizing: border-box; }
+.plans > div { display: grid; align-content: center; gap: 12px; min-height: 62px; }
 .chart button {
   display: grid; align-content: end; justify-items: center; gap: 4px; min-height: 100px;
   color: var(--orbit-muted); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums;
@@ -133,12 +135,13 @@
     display: grid; align-items: center; grid-template-columns: auto minmax(0,1fr); gap: 4px 12px; padding-block: 10px;
   }
   .dashboard [data-cards] > table tr > td { display: block; }
-  .tasks [data-cards] > table tbody tr { box-sizing: border-box; min-height: 62px; }
   .dashboard [data-cards] > table td > span { display: none; }
   .dashboard [data-cards] > table td > div { text-align: left; }
+  .tasks [data-cards] tr:where([data-state="loading"]) td:first-child, .expiry [data-cards] tr:where([data-state="loading"]) td:nth-child(n+3) { width: 74px; }
   .tasks [data-cards] tr td:last-child { display: none; }
   .expiry [data-cards] tr td:nth-child(2) { grid-column: 1; grid-row: 2; }
   .expiry [data-cards] > table tr:has(td) { grid-template-columns: minmax(0,1fr) auto; }
+  .dashboard .tasks [data-cards] > table tbody tr { box-sizing: border-box; min-height: 62px; }
   .expiry [data-cards] > table td:nth-child(even) > div { font-size: 13px; }
   .expiry [data-cards] > table td:nth-child(n+3) > div { text-align: right; }
 }

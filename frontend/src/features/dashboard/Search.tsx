@@ -1,3 +1,4 @@
+import {Skeleton} from '../../shared/ui/Skeleton'
 import {useQuery} from '@tanstack/react-query'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import { useLocation } from 'react-router'
@@ -97,24 +98,25 @@ function ResultsTable({query}:{query:string}) {
   if (error || accounts.error) return <div role="alert">검색에 실패했습니다. <Button onClick={() => {
     void refetch(); void accounts.refetch()
   }}>다시 검색</Button></div>
-  if (!data || !accounts.data) return <p role="status">검색 중입니다.</p>
-  const buyers = data.filter(b => matches(b,query))
-  const total = accounts.data.totalElements
+  const buyers = (data || []).filter(b => matches(b,query))
+  const total = accounts.data?.totalElements ?? 0
   const current = Math.max(1,Math.min(page,Math.ceil(buyers.length/8)))
   function names(a:Account) {
     return a.plans.map(p => p.name).join(' · ') || '없음'
   }
   return <div className={s.page}>
     <div className={s.heading}>
-      <div><h1>‘{query}’ 검색 결과</h1><p role="status" className={s.muted}>구매자 {buyers.length}명 · 관리 계정 {total}개</p></div>
+      <div><h1>‘{query}’ 검색 결과</h1><p role="status" className={s.muted}>
+        {isPending || accounts.isPending ? <Skeleton width={160} /> : `구매자 ${buyers.length}명 · 관리 계정 ${total}개`}
+      </p></div>
       <Link to="/" className={s.secondary}>대시보드</Link>
     </div>
-    <DataTable title="구매자" columns={tablet ? tabletBuyers : columns} cardColumns={buyerCards} rows={buyers.slice((current-1)*8,current*8)}
+    <DataTable title="구매자" loading={isPending} columns={tablet ? tabletBuyers : columns} cardColumns={buyerCards} rows={buyers.slice((current-1)*8,current*8)}
       actions={<Link to="/buyers">구매자 목록 ›</Link>} emptyText="일치하는 구매자가 없습니다."
       details={{openId:expanded,onChange:id => set({...state,expanded:id || ''}),render:b => <Summary buyer={b} />}}
       footer={<TablePagination page={current} size={8} totalElements={buyers.length}
         onPageChange={page => set({...state,page,expanded:''})} />} />
-    <DataTable title="관리 계정" actions={<Link to="/accounts">계정 목록 ›</Link>} rows={accounts.data.items}
+    <DataTable title="관리 계정" actions={<Link to="/accounts">계정 목록 ›</Link>} loading={accounts.isPending} rows={accounts.data?.items || []}
       cardColumns={[
         {header:'계정',cell:a => <Link to={`/accounts/${a.id}`} title={a.email}>
           <span className={s.caption}><span><strong>{a.email}</strong></span></span>
