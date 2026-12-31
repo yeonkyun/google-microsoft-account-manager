@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useCollection } from '../../app/useCollection'
 import { timestamp } from '../../shared/dates'
+import { type List, listNames } from '../../shared/spreadsheet'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
 import { SelectField, TextField } from '../../shared/ui/Field'
@@ -15,6 +16,8 @@ export type Activity = {
 
 const initial = { search:'', action:'', start:'', end:'' }
 
+const item = (e:Activity) => e.action === '내보내기' && Object.hasOwn(listNames,e.item) ? listNames[e.item as List] : e.item
+
 export function ActivityLog() {
   const { data, isPending, refetch, error } = useCollection<Activity>('/activity')
   const [values,set] = useState(initial)
@@ -25,7 +28,7 @@ export function ActivityLog() {
   const results = data?.filter(e => {
     const date = timestamp(e.time).slice(0,10)
     return (!action || action === e.action) && (!start || date >= start) && (!end || date <= end) &&
-      [e.actor,e.item,e.target].some(field => field.toLowerCase().includes(search.trim().toLowerCase()))
+      [e.actor,item(e),e.item,e.target].some(field => field.toLowerCase().includes(search.trim().toLowerCase()))
   }) || []
   const badge = (e:Activity) => <StatusBadge tone={e.action === '삭제' ? 'danger' : 'neutral'}>{e.action}</StatusBadge>
   return <div className={s.page}>
@@ -45,7 +48,7 @@ export function ActivityLog() {
       </>}
       cardColumns={[
         {header:'항목과 대상 번호',cell:e => <>
-          <strong>{e.item}</strong>
+          <strong>{item(e)}</strong>
           <span className={s.caption}><span title={e.target}>대상 {e.target}</span></span>
           <span className={s.caption}>{timestamp(e.time)}</span>
         </>},
@@ -55,7 +58,7 @@ export function ActivityLog() {
         { header:'시각', min:166, max:241, cell:e => timestamp(e.time) },
         { header:'작업자', min:105, max:183, cell:e => e.actor },
         { header:'대상 번호', min:168, max:400, cell:e => <span title={e.target}>{e.target}</span> },
-        { header:'항목', min:134, max:260, cell:e => e.item },
+        { header:'항목', min:134, max:260, cell:item },
         { header:'작업', min:105, max:168, cell:badge },
       ]}
       footer={<TablePagination page={page} size={size} totalElements={results.length} onPageChange={move} />}

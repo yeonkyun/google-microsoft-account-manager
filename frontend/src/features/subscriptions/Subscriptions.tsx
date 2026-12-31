@@ -118,9 +118,9 @@ export function SubscriptionDetail() {
     <LoadingHeader title="구독 상세" subtitle={<Skeleton width={176} />} actions={['구독 목록','요금제 보기','구독 수정']} />
     <div className={s.split}>
       <div className={s.page}>
-        <LoadingPanel title="결제와 제공 기간" labels={['공유 방식','구독 시작일','확보한 이용일','다음 결제일','공급사 비용','유지 계획','실제 종료일']} />
-        <LoadingPanel title="구독비 내역" />
-        <LoadingPanel title="증빙 파일" />
+        <LoadingPanel title="결제와 제공 기간" labels={['공유 방식','구독 시작일','확보한 이용일','다음 결제일','공급사 비용','유지 계획','실제 종료일','구매자 월 이용료']} />
+        <LoadingPanel title="구독비 내역" action="구독비 기록" />
+        <LoadingPanel title="증빙 파일" action="파일 업로드" />
       </div>
       <LoadingPanel title="구독 일정" />
     </div>
@@ -151,7 +151,7 @@ export function SubscriptionDetail() {
         <dl className={s.values}>
           {plan.workspace && <div><dt>워크스페이스</dt><dd>{row.workspaceName}</dd></div>}
           {row.tiers.map(t => <div key={t.id}><dt>{t.name}</dt><dd>{t.count}석 {plan.perSeat && ` · ${money(t.cost,plan.currency)} / 석`}</dd></div>)}
-          <div><dt>공유 방식</dt><dd>{modes[plan.mode]} · {shareLabel(row)}</dd></div>
+          <div><dt>공유 방식</dt><dd>{modes[plan.mode]}</dd></div>
           <div><dt>구독 시작일</dt><dd>{row.start}</dd></div>
           <div><dt>확보한 이용일</dt><dd>{row.paidThrough}까지</dd></div>
           <div><dt>다음 결제일</dt><dd>{row.nextBill || '미정'} · {row.cycle === 12 ? '매년':'매월'}</dd></div>

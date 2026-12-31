@@ -721,6 +721,26 @@ test('작은 화면에서 프로필 계정은 순서와 구독을 유지하고 �
   await expect(page.getByRole('link',{name:'계정 수정'})).toBeVisible()
 })
 
+test('모바일 구독 상세는 결제 정보 안에서 월 이용료와 비용 버튼의 자리를 유지한다',async ({page}) => {
+  const positions = []
+  for (const id of ['plans--schedules-loading','plans--benefit']) {
+    await page.setViewportSize({width:320,height:760})
+    await story(page,id)
+    const record = page.getByText('구독비 기록',{exact:true})
+    if (id==='plans--schedules-loading') await expect(record).toBeDisabled()
+    else await expect(record).toBeEnabled()
+    const label = page.getByText('구매자 월 이용료',{exact:true})
+    await expect(label).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const panel = await page.getByRole('heading',{name:'결제와 제공 기간'}).boundingBox()
+    const button = await record.boundingBox()
+    if (!panel || !button) throw Error('결제 정보와 구독비 버튼을 찾지 못했습니다.')
+    positions.push([button.x-panel.x,button.y-panel.y])
+    expect(await label.evaluate(el => el.clientHeight<=parseFloat(getComputedStyle(el).lineHeight)+1)).toBe(true)
+  }
+  expect(positions[0]).toEqual(positions[1])
+})
+
 test('모바일 요금제는 통화와 두 요금을 보여주고 행 전체에서 수정 화면을 연다',async ({page}) => {
   await page.setViewportSize({width:390,height:844})
   await story(page,'plans--catalog')

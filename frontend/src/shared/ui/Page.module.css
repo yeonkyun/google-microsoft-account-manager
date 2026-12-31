@@ -126,7 +126,7 @@ object.viewer { height: 60dvh; }
 .drop:focus-within { outline: 2px solid var(--orbit-main); outline-offset: 3px; }
 .file::file-selector-button { padding: 10px 12px; background: var(--orbit-lav); color: var(--orbit-dark); border: 0; border-radius: 8px; cursor: pointer; }
 .values { margin: 0; min-width: 0; }
-.values > div { display: grid; grid-template-columns: minmax(90px, 25%) minmax(0, 1fr); align-items: center; min-height: 46px; }
+.values > div { display: grid; grid-template-columns: minmax(108px, 25%) minmax(0, 1fr); align-items: center; min-height: 46px; }
 .values dt { color: var(--orbit-muted); }
 .values dd { margin: 0; justify-self: start; min-width: 0; max-width: 100%; }
 .check { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; min-height: 44px; cursor: pointer; }
