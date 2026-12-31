@@ -35,7 +35,7 @@ export function PriceSummary({item:q,showAmount=true}:{item:Quote;showAmount?:bo
     <div className={s.heading}><strong>{q.name}</strong>{q.months}개월</div>
     <div className={s.heading}>월 {won(q.monthlyWon)} × {q.months}개월{q.deduction > 0 && <strong>{won(q.base)}</strong>}</div>
     {q.deduction > 0 && <div className={s.heading}>첫 회차 {q.days}일 차감<strong>−{won(q.deduction)}</strong></div>}
-    <p className={s.muted}>{q.start} ~ {q.end}{q.firstEnd !== q.end && ` (첫 회차 종료 ${q.firstEnd})`}</p>
+    <p className={s.muted}>{q.start} ~ {q.end}{q.firstEnd !== q.end && <><br />(첫 회차 종료 {q.firstEnd})</>}</p>
     {showAmount && <h2>안내 금액 {won(q.amount)}</h2>}
   </div>
 }

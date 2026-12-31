@@ -3,6 +3,9 @@
 .progress { display: flex; gap: 5px; }
 .progress span { flex: 1; height: 5px; background: var(--orbit-edge); border-radius: 4px; }
 .progress [data-complete="true"] { background: var(--orbit-main); }
+.form [data-contact] > [aria-busy="true"] { font-size: 13px; line-height: 19px; }
+.form [data-contact] > button,
+.form [data-contact] > [aria-busy="true"] > span { min-height: 44px; }
 .payment { display: contents; }
 .footer {
   display: flex;

@@ -669,6 +669,15 @@ test('정산에서 거래의 날짜와 대상, 부호가 있는 금액과 상태
   const row = page.getByRole('table',{name:'거래 내역'}).locator('tbody tr:not([data-state=loading])').first()
   await expect(row.locator('td')).toHaveCount(5)
   const cells = await row.locator('td').allTextContents()
+  const search = await page.getByRole('searchbox',{name:'거래 검색'}).evaluate(el => el.getBoundingClientRect().left)
+  for (const cell of [page.getByRole('columnheader',{name:'거래일'}),row.locator('td').first()]) {
+    const start = await cell.evaluate(el => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return range.getBoundingClientRect().left
+    })
+    expect(start).toBeCloseTo(search,0)
+  }
   for(const width of [320,390,430]) {
     await page.setViewportSize({width,height:844})
     await expect(row.locator('td')).toHaveCount(2)
@@ -1452,6 +1461,35 @@ test('통합 검색에서는 구매자 요약을 계속 열고 닫을 수 있다
   await expect(selected).toHaveAttribute('aria-expanded','false')
 })
 
+test('구매자 등록의 채널 추가 버튼과 입력 높이가 같고 도움말은 라벨 곁에 표시한다',async ({page}) => {
+  await page.setViewportSize({width:1920,height:945})
+  await story(page,'buyers--enroll')
+  const select = page.getByRole('combobox',{name:'연락 채널'})
+  await select.selectOption('sms')
+  const phone = page.getByRole('textbox',{name:/전화번호/})
+  const add = page.getByRole('button',{name:'채널 추가'})
+  const help = page.getByRole('button',{name:'초대 이메일 도움말'})
+  for (const width of [1920,1280,820,390,320]) {
+    await page.setViewportSize({width,height:844})
+    const rect = (el:Element) => el.getBoundingClientRect().height
+    expect(await add.evaluate(rect)).toBe(await phone.evaluate(rect))
+    expect(await add.evaluate(rect)).toBe(await select.evaluate(rect))
+    if (width >= 1280) {
+      const top = (el:Element) => el.getBoundingClientRect().top
+      expect(await add.evaluate(top)).toBeCloseTo(await select.evaluate(top),0)
+    }
+    const label = await page.getByText('초대 이메일',{exact:true}).evaluate(el => el.getBoundingClientRect().right)
+    const icon = await help.locator('svg').evaluate(el => el.getBoundingClientRect().left)
+    expect(icon - label).toBeCloseTo(4,0)
+    await help.click()
+    const tip = page.getByRole('tooltip')
+    await expect(tip).toBeInViewport({ratio:1})
+    expect(await tip.evaluate(rect)).toBe(40)
+    await page.keyboard.press('Escape')
+    await expect(tip).toBeHidden()
+  }
+})
+
 test('모바일 구매자 등록은 단계와 화면 폭이 바뀌어도 입력을 보존하고 마지막에만 금액을 확인한다',async ({page}) => {
   await page.setViewportSize({width:390,height:844})
   await story(page,'buyers--enroll')
@@ -1474,6 +1512,9 @@ test('모바일 구매자 등록은 단계와 화면 폭이 바뀌어도 입력�
   const quoteBottom = await page.getByText('예상 청구액').evaluate(el => el.getBoundingClientRect().bottom)
   expect(quoteBottom).toBeLessThanOrEqual(await payment.evaluate(el => el.getBoundingClientRect().top))
   await payment.click()
+  const period = page.locator('p').filter({hasText:'(첫 회차 종료'})
+  await expect(period).toBeVisible()
+  expect(await period.innerText()).toMatch(/^\d{4}-\d{2}-\d{2} ~ \d{4}-\d{2}-\d{2}\n\(첫 회차 종료 \d{4}-\d{2}-\d{2}\)$/)
   await page.getByRole('checkbox',{name:'입금을 확인했습니다'}).check()
   const memo = page.getByRole('textbox',{name:'입금 메모'})
   await memo.fill('이메일 추후 확인')
@@ -1575,6 +1616,7 @@ test('연장 확정 버튼은 좁은 화면에서도 보이고 키보드 입력�
   await story(page,'buyers--renew')
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading',{name:'연장 합계 7,800원'})).toBeVisible()
+  await expect(dialog.getByText('(4,800원 + 3,000원) × 1개월')).toBeVisible()
   const confirm = dialog.getByRole('button',{name:'입금 및 연장 확정'})
   await expect(confirm).toBeDisabled()
   await dialog.getByRole('checkbox',{name:'입금을 확인했습니다'}).check()
