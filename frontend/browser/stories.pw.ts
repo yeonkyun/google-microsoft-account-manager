@@ -17,6 +17,26 @@ async function checkLayout(page:Page) {
   expect(violations.map(v => [v.id,v.nodes.map(n => n.target)])).toEqual([])
 }
 
+test('버튼 크기는 PC 미리보기 폭에 영향받지 않고 터치 기기에서만 커진다',async ({page,browser,baseURL}) => {
+  const heights = (p:Page) => p.getByRole('button',{name:'구매자 등록'})
+    .evaluateAll(items => items.map(el => el.getBoundingClientRect().height))
+  await story(page,'button--sizes')
+  for (const width of [1920,1140,320]) {
+    await page.setViewportSize({width,height:945})
+    await expect.poll(() => heights(page)).toEqual([32,40,48])
+  }
+  await checkLayout(page)
+  const context = await browser.newContext({baseURL,hasTouch:true,viewport:{width:320,height:720}})
+  try {
+    const touch = await context.newPage()
+    await story(touch,'button--sizes')
+    await expect.poll(() => heights(touch)).toEqual([44,44,48])
+    await checkLayout(touch)
+  } finally {
+    await context.close()
+  }
+})
+
 test('접속 상태를 기다리는 동안 로그인 카드 위치가 유지되고 업무 링크를 노출하지 않는다',async ({page}) => {
   for (const width of [320,390,820,1920]) {
     await page.setViewportSize({width,height:width === 820 ? 1180 : 945})

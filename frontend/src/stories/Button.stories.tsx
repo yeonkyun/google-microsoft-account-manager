@@ -1,14 +1,38 @@
 import preview from '../../.storybook/preview'
 import { Button } from '../shared/ui/Button'
+import styles from './Button.module.css'
+
+const sizes = [
+  ['small', '작게'],
+  ['medium', '기본'],
+  ['large', '크게'],
+] as const
 
 const meta = preview.meta({
   title: 'Orbit/Button',
   component: Button,
-  args: { children: '저장', variant: 'primary', loading: false, disabled: false },
+  args: { children: '저장', variant: 'primary', size: 'medium', loading: false, disabled: false },
   argTypes: {
     variant: { control: 'inline-radio', options: ['primary', 'secondary', 'soft', 'danger'] },
+    size: { control: 'inline-radio', options: sizes.map(([size]) => size) },
     children: { control: 'text' },
   },
+})
+
+export const Sizes = meta.story({
+  name: '크기 비교',
+  args: { children: '구매자 등록' },
+  parameters: { controls: { exclude: ['size'] } },
+  render: args => (
+    <dl className={styles.sizes}>
+      {sizes.map(([size, label]) => (
+        <div key={size}>
+          <dt>{label} <code>{size}</code></dt>
+          <dd><Button {...args} size={size} /></dd>
+        </div>
+      ))}
+    </dl>
+  ),
 })
 
 export const Primary = meta.story({ name: '기본' })
