@@ -98,7 +98,7 @@ export function Cash() {
             {header:'금액과 상태',cell:r => <div className={s.rowMeta}>{amount(r)}<small>{r.status}</small></div>},
           ]}
           columns={[
-            {header:'거래일',min:80,max:153,align:'center',cell:r => <time dateTime={r.date}>{r.date.slice(5).replace('-','.')}</time>},
+            {header:'거래일',min:80,max:153,cell:r => <time dateTime={r.date}>{r.date.slice(5).replace('-','.')}</time>},
             {header:'구분',min:82,max:132,align:'center',cell:r => <StatusBadge tone={r.type === '입금' ? 'success':r.type === '환불' ? 'danger':'neutral'}>{r.type}</StatusBadge>},
             {header:'대상',min:190,max:475,cell:r => <span title={r.target}>{r.target}</span>},
             {header:'거래 금액',min:110,max:182,align:'right',cell:amount},

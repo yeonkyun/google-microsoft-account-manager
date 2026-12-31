@@ -34,18 +34,31 @@
 .duration label:hover { background: var(--orbit-subtle); }
 .duration label:has(:checked) { color: var(--orbit-dark); border-color: var(--orbit-main); background: var(--orbit-lav); }
 .duration label:has(:focus-visible) { outline: 2px solid var(--orbit-main); outline-offset: 2px; }
-h2.total {
+.total {
+  background: var(--orbit-lav);
+  color: var(--orbit-dark);
+  padding: 12px 16px;
+  border-radius: var(--radius-control);
+  font-variant-numeric: tabular-nums;
+}
+.total h2 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  background: var(--orbit-lav);
-  color: var(--orbit-dark);
-  padding: 12px 16px;
-  border-radius: var(--radius-control);
+  font-size: 16px;
+  line-height: 24px;
 }
-.total strong { font-size: 22px; }
+.total strong { font-size: 20px; }
+.total p {
+  margin-top: 4px;
+  text-align: right;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--orbit-muted);
+  word-break: keep-all;
+}
 .correction summary { font-size: 13px; }
 .preview { position: relative; display: grid; }
 .preview > button { position: absolute; top: 0; right: 0; }

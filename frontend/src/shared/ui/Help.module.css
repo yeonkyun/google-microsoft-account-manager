@@ -1,18 +1,24 @@
 .help { display: flex; flex: none; align-items: center; }
 .help button {
   display: grid;
-  place-items: center;
+  place-items: center start;
   width: 32px;
   height: 32px;
-  padding: 0;
+  padding: 0 4px;
   background: transparent;
   border: none;
   border-radius: 50%;
   color: var(--orbit-muted);
   cursor: help;
 }
-.help button:hover, .help button:focus-visible { color: var(--orbit-dark); background: var(--orbit-lav); }
-.help button:focus-visible { outline: 2px solid var(--orbit-main); }
+.help button:is(:hover, :focus-visible) svg {
+  color: var(--orbit-dark);
+  background: var(--orbit-lav);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--orbit-lav);
+}
+.help button:focus-visible { outline: none; }
+.help button:focus-visible svg { outline: 2px solid var(--orbit-main); outline-offset: 2px; }
 .help [role="tooltip"] {
   position: fixed;
   z-index: 20;
@@ -27,6 +33,7 @@
   text-align: left;
   word-break: keep-all;
   white-space: normal;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 @media (max-width: 1279px), (pointer: coarse) {

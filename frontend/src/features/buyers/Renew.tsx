@@ -35,6 +35,8 @@ export function Renew({buyer,groups,initialId,close}:{
   const chosen = terms.filter(t => ids.includes(t.id) && !due.includes(t))
   const lines = chosen.map(t => renewal(t,groups,months,starts[t.id])).filter((l):l is Extension => !!l)
   const total = lines.reduce((n,q) => n+q.amount,0)
+  const rates = lines.map(line => won(line.monthlyWon)).join(' + ')
+  const credit = lines.reduce((sum,line) => sum+line.credit,0)
   const invalid = chosen.length !== lines.length || !lines.length || !Number.isSafeInteger(total)
   const message = !invalid && notice.data && renewalMessage(notice.data.template ?? defaultMessage,buyer.contacts[0].value,
     lines.map((line,i) => ({...line,expiry:chosen[i].end})))
@@ -89,7 +91,10 @@ export function Renew({buyer,groups,initialId,close}:{
       {custom && <TextField label="개월 수" type="number" required min={1} max={12} value={months || ''}
         onChange={e => { pay(false); duration(Number(e.target.value)) }} hint="1~12개월 사이로 입력하세요." />}
       {invalid ? <p role="status">연장 가능한 구독과 기간을 선택하세요.</p> :
-        <h2 className={r.total} aria-live="polite">연장 합계 <strong>{won(total)}</strong></h2>}
+        <div className={r.total} aria-live="polite" aria-atomic="true">
+          <h2>연장 합계 <strong>{won(total)}</strong></h2>
+          <p>{lines.length > 1 ? `(${rates})`:rates} × {months}개월{credit > 0 && ` − ${won(credit)}`}</p>
+        </div>}
       {chosen.length > 0 && <details className={r.correction}>
         <summary>연장 시작일 조정</summary>
         <div className={s.page}>

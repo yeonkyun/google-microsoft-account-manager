@@ -43,7 +43,7 @@ export function Identify({buyers,groups,selected,select,choice,choose}:{
     <div className={s.fields}>
       <TextField key={selected?.id || 'new'} label="입금자명" defaultValue={selected?.payer} required name="payer" maxLength={80} />
       <TextField label="초대 이메일" name="email" value={seat?.email ?? email} type="email" readOnly={!!seat}
-        onChange={e => setEmail(e.target.value)} help={seat ? '기존 초대와 가입 상태를 유지합니다.':'입금이 먼저라면 상세에서 나중에 등록할 수 있습니다.'} />
+        onChange={e => setEmail(e.target.value)} help={seat ? '기존 초대와 가입 상태를 유지합니다.':'입금 후 구매자 상세에서 등록해도 됩니다.'} />
     </div>
     {(selected || known.length > 0 || manual.length > 0) && <label className={s.check}>
       {selected ? '기존 정보와 대조해 같은 구매자로 확인했습니다.':known.length ? '별개의 구매자로 확인했습니다.':'가족 명단과 대조했습니다.'}
