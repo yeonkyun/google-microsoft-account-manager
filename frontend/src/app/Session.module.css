@@ -1,5 +1,3 @@
-@import "../shared/styles/tokens.css";
-
 .page {
   min-height: 100dvh;
   display: grid;

@@ -34,7 +34,7 @@ export function ReminderSettings() {
     if (saved) { edit(undefined); show(`${saved.name} 알림을 저장했습니다.`) }
   }
   const planCount = (r:Reminder) => plans.isPending ? <Skeleton width={60} /> : plans.data ? `${plans.data.filter(p => p.reminderIds.includes(r.id)).length}개` : '—'
-  const change = (r:Reminder) => <Button variant="secondary" aria-label={`${r.name} 수정`} onClick={() => begin(r)}>수정</Button>
+  const status = (r:Reminder) => r.active ? '켜짐' : '꺼짐'
   return <div className={s.page}>
     <SettingsTabs description="오늘 할 일에 표시할 항목과 시점을 정합니다." />
     {notice && <p role="status" className={s.success}>{notice}</p>}
@@ -43,25 +43,25 @@ export function ReminderSettings() {
         {(isPending || buyer) && <section className={s.panel} aria-busy={isPending || undefined}>
           <div className={s.heading}>
             <h2>구매자 만료 알림</h2>
-            <Button variant="secondary" aria-label="만료 알림 수정" disabled={!buyer} onClick={() => buyer && begin(buyer)}>수정</Button>
+            <Button size="small" variant="secondary" aria-label="만료 알림 수정" disabled={!buyer} onClick={() => buyer && begin(buyer)}>수정</Button>
           </div>
-          <p>{!buyer ? <Skeleton width={184} /> : buyer.active ? `만료 ${when(buyer)} · 구매자별 한 번 표시` : '꺼짐'}</p>
+          <p>{!buyer ? <Skeleton width={184} /> : buyer.active ? `만료 ${when(buyer)} 구매자별로 한 번 표시합니다.` : '꺼짐'}</p>
         </section>}
         <DataTable title="운영 계정의 구독 알림" rows={data?.filter(r => r.kind !== 'buyer') || []}
+          rowAction={r => ({label:`${r.name} 수정`,onClick:() => begin(r)})}
           actions={<Button onClick={() => begin('new')}>알림 추가</Button>}
           cardColumns={[
             {header:'알림과 표시 조건',cell:r => <>
               <strong>{r.name}</strong>
-              <span className={s.caption}>{when(r)} · 요금제 {planCount(r)} · {r.active ? '켜짐':'꺼짐'}</span>
+              <span className={s.caption}>{when(r)} (요금제 {planCount(r)})</span>
             </>},
-            {header:'편집',cell:change},
+            {header:'사용',cell:status},
           ]}
           columns={[
             { header:'알림 이름', min:149, max:412, cell:r => r.name },
             { header:'표시 시점', min:116, max:260, cell:when },
             { header:'연결된 요금제', min:116, max:230, cell:planCount },
-            { header:'사용', min:74, max:110, cell:r => r.active ? '켜짐' : '꺼짐' },
-            { header:'동작', min:86, max:95, cell:change },
+            { header:'사용', min:74, max:110, cell:status },
           ]}
           loading={isPending} error={error ? {message:'알림 조회에 실패했습니다.',retry:() => void refetch()}:undefined}
           footer="알림을 꺼도 저장한 날짜는 유지됩니다. 구매자에게 자동으로 발송하지 않습니다." />

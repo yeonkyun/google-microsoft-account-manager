@@ -20,8 +20,10 @@ export function Platforms() {
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const dirty = name !== (edit?.name || '')
 
   function start(item?: Platform) {
+    if (item && item.id === edit?.id) return input.current?.focus()
     setEdit(item)
     setName(item?.name || '')
     setNotice('')
@@ -50,16 +52,14 @@ export function Platforms() {
     { header: '플랫폼', min: 130, max: 500, cell: item => <strong title={item.name}>{item.name}</strong> },
     { header: '관리 상태', min: 125, max: 246, cell: item => item.id === platform.id
       ? <StatusBadge tone="selected">선택 중</StatusBadge>
-      : <Button disabled={busy} variant="secondary" onClick={() => choose(item.id)}>전환</Button> },
-    { header: '관리', min: 90, max: 100, align: 'right', cell: item =>
-      <Button variant="secondary" disabled={busy} aria-label={`${item.name} 이름 수정`}
-        onClick={() => start(item)}>수정</Button> },
+      : <Button disabled={busy || dirty} size="small" variant="secondary" aria-label={`${item.name} 전환`} onClick={() => choose(item.id)}>전환</Button> },
   ]
   return (
     <div className={s.page}>
-      <SettingsTabs description="플랫폼을 등록하고 관리할 서비스를 선택하세요." />
+      <SettingsTabs description={`${options.length}개 플랫폼 중 관리할 서비스를 선택하세요.`} />
       <div className={s.split}>
-        <DataTable title={`등록한 플랫폼 ${options.length}개`} rows={options}
+        <DataTable title={`등록한 플랫폼 ${options.length}개`} heading="hidden" rows={options}
+          rowAction={item => ({label:`${item.name} 이름 수정`,title:item.name,onClick:() => start(item),disabled:busy || (dirty && item.id !== edit?.id)})}
           rowState={item => item.id === platform.id ? 'selected' : undefined}
           columns={columns} cardColumns={columns} />
         <form className={s.panel} onSubmit={event => { event.preventDefault(); void save() }}>
@@ -68,7 +68,7 @@ export function Platforms() {
             placeholder="예) OpenAI" disabled={busy} hint={edit ? '이름을 바꿔도 연결된 계정과 구독은 유지됩니다.' : '이름만 입력하면 바로 계정을 등록할 수 있습니다.'}
             onChange={event => { setName(event.currentTarget.value); setError(''); setNotice('') }} />
           <div className={s.actions}>
-            {edit && <Button variant="secondary" disabled={busy} onClick={() => start()}>취소</Button>}
+            {(edit || dirty) && <Button variant="secondary" disabled={busy} onClick={() => start()}>취소</Button>}
             <Button type="submit" loading={busy}>{edit ? '변경 저장' : '플랫폼 추가'}</Button>
           </div>
           {notice && <p className={s.success} role="status">{notice}</p>}

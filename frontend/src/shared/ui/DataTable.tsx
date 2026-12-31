@@ -1,10 +1,12 @@
 import { Fragment, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Link } from '../../app/links'
 import { Button } from './Button'
 import { LoadingStatus, Skeleton } from './Skeleton'
 import styles from './DataTable.module.css'
 import s from './Page.module.css'
 import closedIcon from './icons/row-closed.svg'
 import openIcon from './icons/row-open.svg'
+import nextIcon from './icons/metric-details.svg'
 
 export type TableColumn<Row> = {
   header: string
@@ -35,9 +37,18 @@ export function RowChoice({ label, description, radioGroup, ...input }: RowChoic
   )
 }
 
+type RowAction = {label:string; title?:string} & ({to:string; state?:unknown} | {onClick:() => void; disabled?:boolean})
+
+function RowChevron({label,...action}:RowAction) {
+  const icon = <img src={nextIcon} width="6" height="11" alt="" />
+  return 'to' in action
+    ? <Link className={styles.rowAction} aria-label={label} {...action}>{icon}</Link>
+    : <button className={styles.rowAction} type="button" aria-label={label} {...action}>{icon}</button>
+}
+
 type TableProps<Row extends { id: string | number }> = {
   title: string
-  heading?: 'h1'|'h2'
+  heading?: 'h1'|'h2'|'hidden'
   description?: ReactNode
   hint?: ReactNode
   actions?: ReactNode
@@ -57,11 +68,12 @@ type TableProps<Row extends { id: string | number }> = {
   loadingRows?: number
   error?: { message: string; retry: () => void }
   emptyText?: string
+  rowAction?: (row: Row) => RowAction | undefined
   rowState?: (row: Row) => 'selected' | 'excluded' | undefined
 }
 
 export function DataTable<Row extends { id: number | string }>({
-  title, heading:Heading = 'h2', description, hint, actions, tools, filters, footer, columns, cardColumns, rows, summary, rowState, details,
+  title, heading:Heading = 'h2', description, hint, actions, tools, filters, footer, columns, cardColumns, rows, summary, rowState, rowAction, details,
   loading, loadingRows, error, emptyText = '표시할 항목이 없습니다.',
 }: TableProps<Row>) {
   const heading = useId()
@@ -105,7 +117,7 @@ export function DataTable<Row extends { id: number | string }>({
   const fields = filters && <div className={styles.filters}>{filters}</div>
   const ready = !loading && !error && rows.length > 0
   const isPage = Heading === 'h1'
-  const titleBar = (
+  const titleBar = Heading !== 'hidden' && (
     <header className={isPage ? s.heading : undefined}>
       <div>
         <Heading id={heading}>{title}</Heading>
@@ -123,7 +135,8 @@ export function DataTable<Row extends { id: number | string }>({
         <div className={styles.tools}>{tools}</div>
       </div> : fields}
       {loading && <LoadingStatus>{`${title} 목록을 불러오는 중입니다.`}</LoadingStatus>}
-      <table aria-labelledby={heading} aria-busy={loading || undefined}>
+      <table aria-labelledby={titleBar ? heading : undefined} aria-label={titleBar ? undefined : title}
+        aria-busy={loading || undefined} data-navigable={rowAction ? true : undefined}>
         <thead>
           <tr ref={header}>
             {cells.map(({ header, style, sort }) => (
@@ -148,6 +161,7 @@ export function DataTable<Row extends { id: number | string }>({
           )}
           {ready && rows.map(row => {
             const open = details?.openId === row.id
+            const action = rowAction?.(row)
             return (
               <Fragment key={row.id}>
                 <tr className={cards ? styles.card : undefined} data-state={open ? 'selected' : rowState?.(row)}>
@@ -166,6 +180,7 @@ export function DataTable<Row extends { id: number | string }>({
                           <div>{cell(row)}</div>
                         </>
                       )}
+                      {action && index === cells.length - 1 && <RowChevron {...action} />}
                     </td>
                   ))}
                 </tr>
