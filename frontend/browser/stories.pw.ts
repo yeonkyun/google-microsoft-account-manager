@@ -859,7 +859,7 @@ test('PC에서 목록과 두 영역을 같이 보는 화면의 폭을 구분한�
       for (const width of [1280,1920,2180]) {
         await page.setViewportSize({width,height:945})
         await expect.poll(async () => {
-          const [client,actual] = await page.locator('main > :first-child').evaluate(el =>
+          const [client,actual] = await page.locator('main > :not(nav)').first().evaluate(el =>
             [document.documentElement.clientWidth,el.getBoundingClientRect().width])
           return actual - Math.min(maxWidth,client - sidebar - padding*2)
         },{message:`${id} ${width}px`}).toBe(0)

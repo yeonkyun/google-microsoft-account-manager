@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect } from 'react'
 import { useLocation, useMatch } from 'react-router'
+import { Breadcrumbs, breadcrumbs } from './Breadcrumbs'
 import { Link, NavLink } from './links'
 import mark from '../shared/ui/icons/orbit.svg'
 import compactPlus from '../shared/ui/icons/compact-plus.svg'
@@ -47,6 +48,8 @@ export function Navigation({ items, children, selector, tools, operator }: {
   operator?: ReactNode
 }) {
   const { pathname } = useLocation()
+  const steps = breadcrumbs(pathname,items)
+  const title = pathname==='/' ? items.find(item=>item.path==='/')?.title : steps.at(-1)?.title
   const viewport = useViewport()
   const registering = useMatch('/buyers/new')
   const addIcon = viewport === 'mobile' ? mobilePlus : compactPlus
@@ -57,9 +60,8 @@ export function Navigation({ items, children, selector, tools, operator }: {
       end={path === '/buyers' && !!registering} />
   })
   useEffect(() => {
-    const current = items.find(item => item.path === pathname)
-    document.title = current ? `${current.title} | Orbit` : 'Orbit'
-  }, [items, pathname])
+    document.title = title ? `${title} | Orbit` : 'Orbit'
+  }, [title])
   useEffect(() => {
     const resize = () => {
       const target = document.activeElement
@@ -97,7 +99,10 @@ export function Navigation({ items, children, selector, tools, operator }: {
         </Link>}
         <div className={styles.compact}>{operator}</div>
       </header>
-      <main id="content" className={styles.content} onFocus={({target}) => revealFocus(target)}>{children}</main>
+      <main id="content" className={styles.content} onFocus={({target}) => revealFocus(target)}>
+        <Breadcrumbs key={pathname} steps={steps} />
+        {children}
+      </main>
       {viewport === 'mobile' && <nav className={styles.dock} aria-label="빠른 이동">
         {shortcuts(['/', '/buyers', '/buyers/new', '/accounts', '/cash'])}
       </nav>}

@@ -8,7 +8,7 @@ export default defineConfig({
   forbidOnly: true,
   use: { locale:'ko-KR', timezoneId:'Asia/Seoul', reducedMotion:'reduce' },
   projects: [
-    {name:'storybook',testMatch:'**/stories.pw.ts',use:{baseURL:stories}},
+    {name:'storybook',testMatch:'**/*.pw.ts',testIgnore:'**/production.pw.ts',use:{baseURL:stories}},
     {name:'production',testMatch:'**/production.pw.ts',use:{baseURL:production}},
   ],
   webServer: [

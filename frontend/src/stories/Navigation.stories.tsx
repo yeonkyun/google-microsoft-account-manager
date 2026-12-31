@@ -6,6 +6,11 @@ const meta = preview.meta({
   parameters: { layout: 'fullscreen' },
 })
 
+export const Breadcrumbs = meta.story({
+  name:'계정 수정 경로 펼치기',
+  render: () => <Demo path="/accounts/1/edit" />,
+})
+
 export const Shortcuts = meta.story({
   name: '전체 메뉴',
   render: () => <Demo path="/menu" />,

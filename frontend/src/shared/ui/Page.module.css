@@ -1,7 +1,7 @@
 .page { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; gap: var(--space-16); grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1280px) {
-  main:has(> .wide) { padding-inline: var(--space-16); }
-  .page.wide { max-width: 1667px; }
+  main:has(> .wide) { padding-inline: var(--space-16); --route-width: 1667px; }
+  .page.wide { max-width: var(--route-width,1667px); }
 }
 .heading, .actions, .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .heading { justify-content: space-between; gap: 16px; }
