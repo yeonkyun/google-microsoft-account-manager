@@ -15,11 +15,10 @@ import { DataTable } from '../../shared/ui/DataTable'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { SelectField, TextAreaField, TextField } from '../../shared/ui/Field'
 import { AccountStatus } from '../../shared/ui/AccountStatus'
+import { Help, HelpHeading } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
 import { ArchiveButton } from './Archive'
 import { type Account, type AccountDetail, fields, needsAttention, statuses } from './model'
-
-const formHint = '구독과 브라우저 프로필은 나중에 연결할 수 있습니다.'
 
 export function AccountPage({ edit = false }: { edit?: boolean }) {
   const { id } = useParams()
@@ -30,7 +29,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
     queryKey: ['account', id], queryFn: () => request<AccountDetail>(`/accounts/${id}`),
   })
   if (isPending) return <div className={s.page}>
-    <LoadingHeader title={edit ? '계정 수정':'계정 상세'} subtitle={edit ? formHint : platform.name}
+    <LoadingHeader title={edit ? '계정 수정':'계정 상세'}
       actions={edit ? ['취소','변경 저장']:['목록으로','보관함으로 이동','계정 수정']} />
     {edit ? <div className={s.split}>
       <section className={s.panel}><h2>기본 정보</h2><LoadingField label="플랫폼" />
@@ -38,7 +37,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
       </section>
       <LoadingPanel title="신규 배정 허용" />
     </div> : <div className={s.split}>
-      <LoadingPanel title="계정 정보" labels={[...fields.map(([,label]) => label),'신규 배정','상태 확인']} />
+      <LoadingPanel title="계정 정보" labels={['플랫폼',...fields.map(([,label]) => label),'신규 배정','상태 확인']} />
       <div className={s.page}><LoadingPanel title="브라우저 프로필" /><LoadingPanel title="구독" /></div>
     </div>}
   </div>
@@ -61,7 +60,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
   return (
     <div className={s.page}>
       <div className={s.heading}>
-        <div><h1>{account.email}</h1><span className={s.muted}>{platform.name}</span></div>
+        <div><h1>{account.email}</h1></div>
         <div className={s.actions}>
           <Link className={s.secondary} to={`/accounts${search}`}>목록으로</Link>
           <ArchiveButton account={account} />
@@ -72,6 +71,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
         <section className={s.panel}>
           <div className={s.heading}><h2>계정 정보</h2><AccountStatus status={account.accountStatus} /></div>
           <dl className={s.values}>
+            <div><dt>플랫폼</dt><dd>{platform.name}</dd></div>
             {fields.map(([key, label]) => <div key={key}>
               <dt>{label}</dt><dd>{account[key] ? <CopyValue label={label} value={account[key]}
                 onCopy={() => request(`/accounts/${account.id}/copy`,{ field:key })} /> : '미등록'}</dd>
@@ -162,9 +162,7 @@ export function AccountForm({ account, refresh, refreshing }: { account?: Accoun
     <form className={s.page} onChange={() => { if (error && error.code !== 'VERSION_CONFLICT') clear() }}
       onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
       <div className={s.heading}>
-        <div><h1>{account ? '계정 수정' : '계정 등록'}</h1>
-          <p className={s.muted}>{formHint}</p>
-        </div>
+        <div><h1>{account ? '계정 수정' : '계정 등록'}</h1></div>
         <div className={s.actions}>
           <Link className={s.secondary} to={account ? `/accounts/${account.id}${search}` : `/accounts${search}`}>취소</Link>
           <Button type="submit" disabled={conflict} loading={busy}>{account ? '변경 저장' : '계정 저장'}</Button>
@@ -190,7 +188,7 @@ export function AccountForm({ account, refresh, refreshing }: { account?: Accoun
       </div>}
       <div className={s.split}>
         <section className={s.panel}>
-          <h2>기본 정보</h2>
+          <HelpHeading title="기본 정보">구독과 브라우저 프로필은 나중에 연결할 수 있습니다.</HelpHeading>
           <SelectField label="플랫폼" name="platformId" defaultValue={platform.id} disabled={!!account}>
             {options.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </SelectField>
@@ -207,11 +205,13 @@ export function AccountForm({ account, refresh, refreshing }: { account?: Accoun
           </div>
         </section>
         <section className={s.panel}>
-          <label className={s.check}>신규 배정 허용
-            <input type="checkbox" role="switch" aria-checked={allowed} name="allowNew"
-              checked={allowed} onChange={e => setAllowed(e.target.checked)} />
-          </label>
-          <p className={s.muted}>공유 설정, 남은 자리와 제공 기간을 함께 확인해 신규 후보로 표시합니다.</p>
+          <div className={s.withHelp}>
+            <label className={s.check}>신규 배정 허용
+              <input type="checkbox" role="switch" aria-checked={allowed} name="allowNew"
+                checked={allowed} onChange={e => setAllowed(e.target.checked)} />
+            </label>
+            <Help label="신규 배정 허용">공유 설정, 남은 자리와 제공 기간을 함께 확인해 신규 후보로 표시합니다.</Help>
+          </div>
           <SelectField label="확인한 계정 상태" name="accountStatus" value={status}
             onChange={e => { setStatus(e.target.value as Account['accountStatus']); setChecked(false) }}>
             {Object.entries(statuses).map(([key, value]) => <option key={key} value={key}>{value}</option>)}

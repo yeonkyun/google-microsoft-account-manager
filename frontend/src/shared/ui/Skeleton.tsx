@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { Button } from './Button'
 import s from './Page.module.css'
 import styles from './Skeleton.module.css'
@@ -7,9 +6,9 @@ export function Skeleton({ width = '100%', height = 12 }: { width?: number | str
   return <span className={styles.bar} aria-hidden="true" style={{ width, height }} />
 }
 
-export function LoadingHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions: string[] }) {
+export function LoadingHeader({ title, actions }: { title: string; actions: string[] }) {
   return <div className={s.heading} aria-busy="true">
-    <div><h1>{title}</h1>{subtitle && <p className={s.muted}>{subtitle}</p>}</div>
+    <div><h1>{title}</h1></div>
     <LoadingStatus>{`${title} 정보를 불러오는 중입니다.`}</LoadingStatus>
     <div className={s.actions} aria-hidden="true">
       {actions.map(action => <Button variant="secondary" key={action} disabled>{action}</Button>)}

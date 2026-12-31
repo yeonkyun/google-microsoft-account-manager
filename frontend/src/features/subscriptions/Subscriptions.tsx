@@ -9,6 +9,7 @@ import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import {Metric,MetricGroup} from '../../shared/ui/MetricGroup'
+import { HelpHeading } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { TablePagination } from '../../shared/ui/TablePagination'
@@ -52,7 +53,7 @@ export function Subscriptions() {
   function filter(change:Partial<typeof view>) { set({ ...view, ...change, page:1 }) }
   return <div className={s.page}>
     <div className={s.heading}>
-      <div><h1>구독 관리</h1><p className={s.muted}>{isPending ? <Skeleton width={144} /> : `계정 ${new Set(items.map(r => r.accountId)).size}개의 구독 ${items.length}건`}</p></div>
+      <div><h1>구독 관리</h1></div>
       <div className={s.actions}>
         <ExportButton kind="subscriptions" rows={items.map(s => ({id:s.id,label:`${s.email} ${planName(s.plan)}`}))} />
         <Link className={s.secondary} to="/plans">요금제 목록</Link>
@@ -65,6 +66,7 @@ export function Subscriptions() {
       </button>)}
     </MetricGroup>}
     <DataTable title="계정별 구독" heading="hidden" summary rows={items.slice((page-1)*size,page*size)}
+      description={`계정 ${new Set(items.map(r => r.accountId)).size}개의 구독 ${items.length}건`}
       rowAction={r => ({to:`/subscriptions/${r.id}`,label:`${r.email} ${planName(r.plan)} 상세`,title:`${r.email}\n${planName(r.plan)}`})}
       loading={isPending} error={error ? {message:'구독을 불러오지 못했습니다.',retry:() => void refetch()}:undefined}
       emptyText={all.length ? '일치하는 구독이 없습니다.':'등록한 구독이 없습니다.'}
@@ -115,10 +117,10 @@ export function SubscriptionDetail() {
   const { data, isPending, error, refetch } = useCollection<Subscription>('/subscriptions')
   const rules = useCollection<Reminder>('/reminders')
   if (isPending) return <div className={s.page}>
-    <LoadingHeader title="구독 상세" subtitle={<Skeleton width={176} />} actions={['구독 목록','요금제 보기','구독 수정']} />
+    <LoadingHeader title="구독 상세" actions={['구독 목록','요금제 보기','구독 수정']} />
     <div className={s.split}>
       <div className={s.page}>
-        <LoadingPanel title="결제와 제공 기간" labels={['공유 방식','구독 시작일','확보한 이용일','다음 결제일','공급사 비용','유지 계획','실제 종료일','구매자 월 이용료']} />
+        <LoadingPanel title="결제와 제공 기간" labels={['관리 계정','공유 방식','구독 시작일','확보한 이용일','다음 결제일','공급사 비용','유지 계획','실제 종료일','구매자 월 이용료']} />
         <LoadingPanel title="구독비 내역" action="구독비 기록" />
         <LoadingPanel title="증빙 파일" action="파일 업로드" />
       </div>
@@ -132,8 +134,7 @@ export function SubscriptionDetail() {
   const dates = reminderDates(row,rules.data || [])
   return <div className={s.page}>
     <div className={s.heading}>
-      <div><h1>{planName(plan)}</h1><p className={s.muted}>{row.archived ? row.email :
-        <Link to={`/accounts/${row.accountId}`}>{row.email}</Link>} ({deals[row.deal]})</p></div>
+      <div><h1>{planName(plan)}</h1></div>
       <div className={s.actions}>
         <Link className={s.secondary} to="/subscriptions">구독 목록</Link>
         <Link className={s.secondary} to={`/plans/${row.planId}/edit`}>요금제 보기</Link>
@@ -149,6 +150,8 @@ export function SubscriptionDetail() {
         <section className={s.panel}>
         <div className={s.heading}><h2>결제와 제공 기간</h2><StatusBadge>{shareLabel(row)}</StatusBadge></div>
         <dl className={s.values}>
+          <div><dt>관리 계정</dt><dd>{row.archived ? row.email :
+            <Link to={`/accounts/${row.accountId}`}>{row.email}</Link>} ({deals[row.deal]})</dd></div>
           {plan.workspace && <div><dt>워크스페이스</dt><dd>{row.workspaceName}</dd></div>}
           {row.tiers.map(t => <div key={t.id}><dt>{t.name}</dt><dd>{t.count}석 {plan.perSeat && `(좌석당 ${money(t.cost,plan.currency)})`}</dd></div>)}
           <div><dt>공유 방식</dt><dd>{modes[plan.mode]}</dd></div>
@@ -166,8 +169,8 @@ export function SubscriptionDetail() {
       </div>
       <div className={s.page}>
         {plan.mode !== 'none' && <section className={s.panel}>
-          <h2>제공 가능 기한</h2><strong>{through(row) || '확인 필요'}</strong>
-          <p className={s.muted}>확보한 기간과 유지 계획에 혜택 종료일과 실제 종료일을 반영합니다.</p>
+          <HelpHeading title="제공 가능 기한">확보한 기간과 유지 계획에 혜택 종료일과 실제 종료일을 반영합니다.</HelpHeading>
+          <strong>{through(row) || '확인 필요'}</strong>
         </section>}
         <section className={s.panel}>
           <h2>구독 일정</h2>

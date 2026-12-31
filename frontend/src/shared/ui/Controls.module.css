@@ -72,6 +72,8 @@
 .field label { margin-bottom: var(--space-8); }
 .field label > span[aria-hidden="true"] { color: var(--orbit-red); font-weight: 700; }
 .dateLabel { display: flex; gap: var(--space-8); }
+.dateLabel:has(button) { align-items: center; gap: 0; }
+.dateLabel:has(button) label { margin-bottom: 0; }
 .dateLabel > span { flex: none; color: var(--orbit-muted); font-size: 12px; font-weight: 400; }
 .field > span { margin-top: var(--space-4); color: var(--orbit-muted); overflow-wrap: anywhere; }
 .field > [role="alert"] { color: var(--orbit-red); }

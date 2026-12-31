@@ -49,11 +49,11 @@
     grid-template-columns: minmax(154px,2fr);
     grid-auto-columns: minmax(0,1fr);
   }
-  .toolbar .filters:has(> button:nth-child(5):last-child) {
-    grid-template-columns: minmax(154px,2fr) repeat(3,minmax(0,1fr)) auto;
-  }
   .filters:has(> button:nth-child(6)) {
     grid-template-columns: minmax(148px,1.8fr) repeat(4,minmax(0,1fr)) auto;
+  }
+  .toolbar .filters:has(> button:nth-child(5):last-child) {
+    grid-template-columns: minmax(154px,2fr) repeat(3,minmax(0,1fr)) auto;
   }
   .toolbar .filters > :has(input[type="search"]) { max-width: none; }
 }
@@ -263,12 +263,6 @@
   .list { --inset: var(--space-16); }
 }
 
-.list > table:first-child > thead > tr,
-.list[data-cards] > table:first-child > tbody > tr:first-child {
-  border-top: 0;
-  border-start-start-radius: var(--radius-panel);
-  border-start-end-radius: var(--radius-panel);
-}
 .list > table[data-navigable] { container-type: inline-size; }
 .list [data-navigable] > :is(thead,tbody) > tr:not(.detail) {
   position: relative;
@@ -290,6 +284,12 @@
 .rowAction::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 100cqw; }
 .list .rowAction:focus-visible { outline: none; }
 [data-navigable] > tbody > tr:has(.rowAction:focus-visible) { outline: 2px solid var(--orbit-main); outline-offset: -2px; }
+.list > table:first-child > thead > tr:first-child,
+.list[data-cards] > table:first-child > tbody > tr:first-child {
+  border-top: 0;
+  border-start-start-radius: var(--radius-panel);
+  border-start-end-radius: var(--radius-panel);
+}
 .list .rowAction:disabled { opacity: .5; cursor: not-allowed; }
 tr:has(.rowAction) > td :is(a,button,label):not(.rowAction) { position: relative; z-index: 1; }
 @media (max-width: 1279px), (pointer: coarse) {

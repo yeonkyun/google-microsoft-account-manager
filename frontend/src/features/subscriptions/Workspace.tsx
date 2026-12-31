@@ -86,6 +86,6 @@ export function Workspace({row}:{row:Subscription}) {
         {header:'좌석 등급',min:102,max:192,align:'center',cell:tier},
         {header:'공급사 점유',min:104,max:186,align:'center',cell:provider},
         {header:'내부 배정',min:106,max:186,align:'center',cell:internal},
-      ]} footer="내부 배정에는 대기 중인 유료 좌석도 포함합니다. 팀 좌석은 구매자 배정 후보에서 제외됩니다." />
+      ]} help="내부 배정에는 대기 중인 유료 좌석도 포함합니다. 팀 좌석은 구매자 배정 후보에서 제외됩니다." />
   </>
 }

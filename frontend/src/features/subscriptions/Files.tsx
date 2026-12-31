@@ -7,6 +7,7 @@ import { download } from '../../shared/download'
 import { Button } from '../../shared/ui/Button'
 import { Dialog } from '../../shared/ui/Dialog'
 import { TextField } from '../../shared/ui/Field'
+import { HelpHeading } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
 import { fileTypes, validFile } from './evidence'
 
@@ -85,7 +86,7 @@ export function Files({ id }: { id:string }) {
   }
   return <section className={s.scrollPanel}>
     <div className={s.heading}>
-      <h2>증빙 파일 {data ? `${data.length}개`:''}</h2>
+      <HelpHeading title={data ? `증빙 파일 ${data.length}개`:'증빙 파일'}>현재 구독에 첨부됩니다. 목록 내보내기에는 포함되지 않습니다.</HelpHeading>
       <Button variant="secondary" disabled={reading} onClick={() => { open(true); void choose() }}>파일 업로드</Button>
     </div>
     {demo && <p className={s.muted}>가상 자료만 사용하세요. 체험용 파일은 새로고침하면 사라집니다.</p>}
@@ -116,7 +117,6 @@ export function Files({ id }: { id:string }) {
       {file && <div className={s.heading}>
         <strong>{file.name}</strong><Button size="small" variant="soft" onClick={() => show({blob:file,name:file.name})}>선택 파일 보기</Button>
       </div>}
-      <p className={s.muted}>현재 구독에 첨부됩니다. 목록 내보내기에는 포함되지 않습니다.</p>
       {(message || failure) && <p role="alert" className={s.error}>{message || failure?.message}</p>}
       <Button disabled={!file || reading} loading={busy} onClick={upload}>업로드</Button>
     </Dialog>}

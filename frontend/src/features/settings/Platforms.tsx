@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
+import { Help } from '../../shared/ui/Help'
 import { SettingsTabs } from './SettingsTabs'
 import { type Platform, PlatformIcon, usePlatform } from '../../app/Platform'
 import { useSession } from '../../app/Session'
@@ -86,29 +87,30 @@ export function Platforms() {
   ]
   return (
     <div className={s.page}>
-      <SettingsTabs description={`${options.length}개 플랫폼 중 관리할 서비스를 선택하세요.`} />
+      <SettingsTabs />
       <div className={s.split}>
-        <DataTable title={`등록한 플랫폼 ${options.length}개`} heading="hidden" rows={options}
+        <DataTable title={`등록한 플랫폼 ${options.length}개`} heading="hidden" description={`등록한 플랫폼 ${options.length}개`} rows={options}
           rowAction={item => ({label:`${item.name} 수정`,title:item.name,onClick:() => start(item),disabled:busy || (dirty && item.id !== edit?.id)})}
           rowState={item => item.id === platform.id ? 'selected' : undefined}
           columns={columns} cardColumns={columns} />
         <form className={s.panel} onSubmit={event => { event.preventDefault(); void save() }}>
           <h2>{edit ? '플랫폼 수정' : '플랫폼 추가'}</h2>
           <TextField ref={input} label="플랫폼 이름" required maxLength={80} value={name} error={error}
-            placeholder="예) OpenAI" disabled={busy} hint={edit ? '이름을 바꿔도 연결된 계정과 구독은 유지됩니다.' : '이름만 입력하면 바로 계정을 등록할 수 있습니다.'}
+            placeholder="예) OpenAI" disabled={busy} help={edit ? '이름을 바꿔도 연결된 계정과 구독은 유지됩니다.' : '이름만 입력하면 바로 계정을 등록할 수 있습니다.'}
             onChange={event => { setName(event.currentTarget.value); setError(''); setNotice('') }} />
           <div className={styles.icon}>
             <div className={s.actions}>
               <PlatformIcon id={edit?.id || ''} name={name} icon={icon} preview />
+              <Help label="플랫폼 아이콘">{iconHint}</Help>
               <input type="file" ref={file} hidden aria-label="플랫폼 아이콘 파일" accept="image/png,image/jpeg" disabled={busy}
                 onChange={e => { void selectIcon(e.currentTarget.files?.[0]); e.currentTarget.value = '' }} />
-              <Button variant="secondary" disabled={busy} loading={reading} onClick={() => file.current?.click()}>
+              <Button variant="secondary" size="small" disabled={busy} loading={reading} onClick={() => file.current?.click()}>
                 {icon ? '아이콘 변경':'아이콘 선택'}
               </Button>
-              {icon && <Button variant="soft" disabled={busy} aria-label="아이콘 제거"
+              {icon && <Button variant="soft" size="small" disabled={busy} aria-label="아이콘 제거"
                 onClick={() => { setIcon(''); setIconError('') }}>제거</Button>}
             </div>
-            {iconError ? <p className={s.error} role="alert">{iconError}</p> : <p className={s.muted}>{iconHint}</p>}
+            {iconError && <p className={s.error} role="alert">{iconError}</p>}
           </div>
           <div className={s.actions}>
             {(edit || dirty) && <Button variant="secondary" disabled={busy} onClick={() => start()}>취소</Button>}

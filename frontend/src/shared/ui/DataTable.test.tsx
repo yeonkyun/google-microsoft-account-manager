@@ -19,7 +19,9 @@ test('페이지 제목은 표 밖에, 부분 목록의 제목은 패널 안에 �
   const heading = screen.getByRole('heading', { level: 1, name: props.title })
   expect(panel()?.contains(heading)).toBe(false)
   expect(panel()?.contains(screen.getByRole('searchbox'))).toBe(true)
-  view.rerender(<DataTable {...props} heading="h1" rows={[]} />)
+  view.rerender(<DataTable {...props} heading="h1" rows={[]} description="후보 0개" help="같은 자리는 한 번만 셉니다." />)
+  expect(panel()?.contains(screen.getByText('후보 0개'))).toBe(true)
+  expect(panel()?.contains(screen.getByRole('button',{name:'배정 후보 도움말'}))).toBe(true)
   expect(screen.getByRole('heading')).toBe(heading)
   view.rerender(<DataTable {...props} />)
   expect(panel()?.contains(screen.getByRole('heading', { level: 2, name: props.title }))).toBe(true)
@@ -27,9 +29,10 @@ test('페이지 제목은 표 밖에, 부분 목록의 제목은 패널 안에 �
 
 test('제목을 숨긴 표도 이름과 열을 유지하고 행의 버튼으로만 편집한다', () => {
   const edit = vi.fn()
-  render(<DataTable {...props} heading="hidden" rowAction={row => ({label:`${row.id}번 수정`,onClick:edit})} />)
+  render(<DataTable {...props} heading="hidden" description="후보 1개" rowAction={row => ({label:`${row.id}번 수정`,onClick:edit})} />)
   const table = within(screen.getByRole('table', { name: props.title }))
   expect(screen.queryByRole('heading')).toBeNull()
+  expect(screen.getByText('후보 1개').closest('section')).toBe(screen.getByRole('table').closest('section'))
   expect(table.getAllByRole('columnheader')).toHaveLength(props.columns.length)
   expect(edit).not.toHaveBeenCalled()
   fireEvent.click(table.getByRole('button', { name: '1번 수정' }))

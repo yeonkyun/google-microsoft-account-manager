@@ -1,4 +1,3 @@
-import {Skeleton} from '../../shared/ui/Skeleton'
 import {useQuery} from '@tanstack/react-query'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import { useLocation } from 'react-router'
@@ -50,7 +49,7 @@ export function SearchBox({submit}:{submit:(text:string)=>void}) {
     }}>
       <button type="submit" aria-label="검색 실행"><img src={search} alt="" /></button>
       <input ref={box} type="search" aria-label="통합 검색" aria-keyshortcuts="/" autoComplete="off"
-        placeholder="계정 이메일, 구매자, 입금자명 검색" maxLength={180}
+        placeholder="계정 이메일, 구매자, 입금자명" maxLength={180}
         onChange={e => {if (!e.target.value.trim()) submit('')}} />
       <kbd>/</kbd>
     </form></search>
@@ -104,18 +103,16 @@ function ResultsTable({query}:{query:string}) {
   }
   return <div className={s.page}>
     <div className={s.heading}>
-      <div><h1>‘{query}’ 검색 결과</h1><p role="status" className={s.muted}>
-        {isPending || accounts.isPending ? <Skeleton width={160} /> : `구매자 ${buyers.length}명, 관리 계정 ${total}개`}
-      </p></div>
+      <div><h1>‘{query}’ 검색 결과</h1></div>
       <Link to="/" className={s.secondary}>대시보드</Link>
     </div>
-    <DataTable title="구매자" loading={isPending} columns={tablet ? tabletBuyers : columns} cardColumns={buyerCards} rows={buyers.slice((current-1)*8,current*8)}
+    <DataTable title="구매자" description={<span role="status">구매자 {buyers.length}명</span>} loading={isPending} columns={tablet ? tabletBuyers : columns} cardColumns={buyerCards} rows={buyers.slice((current-1)*8,current*8)}
       actions={<Link to="/buyers">구매자 목록 ›</Link>} emptyText="일치하는 구매자가 없습니다."
       rowAction={b => ({to:`/buyers/${b.id}`,label:`${b.contacts[0].value} 입금자 ${b.payer} 상세 보기`})}
       details={{label:b => `${b.contacts[0].value} 입금자 ${b.payer} 요약`,openId:expanded,onChange:id => set({...state,expanded:id || ''}),render:b => <Summary buyer={b} />}}
       footer={<TablePagination page={current} size={8} totalElements={buyers.length}
         onPageChange={page => set({...state,page,expanded:''})} />} />
-    <DataTable title="관리 계정" actions={<Link to="/accounts">계정 목록 ›</Link>} loading={accounts.isPending} rows={accounts.data?.items || []}
+    <DataTable title="관리 계정" description={<span role="status">관리 계정 {total}개</span>} actions={<Link to="/accounts">계정 목록 ›</Link>} loading={accounts.isPending} rows={accounts.data?.items || []}
       rowAction={a => ({to:`/accounts/${a.id}`,label:`${a.email} 상세`,title:`${a.email}\n${names(a)}`})}
       cardColumns={[
         {header:'계정',cell:a => <div className={s.rowLink} title={a.email}>
@@ -137,5 +134,5 @@ function ResultsTable({query}:{query:string}) {
 
 export function Search({query}:{query:string}) {
   return query ? <ResultsTable key={query} query={query} />:
-    <div className={s.page}><h1>통합 검색</h1><p>검색어를 입력하세요.</p></div>
+    <div className={s.page}><h1>통합 검색</h1><p className={s.panel}>검색어를 입력하세요.</p></div>
 }

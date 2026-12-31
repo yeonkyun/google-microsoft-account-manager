@@ -17,7 +17,7 @@ export function LoadingContacts() {
   </>
 }
 
-export function ContactFields() {
+export function ContactFields({help}:{help?:string}) {
   const { data,error,refetch } = useChannels()
   const [selected,select] = useState('')
   const [adding,set] = useState(false)
@@ -25,7 +25,7 @@ export function ContactFields() {
   if (error) return <Button variant="secondary" onClick={() => refetch()}>채널 다시 불러오기</Button>
   if (!data) return <LoadingContacts />
   return <>
-    <SelectField label="연락 채널" name="channelId" value={current?.id} onChange={e => select(e.target.value)}>
+    <SelectField label="연락 채널" help={help} name="channelId" value={current?.id} onChange={e => select(e.target.value)}>
       {data.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
     </SelectField>
     {current && <TextField label={current.label} type={current.kind} key={current.id} name="value" required maxLength={150} />}
@@ -43,12 +43,9 @@ export function ProfileDialog({buyer,contact,close}:{buyer:Buyer; contact:boolea
   }
   return <Dialog title={contact ? '연락처 추가':'입금자명과 메모 수정'} close={close} busy={busy}>
     <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
-      {contact ? <>
-        <ContactFields />
-        <p className={s.muted}>추가한 연락처는 직접 지정할 때만 기본 연락처로 바뀝니다.</p>
-      </> : <>
+      {contact ? <ContactFields help="추가한 연락처는 직접 지정할 때만 기본 연락처로 바뀝니다." /> : <>
         <TextField label="입금자명" name="payer" defaultValue={buyer.payer} maxLength={80} required
-          hint="이미 확인한 입금 내역의 이름은 유지됩니다." />
+          help="이미 확인한 입금 내역의 이름은 유지됩니다." />
         <label className={s.page}>메모<textarea name="memo" rows={4} maxLength={1000} defaultValue={buyer.memo} /></label>
       </>}
       {error && <p role="alert" className={s.error}>{error.message}</p>}

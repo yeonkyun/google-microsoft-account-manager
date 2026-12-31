@@ -8,6 +8,7 @@ import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
 import { Dialog } from '../../shared/ui/Dialog'
 import { TextField } from '../../shared/ui/Field'
+import { HelpHeading } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
 import type { Plan } from '../subscriptions/model'
 import type { Reminder } from './reminders'
@@ -36,7 +37,7 @@ export function ReminderSettings() {
   const planCount = (r:Reminder) => plans.isPending ? <Skeleton width={60} /> : plans.data ? `${plans.data.filter(p => p.reminderIds.includes(r.id)).length}개` : '—'
   const status = (r:Reminder) => r.active ? '켜짐' : '꺼짐'
   return <div className={s.page}>
-    <SettingsTabs description="오늘 할 일에 표시할 항목과 시점을 정합니다." />
+    <SettingsTabs />
     {notice && <p role="status" className={s.success}>{notice}</p>}
     <div className={s.split}>
       <div className={s.page}>
@@ -64,18 +65,17 @@ export function ReminderSettings() {
             { header:'사용', min:74, max:110, align:'center', cell:status },
           ]}
           loading={isPending} error={error ? {message:'알림 조회에 실패했습니다.',retry:() => void refetch()}:undefined}
-          footer="알림을 꺼도 저장한 날짜는 유지됩니다. 구매자에게 자동으로 발송하지 않습니다." />
+          help="알림을 꺼도 저장한 날짜는 유지됩니다. 구매자에게 자동으로 발송하지 않습니다." />
       </div>
       <aside className={s.panel} aria-label="알림 적용 방법">
-        <h2>알림 적용 방법</h2>
-        <p>알림을 요금제에 연결하고 계정별 구독에서 실제 날짜를 입력하세요. 날짜를 비워 둔 알림은 건너뜁니다.</p>
+        <HelpHeading title="알림 적용 방법">알림을 요금제에 연결하고 계정별 구독에서 실제 날짜를 입력하세요. 날짜를 비워 둔 알림은 건너뜁니다.</HelpHeading>
         <Link className={s.secondary} to="/plans">요금제 관리</Link>
       </aside>
     </div>
     {editing && <Dialog title={current ? '알림 수정':'알림 추가'} busy={busy} close={() => edit(undefined)}>
       <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
         <TextField label="알림 이름" name="name" defaultValue={current?.name} required maxLength={64} />
-        <TextField label="며칠 전부터" name="days" type="number" min="0" required step="1" defaultValue={current?.days ?? 3} hint="0을 입력하면 당일에 표시합니다." />
+        <TextField label="며칠 전부터" name="days" type="number" min="0" required step="1" defaultValue={current?.days ?? 3} help="0을 입력하면 당일에 표시합니다." />
         <label className={s.check}>알림 사용<input name="active" type="checkbox" defaultChecked={current?.active ?? true} /></label>
         {failure && <p role="alert" className={s.error}>{failure.message}</p>}
         <Button type="submit" loading={busy}>저장</Button>

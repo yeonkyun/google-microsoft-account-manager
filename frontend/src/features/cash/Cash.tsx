@@ -56,7 +56,7 @@ export function Cash() {
   const show = (type:string) => set({...view,type,search:'',page:1})
   return <div className={`${s.page} ${s.wide}`}>
     <div className={s.heading}>
-      <div><h1>월별 정산</h1><p className={s.muted}>{platform.name} 거래 {loading ? <Skeleton width={40} /> : `${results.length}건`} (거래일 기준)</p></div>
+      <div><h1>월별 정산</h1></div>
       <div className={s.actions}>
         <SelectField compact label="정산 월" value={month} onChange={e => set({...view,month:e.target.value,page:1})}>
           {[...months].sort().reverse().map(m => <option value={m} key={m}>{m.slice(0,4)}년 {Number(m.slice(-2))}월</option>)}
@@ -81,6 +81,7 @@ export function Cash() {
     <div className={s.split}>
       <div className={s.page}>
         <DataTable title="거래 내역" heading="hidden" summary loading={loading}
+          description={`${platform.name} 거래 ${results.length}건 (거래일 기준)`}
           rowAction={r => r.path ? {to:r.path,label:`${r.target} ${r.date} ${r.type} 상세`,title:`${r.target}\n${won(r.value)}`} : undefined}
           filters={<>
             <TextField compact type="search" label="거래 검색" value={search} placeholder="구매자, 입금자, 계정" onChange={e => set({...view,search:e.target.value,page:1})} />

@@ -11,6 +11,7 @@ import { Button } from '../../shared/ui/Button'
 import { DataTable, type TableColumn } from '../../shared/ui/DataTable'
 import { Dialog } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
+import { HelpHeading } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
 import type { Profile } from './profileModel'
 
@@ -161,7 +162,7 @@ export function Profiles() {
   }
   return <div className={`${s.page} ${s.wide}`}>
     <div className={s.heading}>
-      <div><h1>브라우저 프로필</h1><p className={s.muted}>계정의 배치와 순서만 관리합니다. 한 계정을 여러 프로필에 담을 수 있습니다.</p></div>
+      <HelpHeading level="h1" title="브라우저 프로필">계정의 배치와 순서만 관리합니다. 한 계정을 여러 프로필에 담을 수 있습니다.</HelpHeading>
       <div className={s.actions}>
         <Link className={s.secondary} to="/accounts">전체 계정 보기</Link>
         <Button disabled={!!draft} onClick={() => { clear(); open(true) }}>프로필 추가</Button>

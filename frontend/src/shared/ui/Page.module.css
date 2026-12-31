@@ -9,6 +9,19 @@
 :is(.heading,header) > .actions:not(:has(> :nth-child(3 of a,button))) > :is(a,button),
 :where(.dialog .heading) > button { min-width: 80px; }
 .muted { color: var(--orbit-muted); font-size: 13px; }
+.withHelp { display: flex; align-items: center; }
+.withHelp > label { flex: 1; }
+.listSummary {
+  composes: muted;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding: var(--space-12) var(--inset);
+  margin: 0;
+}
+.listSummary:has(button) { padding-block: var(--space-4); }
+.settingsHeading { composes: heading; min-height: 44px; }
 .caption { display: flex; gap: 4px; font-size: 12px; color: var(--orbit-muted); }
 .caption > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .caption:has(> time) { flex-wrap: wrap; row-gap: 0; }
@@ -49,6 +62,7 @@
   gap: 12px; align-items: center; justify-content: space-between; padding: 8px 12px; font: inherit; font-weight: 600;
   cursor: pointer; min-width: 0; min-height: 44px;
 }
+.heading:has(> h2) > button { min-width: 88px; }
 .pickList button:focus-visible { outline-offset: -2px; }
 .pickList span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pickList small { flex: none; }
@@ -97,7 +111,6 @@
   overflow: auto;
   scroll-padding-block: var(--space-12);
 }
-.heading:has(> h2) > button { min-width: 88px; }
 .dialog {
   padding: 0; width: min(580px, 92vw); max-height: 90dvh; border: 0; border-radius: 14px;
   color: var(--orbit-body); font: inherit; overflow-wrap: anywhere;
@@ -136,6 +149,7 @@ a.primary:hover { background: var(--orbit-dark); }
 a.secondary:hover { background: var(--orbit-subtle); }
 a.link:hover { background: var(--orbit-lav); }
 .fields { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fields:has(> [data-field] [role="tooltip"]) { align-items: end; }
 @media (min-width: 768px) {
   .fields > button[data-size="small"] { place-self: end; }
 }
@@ -204,6 +218,8 @@ object.viewer { height: 60dvh; }
   .panel { padding: 16px; }
 }
 @media (max-width: 379px) {
+  .settingsHeading + .tabs { gap: 0; justify-content: space-between; }
+  .settingsHeading + .tabs a { min-width: 44px; padding-inline: 0; text-align: center; font-size: 13px; }
   .values > div:has(dd button) { grid-template-columns: minmax(0,1fr); }
   .values > div:has(dd button) dd { justify-self: stretch; }
 }

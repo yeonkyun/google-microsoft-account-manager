@@ -10,6 +10,7 @@ import { DataTable } from '../../shared/ui/DataTable'
 import { Dialog } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import {Metric,MetricGroup} from '../../shared/ui/MetricGroup'
+import { HelpHeading } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { AccountPicker } from '../accounts/AccountPicker'
@@ -78,7 +79,7 @@ export function Groups() {
     <StatusBadge tone={v.count ? 'success':'neutral'}>{v.count ? `후보 ${v.count}석` : v.reason}</StatusBadge>
   if (error) return <Button onClick={() => refetch()}>그룹 다시 불러오기</Button>
   if (id && isPending) return <div className={s.page}>
-    <LoadingHeader title="가족 그룹 상세" subtitle={<Skeleton width={176} />} actions={['그룹 목록','계정 상세','그룹 수정']} />
+    <LoadingHeader title="가족 그룹 상세" actions={['그룹 목록','계정 상세','그룹 수정']} />
     <MetricGroup label="그룹 자리와 공유" loading>
       {['자리 사용','외부 점유'].map(label => <div key={label}><Metric label={label} value="" loading /></div>)}
     </MetricGroup>
@@ -89,7 +90,7 @@ export function Groups() {
     {editing && <GroupDialog group={group} close={() => open(false)} />}
     {group ? <>
       <div className={s.heading}>
-        <div><h1>{group.name}</h1><p className={s.muted}>{group.email} ({vacancies(group).reason})</p></div>
+        <div><h1>{group.name}</h1></div>
         <div className={s.actions}>
           <Link className={s.secondary} to="/groups">그룹 목록</Link>
           {!group.archived && <Link className={s.secondary} to={`/accounts/${group.accountId}`}>계정 상세</Link>}
@@ -97,7 +98,7 @@ export function Groups() {
         </div>
       </div>
       <MetricGroup label="그룹 자리와 공유">
-        <div><Metric label="자리 사용" value={`${occupied(group).length} / ${group.capacity}`} /></div>
+        <div><Metric label="자리 사용" hint={vacancies(group).reason} value={`${occupied(group).length} / ${group.capacity}`} /></div>
         <div><Metric label="외부 점유" value={group.extra ?? '미확인'} /></div>
         {group.subscriptions.map(sub => <Link key={sub.id} to={`/subscriptions/${sub.id}`}>
           <Metric label={planName(sub.plan)} value={sub.sharing ? '공유 중':'공유 꺼짐'} />
@@ -106,7 +107,7 @@ export function Groups() {
       <Members group={group} key={group.id} />
     </> : <>
       <div className={s.heading}>
-        <div><h1>가족 그룹</h1><p className={s.muted}>같은 자리는 한 번만 셉니다.</p></div>
+        <HelpHeading title="가족 그룹" level="h1">같은 자리는 한 번만 셉니다.</HelpHeading>
         <Button onClick={() => open(true)}>그룹 추가</Button>
       </div>
       <MetricGroup label="가족 그룹 요약" loading={isPending}>

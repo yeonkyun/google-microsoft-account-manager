@@ -29,8 +29,8 @@ test.each(['/session','/platforms'])('%s 응답 전에는 자리만 유지하고
 })
 
 test.each([
-  ['/plans','요금제','Google 요금제는 결제 통화별로 등록할 수 있습니다.'],
-  ['/activity','열람 기록','대상 번호와 항목만 기록하고 실제 값은 저장하지 않습니다.'],
+  ['/plans','요금제','환율 계산기'],
+  ['/activity','열람 기록','한국 시간 기준'],
   ['/cash','거래 내역','실제 입금'],
   ['/groups','그룹별 자리 현황','전체 그룹'],
   ['/subscriptions','계정별 구독','전체 구독'],
@@ -52,7 +52,7 @@ test.each([
   ['/profiles','브라우저 프로필','전체 계정 보기'],
   ['/subscriptions/1','결제와 제공 기간','구독 일정'],
   ['/subscriptions/new','구독 추가','결제와 혜택 일정'],
-  ['/subscriptions/new','구독 추가','Google에 이미 등록한 구독과 결제 일정을 기록합니다.'],
+  ['/subscriptions/new','구독 추가','관리 계정'],
   ['/subscriptions/1/edit','구독 수정','결제와 혜택 일정'],
   ['/plans/1/edit','요금제 수정','상품 정보'],
   ['/plans/new','요금제 등록','연결할 알림'],

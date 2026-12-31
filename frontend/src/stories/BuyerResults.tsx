@@ -59,7 +59,7 @@ export function BuyerResults() {
   ]
   return (
     <div className={styles.canvas}>
-      <DataTable title="구매자 검색 결과" description={`가상 구매자 ${rows.length}명, 이름을 눌러 요약 보기`}
+      <DataTable title="구매자 검색 결과" description={`가상 구매자 ${rows.length}명`} help="이름을 눌러 요약을 확인하세요."
         rows={rows} columns={columns} details={{ label: buyer => `${buyer.name} 입금자 ${buyer.payer} 요약`, openId, onChange: setOpenId, render: summary }}
         filters={<>
           <TextField compact type="search" label="구매자 검색" placeholder="이름, 구매자 번호, 초대 이메일"

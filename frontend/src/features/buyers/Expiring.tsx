@@ -48,10 +48,11 @@ export function ExpiryTable({rows,groups,days,preview,filters,paging,loading}:{
   if (!compact) columns.push(
     {header:'1개월 연장 시',min:116,max:178,align:'center',cell:r => r.next?.end || '확인 필요'})
   columns.push(
-    {header:'1개월 연장료',min:96,max:152,align:'right',cell:r => r.next ? won(r.next.amount):'—'})
+    {header:'1개월 연장료',min:96,max:152,align:'right',cell:r => r.next ? won(r.next.amount):compact ? <span className={s.muted}>확인 필요</span>:'—'})
   return <>
     <DataTable title="만료 예정 구매자" heading={compact ? 'h2':'h1'} summary={compact}
       description={`${people(rows)}명 (구독 ${rows.length}건)`}
+      help={compact ? undefined:'연장료는 현재 요금으로 계산한 예상액입니다. 입금을 확인한 후에 만료일이 바뀝니다.'}
       hint={!compact && <span className={s.period}>{loading ? <Skeleton width={136} /> : `${today} ~ ${shiftDay(today,days)}`}</span>}
       actions={compact ? <Link to="/buyers/expiring?show=all">전체 보기 ›</Link>:<Link className={s.secondary} to="/settings/reminders">알림 설정</Link>}
       filters={filters} rows={visible} columns={columns} loading={loading} loadingRows={compact ? 4 : undefined}
@@ -107,6 +108,5 @@ export function Expiring() {
         <option value="asc">만료 임박순</option><option value="desc">만료 늦은순</option>
       </SelectField>
     </>} />
-    <p className={s.muted}>연장료는 현재 요금으로 계산한 예상액입니다. 입금을 확인한 후에 만료일이 바뀝니다.</p>
   </div>
 }

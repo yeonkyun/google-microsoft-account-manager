@@ -7,6 +7,7 @@ import r from './Renew.module.css'
 import { Button } from '../../shared/ui/Button'
 import { Dialog } from '../../shared/ui/Dialog'
 import { TextField } from '../../shared/ui/Field'
+import { Help } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
 import { Skeleton } from '../../shared/ui/Skeleton'
 import type { Group } from '../groups/model'
@@ -46,7 +47,10 @@ export function Renew({buyer,groups,initialId,close}:{
   return <Dialog title={`${buyer.contacts[0].value} 이용 연장`} busy={busy} close={close} recovery={recovery(close)}>
     <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
       <div className={r.section}>
-        <strong>연장할 구독</strong>
+        <div className={s.withHelp}>
+          <strong>연장할 구독</strong>
+          <Help label="연장할 구독">기본 시작일은 각 구독의 만료일 다음 날입니다. 안내문을 복사해도 발송되거나 만료일이 바뀌지 않습니다.</Help>
+        </div>
         {terms.map(t => {
           const checked = ids.includes(t.id)
           const line = lines.find(q => q.previous === t.id)
@@ -89,7 +93,6 @@ export function Renew({buyer,groups,initialId,close}:{
       {chosen.length > 0 && <details className={r.correction}>
         <summary>연장 시작일 조정</summary>
         <div className={s.page}>
-          <p className={s.muted}>기본 시작일은 각 구독의 만료일 다음 날입니다.</p>
           {chosen.map(t => <TextField key={t.id} label={`${t.name} 연장 시작일`} type="date" min={shiftDay(t.end,1)} required
             value={starts[t.id] ?? shiftDay(t.end,1)} onChange={e => { pay(false); change({...starts,[t.id]:e.target.value}) }} />)}
         </div>
@@ -97,7 +100,6 @@ export function Renew({buyer,groups,initialId,close}:{
       {!invalid && <>
         {notice.error ? <Button variant="secondary" onClick={() => notice.refetch()}>안내문 다시 불러오기</Button> :
           message ? <div className={r.preview}><Notice expanded key={message} text={message} /></div> : <Skeleton height={100} />}
-        <p className={s.muted}>안내문을 복사해도 발송되거나 만료일이 바뀌지 않습니다.</p>
         {total > 0 && <label className={s.check}>입금을 확인했습니다
           <input type="checkbox" required checked={paid} onChange={e => pay(e.target.checked)} />
         </label>}
