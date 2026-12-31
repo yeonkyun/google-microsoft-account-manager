@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import { afterEach, expect, test } from 'vitest'
 import { PlatformScope } from '../../app/Platform'
 import { Session } from '../../app/Session'
@@ -10,6 +10,28 @@ import { Profiles } from './Profiles'
 HTMLDialogElement.prototype.showModal ??= function() { this.open = true }
 HTMLDialogElement.prototype.close ??= function() { this.open = false }
 afterEach(cleanup)
+
+function ReturnToProfiles() {
+  const navigate = useNavigate()
+  return <button type="button" onClick={() => navigate(-1)}>뒤로</button>
+}
+
+test('로컬 탭의 첫 계정을 보고 뒤로 가면 같은 탭과 계정 목록을 복원한다',async () => {
+  render(<MemoryRouter initialEntries={['/profiles']}><Session demo send={createDemo()}><PlatformScope>
+    <Routes>
+      <Route path="/profiles" element={<Profiles />} />
+      <Route path="/accounts/:id" element={<ReturnToProfiles />} />
+    </Routes>
+  </PlatformScope></Session></MemoryRouter>)
+  fireEvent.click(await screen.findByRole('tab',{name:/로컬 1/}))
+  const table = await screen.findByRole('table')
+  const link = within(table).getByRole('link')
+  const name = link.getAttribute('aria-label')
+  fireEvent.click(link)
+  fireEvent.click(await screen.findByRole('button',{name:'뒤로'}))
+  expect((await screen.findByRole('tab',{name:/로컬 1/})).getAttribute('aria-selected')).toBe('true')
+  expect(within(screen.getByRole('table')).getByRole('link').getAttribute('aria-label')).toBe(name)
+})
 
 async function list(send:Transport) {
   render(<MemoryRouter><Session demo send={send}><PlatformScope><Profiles /></PlatformScope></Session></MemoryRouter>)
