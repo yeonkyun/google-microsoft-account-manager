@@ -5,6 +5,8 @@
 }
 .heading, .actions, .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .heading { justify-content: space-between; gap: 16px; }
+:is(.heading,header) > .actions:not(:has(> :nth-child(3 of a,button))) > :is(a,button),
+:where(.dialog .heading) > button { min-width: 80px; }
 .muted { color: var(--orbit-muted); font-size: 13px; }
 .caption { display: flex; gap: 4px; font-size: 12px; color: var(--orbit-muted); }
 .caption > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -19,9 +21,24 @@
 .page summary { padding-block: 8px; cursor: pointer; font-weight: 600; color: var(--orbit-dark); }
 .tabs { gap: var(--space-20); border-bottom: 1px solid var(--orbit-line); }
 .tabs a { padding: 12px 2px; color: var(--orbit-muted); font-weight: 500; }
-.tabs a:hover { color: var(--orbit-dark); }
-.tabs a[aria-current] { color: var(--orbit-ink); box-shadow: inset 0 -2px var(--orbit-main); font-weight: 600; }
+.tabs[role="tablist"] { gap: 0; }
+.tabs button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 500;
+  background: none;
+  color: var(--orbit-muted);
+  cursor: pointer;
+}
+.tabs button:where(:disabled) { cursor: not-allowed; }
+.tabs small { font-size: 12px; font-variant-numeric: tabular-nums; }
+.tabs a:hover, .tabs button:where(:enabled:hover) { color: var(--orbit-dark); }
+.tabs a[aria-current], .tabs [aria-selected="true"] { color: var(--orbit-ink); box-shadow: inset 0 -2px var(--orbit-main); font-weight: 600; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); gap: var(--space-16); align-items: start; }
+.master > section:first-child { grid-template-columns: minmax(0, 1fr); }
 .master { display: grid; align-items: start; gap: var(--space-16); grid-template-columns: 308px minmax(0, 1fr); }
 .pickList { display: grid; gap: 4px; max-height: 58dvh; overflow: auto; padding: 4px; }
 .pickList button {
@@ -32,10 +49,9 @@
 .pickList span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pickList small { flex: none; }
 .pickList button:hover, .pickList [aria-pressed="true"] { background: var(--orbit-lav); color: var(--orbit-dark); }
-@media (max-width: 1359px) {
+@media (max-width: 1279px) {
   .master { grid-template-columns: minmax(0, 1fr); }
-  .pickList { display: flex; overflow: auto; }
-  .pickList button { flex: none; max-width: 100%; }
+  .pickList { padding: 0; }
 }
 .panel {
   display: grid;
@@ -138,7 +154,10 @@ object.viewer { height: 60dvh; }
     grid-auto-flow: column;
     grid-auto-columns: minmax(max-content,1fr);
   }
-  .heading:has(h1) > .actions > :is(a,button) { padding-inline: 8px; }
+  .heading:has(h1) > .actions:has(> :nth-child(3 of a,button)) > :is(a,button) { padding-inline: 8px; }
+  .heading:has(> div h1) > .actions:has(> :nth-child(2 of a,button)):not(:has(> :nth-child(3 of a,button))) {
+    display: grid; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr));
+  }
   .page { gap: var(--space-12); }
   .tabs { gap: 0 var(--space-12); }
   .panel { padding: 16px; }
