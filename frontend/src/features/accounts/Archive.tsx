@@ -68,6 +68,12 @@ export function Archive() {
     show(erase ? '계정 정보를 삭제했습니다. 거래 이력은 유지됩니다.' : '계정을 복원했습니다.')
   }
 
+  const archivedDay = (a:Archived) => new Date(a.archivedAt).toLocaleDateString('ko-KR', { timeZone:'Asia/Seoul' })
+  const blockers = (a:Archived) => a.blockers.join(', ') || '없음'
+  const actions = (a:Archived) => <div className={s.actions}>
+    <Button variant="soft" onClick={() => { clear(); select({account:a,action:'restore'}) }}>복원</Button>
+    <Button variant="secondary" onClick={() => { clear(); select({account:a,action:'erase'}) }}>영구 삭제</Button>
+  </div>
   return <div className={s.page}>
     {message && <p role="status" className={s.success}>{message}</p>}
     <DataTable title="보관함" heading="h1" description={`${platform.name} · 보관 중 ${data?.length ?? '…'}개`} summary
@@ -75,15 +81,18 @@ export function Archive() {
       filters={<TextField label="보관 계정 검색" type="search" placeholder="이메일 검색" compact value={search} onChange={e => filter(e.target.value)} />}
       rows={rows} loading={isPending} emptyText={search ? '일치하는 계정이 없습니다.' : '보관한 계정이 없습니다.'}
       error={error ? { message:'보관함을 열지 못했습니다.', retry: () => void refetch() } : undefined}
+      cardColumns={[{header:'보관 계정과 남은 업무',cell:a => <div className={s.rowLink}>
+        <strong title={a.email}>{a.email}</strong>
+        <small>보관 {archivedDay(a)} · 연결된 거래 {a.trades}건</small>
+        <small>남은 업무 {blockers(a)}</small>
+        {actions(a)}
+      </div>}]}
       columns={[
         { header:'관리 계정', min:216, max:405, cell:a => a.email },
-        { header:'보관 날짜', min:141, max:216, cell:a => new Date(a.archivedAt).toLocaleDateString('ko-KR', { timeZone:'Asia/Seoul' }) },
+        { header:'보관 날짜', min:141, max:216, cell:archivedDay },
         { header:'연결된 거래', min:133, max:238, cell:a => `${a.trades}건` },
-        { header:'남은 업무', min:160, max:360, cell:a => a.blockers.join(', ') || '없음' },
-        { header:'동작', min:200, max:248, cell:a => <div className={s.actions}>
-          <Button variant="secondary" onClick={() => { clear(); select({account:a,action:'restore'}) }}>복원</Button>
-          <Button variant="soft" onClick={() => { clear(); select({account:a,action:'erase'}) }}>영구 삭제</Button>
-        </div> },
+        { header:'남은 업무', min:160, max:360, cell:blockers },
+        { header:'동작', min:200, max:248, cell:actions },
       ]} />
     {selection && <Dialog title={erase ? '저장한 계정 정보를 삭제할까요?' : '이 계정을 복원할까요?'} close={() => select(undefined)} busy={busy}>
       <strong>{selection.account.email}</strong>

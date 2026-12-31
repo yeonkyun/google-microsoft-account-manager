@@ -46,6 +46,13 @@ export function Workspace({row}:{row:Subscription}) {
   const {tiers,team=[],plan,workspaceName} = row
   const total = tiers.reduce((n,t) => n+t.count,0)
   const used = team.filter(m => m.tierId).length
+  const email = (m:Staff) => <CopyValue value={m.email} label={`${m.label} 이메일`} />
+  const status = (m:Staff) => <StatusBadge tone={m.pending ? 'neutral':'success'}>{m.pending ? '초대 대기':'가입 완료'}</StatusBadge>
+  const tier = (m:Staff) => tiers.find(t => t.id === m.tierId)?.name || '미배정'
+  const provider = (m:Staff) => !m.tierId ? '미점유' : !m.pending ? '점유'
+    : plan.pendingSeats === 'send' ? '대기 중 점유' : plan.pendingSeats === 'accept' ? '미점유':'확인 필요'
+  const internal = (m:Staff) => !m.tierId ? '배정 없음':m.pending ? '초대분 확보':'사용 중'
+  const change = (m:Staff) => <Button variant="secondary" aria-label={`${m.label} 수정`} onClick={() => select(m)}>수정</Button>
   return <>
     {edit && <Editor row={row} member={edit === 'new' ? undefined:edit} close={() => select(undefined)} />}
     <MetricGroup label="등급별 자리" className={s.tiers}>
@@ -61,16 +68,25 @@ export function Workspace({row}:{row:Subscription}) {
     </MetricGroup>
     <DataTable title="구성원과 초대" rows={team}
       actions={<Button onClick={() => select('new')} disabled={row.archived}>팀원 등록</Button>}
+      cardColumns={[
+        {header:'구성원과 좌석',cell:m => <div className={s.rowLink}>
+          <strong>{m.label} · {m.role}</strong>
+          {email(m)}
+          <small>공급사 {provider(m)} · 내부 {internal(m)}</small>
+        </div>},
+        {header:'가입 상태와 등급',cell:m => <div className={s.rowMeta}>
+          {status(m)}<small className={s.tierName} title={tier(m)}>{tier(m)}</small>{change(m)}
+        </div>},
+      ]}
       columns={[
         {header:'구성원',min:96,max:200,cell:m => m.label},
         {header:'역할',min:90,max:180,cell:m => m.role},
-        {header:'이메일',min:210,max:400,cell:m => <CopyValue value={m.email} label={`${m.label} 이메일`} />},
-        {header:'가입 상태',min:110,max:190,cell:m => <StatusBadge tone={m.pending ? 'neutral':'success'}>{m.pending ? '초대 대기':'가입 완료'}</StatusBadge>},
-        {header:'좌석 등급',min:102,max:192,cell:m => tiers.find(t => t.id === m.tierId)?.name || '미배정'},
-        {header:'공급사 점유',min:104,max:186,cell:m => !m.tierId ? '미점유' : !m.pending ? '점유'
-          : plan.pendingSeats === 'send' ? '대기 중 점유' : plan.pendingSeats === 'accept' ? '미점유':'확인 필요'},
-        {header:'내부 배정',min:106,max:186,cell:m => !m.tierId ? '배정 없음':m.pending ? '초대분 확보':'사용 중'},
-        {header:'동작',min:86,max:120,cell:m => <Button variant="secondary" aria-label={`${m.label} 수정`} onClick={() => select(m)}>수정</Button>},
+        {header:'이메일',min:210,max:400,cell:email},
+        {header:'가입 상태',min:110,max:190,cell:status},
+        {header:'좌석 등급',min:102,max:192,cell:tier},
+        {header:'공급사 점유',min:104,max:186,cell:provider},
+        {header:'내부 배정',min:106,max:186,cell:internal},
+        {header:'동작',min:86,max:120,cell:change},
       ]} footer="내부 배정에는 대기 중인 유료 좌석도 포함합니다. 팀 좌석은 구매자 배정 후보에서 제외됩니다." />
   </>
 }
