@@ -55,6 +55,7 @@ export function EnrollmentPage() {
   const rows = candidates(pool,plan,date,months).filter(r => r.count > 0)
   const selected = id ? rows.find(r => r.id === id):rows[0]
   const group = selected?.group
+  const seatInfo = (count:number) => existing ? `기존 ${existing.seat.slot}번 자리`:`빈자리 ${count}석`
   const extras = group?.subscriptions.filter(s => s.id !== selected?.id && vacancies(group,s.id,date).count > 0) || []
   const lines = [selected && quote(selected.sub,date,months,basis || date),
     ...extras.filter(s => more.includes(s.id)).map(s => quote(s,date,months))].filter((q):q is Quote => !!q)
@@ -150,7 +151,7 @@ export function EnrollmentPage() {
         </div>
         <section data-step="2" hidden={mobile && step !== 2} className={s.panel}>
           <h2>구독 및 자리 배정</h2>
-          <div className={`${s.criteria} ${styles.options}`}>
+          <div className={styles.options}>
             <SelectField label="요금제" value={plan} onChange={e => update({plan:e.target.value})}>
               {available.map(p => <option value={p.id} key={p.id}>{planName(p)}</option>)}
             </SelectField>
@@ -159,11 +160,14 @@ export function EnrollmentPage() {
           </div>
           <SelectField label="가족 그룹 관리 계정" value={selected?.id || ''} onChange={e => update({id:e.target.value})}>
             {!selected && <option value="">배정할 계정을 확인하세요</option>}
-            {rows.map(r => <option key={r.id} value={r.id}>{r.group.email} ({existing ? `기존 ${existing.seat.slot}번 자리`:`빈자리 ${r.count}석`}{!mobile && r.price && `, 첫 회차 종료 ${r.price.firstEnd}`})</option>)}
+            {rows.map(r => <option key={r.id} value={r.id}>
+              {r.group.email}{!mobile && ` (${seatInfo(r.count)}${r.price ? `, 첫 회차 종료 ${r.price.firstEnd}`:''})`}
+            </option>)}
           </SelectField>
           {selected?.price ? <>
-            <p className={s.muted}>{group?.name} ({through(selected.sub)}까지 제공 가능)
-              {mobile && <><br />첫 회차 종료 {selected.price.firstEnd}</>}
+            <p className={s.muted}>{group?.name}{mobile
+              ? <> / {seatInfo(selected.count)}<br />첫 회차 종료 {selected.price.firstEnd}<br />제공 가능 기한 {through(selected.sub)}</>
+              : ` (${through(selected.sub)}까지 제공 가능)`}
             </p>
             <Adjust basis={basis || date} price={selected.price} change={basis => set({...draft,basis})} />
             {extras.map(sub => <label key={sub.id} className={s.check}>{planName(sub.plan)} 함께 신청
