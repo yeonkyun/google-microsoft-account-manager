@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { useViewport } from '../../shared/ui/useViewport'
 import { useSearchParams } from 'react-router'
 import { Link } from '../../app/links'
@@ -11,6 +11,7 @@ import { ExportButton } from '../../shared/ui/Export'
 import { DataTable, RowChoice, type TableColumn } from '../../shared/ui/DataTable'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
+import styles from './AccountList.module.css'
 import { TablePagination } from '../../shared/ui/TablePagination'
 import { deals } from '../subscriptions/calendar'
 import { type Account, type Results, statuses } from './model'
@@ -22,12 +23,15 @@ const initial = { query: '', status: '', profileId: '', subscription: '' }
 export function AccountList() {
   const { request } = useSession()
   const { platform } = usePlatform()
-  const tablet = useViewport() === 'tablet'
+  const viewport = useViewport()
+  const tablet = viewport === 'tablet'
   const [params, setParams] = useSearchParams()
   const status = params.get('status')
   const [filters, setFilters] = useView('accounts', initial,status ? {status:Object.hasOwn(statuses,status) ? status:''}:undefined)
   const [selecting, setSelecting] = useState(!!params.get('target'))
   const [selected, setSelected] = useState(new Set<string>())
+  const search = useRef<HTMLInputElement>(null)
+  const modeButton = useRef<HTMLButtonElement>(null)
   const [assigning, assign] = useState(false)
   const size = 10
   const number = Number(params.get('page'))
@@ -57,6 +61,21 @@ export function AccountList() {
     move(1)
   }
   const rows = data?.items || []
+  const exportIds = selecting && !selected.size ? [] : data?.matchingIds ?? []
+  const reset = Object.values(filters).some(Boolean) && <Button className={styles.reset}
+    variant="secondary" onClick={event => {
+      filter(initial)
+      if (event.detail === 0) search.current?.focus()
+    }}>초기화</Button>
+  function toggleSelection(event:MouseEvent<HTMLButtonElement>) {
+    if (!rows.length && event.detail === 0) search.current?.focus()
+    if (selecting && params.has('target')) {
+      params.delete('target')
+      setParams(params, { replace:true })
+    }
+    setSelecting(!selecting)
+    setSelected(new Set())
+  }
   function choice(row:Account,description?:ReactNode) {
     if (!selecting) return <span className={s.rowLink} title={row.email}>
       <strong>{row.email}</strong>{description && <small>{description}</small>}
@@ -110,27 +129,32 @@ export function AccountList() {
       ]}
       columns={tablet ? columns.filter(col => col.header !== '신규 배정') : columns}
       description={`${platform.name} ${data?.totalAccounts ?? '…'}개 (프로필 미배정 ${data?.unassigned ?? '…'}개)`}
-      actions={<Button variant={selecting ? 'soft' : 'secondary'} disabled={!selecting && !rows.length}
-        onClick={() => {
-          if (selecting && params.has('target')) {
-            params.delete('target')
-            setParams(params, {replace:true})
-          }
-          setSelecting(!selecting)
-          setSelected(new Set())
-        }}>{selecting ? '선택 취소' : '선택'}</Button>}
-      tools={<>
-        {selected.size > 0 && <Button variant="secondary" onClick={() => setSelected(new Set())}>
-          {selected.size}개 선택 해제</Button>}
-        {!!selected.size && <Button variant="soft" onClick={() => assign(true)}>프로필에 배치</Button>}
-        <ExportButton kind="accounts" rows={(data?.matchingIds || []).map(id => ({id}))} selection={[...selected]} />
+      hint={selecting && <strong aria-live="polite" className={styles.count}>{selected.size}개 선택</strong>}
+      actions={<div className={s.actions}>
         <Link className={s.secondary} to={`/accounts/archive?${params}`}>보관함</Link>
         <Link className={s.secondary} to={`/accounts/import?${params}`}>가져오기</Link>
         <Link className={s.primary} to={`/accounts/new?${params}`}>계정 등록</Link>
+      </div>}
+      tools={<>
+        <Button ref={modeButton} className={styles.toggle} variant={selecting ? 'soft' : 'secondary'}
+          disabled={!selecting && !rows.length} onClick={toggleSelection}>
+          {selecting ? '선택 취소' : '계정 선택'}
+        </Button>
+        <ExportButton kind="accounts" rows={exportIds.map(id => ({id}))} selection={[...selected]} />
+        {selecting && <>
+          <Button variant="secondary" disabled={!selected.size} onClick={() => {
+            setSelected(new Set())
+            modeButton.current?.focus()
+          }}>모두 해제</Button>
+          <Button disabled={!selected.size} onClick={() => assign(true)}>프로필에 배치</Button>
+        </>}
       </>}
       filters={<>
-        <TextField type="search" compact label="계정 검색" placeholder="이메일, 이름, 메모"
-          value={filters.query} onChange={e => filter({ query: e.currentTarget.value })} />
+        <div className={styles.query}>
+          <TextField ref={search} type="search" compact label="계정 검색" placeholder="이메일, 이름, 메모"
+            value={filters.query} onChange={e => filter({ query: e.currentTarget.value })} />
+          {viewport === 'mobile' && reset}
+        </div>
         <SelectField compact label="상태" value={filters.status} onChange={e => filter({ status: e.currentTarget.value })}>
           <option value="">전체 상태</option>
           {Object.entries(statuses).map(([key, value]) => <option key={key} value={key}>{value}</option>)}
@@ -152,7 +176,7 @@ export function AccountList() {
           <option value="accountStatus-asc">상태순</option>
           <option value="id-desc">최근 추가순</option><option value="id-asc">오래된순</option>
         </SelectField>
-        {Object.values(filters).some(Boolean) && <Button variant="secondary" onClick={() => filter(initial)}>초기화</Button>}
+        {viewport !== 'mobile' && reset}
       </>}
       loading={isPending} error={error ? { message: '계정 목록을 불러오지 못했습니다.', retry: refetch } : undefined}
       emptyText={data?.totalAccounts ? '조건에 맞는 계정이 없습니다.' : '등록한 계정이 없습니다.'}
