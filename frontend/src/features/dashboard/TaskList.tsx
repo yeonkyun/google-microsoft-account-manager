@@ -86,6 +86,6 @@ export function TaskList({compact=false}:{compact?:boolean}) {
       rows={compact ? rows.slice(0,previewSize):rows.slice((page-1)*10,page*10)}
       emptyText="해당하는 할 일이 없습니다."
       footer={!compact && <TablePagination page={page} size={10} totalElements={rows.length} onPageChange={page => set({...view,page})} />} />
-    {!compact && <Link to="/buyers/expiring">구매자 만료 일정 확인 ›</Link>}
+    {!compact && <Link className={s.textLink} to="/buyers/expiring">구매자 만료 일정 확인 ›</Link>}
   </div>
 }

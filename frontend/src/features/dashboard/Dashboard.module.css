@@ -21,6 +21,14 @@
 }
 .forecast strong { display: block; font: 700 30px/36px var(--orbit-brand); letter-spacing: -1px; }
 .flags { margin-top: auto; font-size: 13px; color: var(--orbit-muted); position: relative; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+@media (pointer: coarse), (max-width: 1279px) {
+  .flags { align-items: center; min-height: 44px; gap: 0 4px; margin: auto -6px -10px; }
+  .flags a { display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; column-gap: 3px; }
+  @container (width < 148px) {
+    .flags { column-gap: 0; }
+    .flags:has(a:nth-child(3)) a { flex: 1 0 44px; flex-direction: column; }
+  }
+}
 .flags [data-status="active"] { color: var(--orbit-teal); }
 .flags [data-status="verification"], .flags [data-status="recovery"] { color: var(--orbit-gold); }
 .flags [data-status="suspended"] { color: var(--orbit-red); }
@@ -118,7 +126,6 @@
   .content { grid-template-columns: minmax(360px,1.2fr) minmax(0,1fr); }
   .metrics > *::before { right: 10px; top: 12px; width: 24px; height: 24px; border-radius: 7px; }
   .flags, .chart button { font-size: 12px; }
-  .flags { gap: 4px; }
   .forecast > svg { width: min(100%,220px,38cqi); }
   .dashboard .forecast, .cash, .dashboard .supply { padding-inline: 16px; }
 }

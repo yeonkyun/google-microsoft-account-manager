@@ -132,7 +132,7 @@ export function Offer() {
             {header:'예상 금액',min:86,max:128,align:'right',cell:r => r.count && r.price ? won(r.price.amount):'—'},
             {header:'제공 조건',min:110,max:142,cell:r => <Link to={`/subscriptions/${r.id}`}>{r.reason}</Link>},
           ]} help="조회와 복사로는 자리를 잡지 않습니다. 저장할 때 남은 자리를 다시 확인합니다." />
-        <Link to="/groups">그룹과 정원 확인</Link>
+        <Link className={s.textLink} to="/groups">그룹과 정원 확인</Link>
       </div>
       <section className={s.panel}>
         <h2>예상 이용료</h2>

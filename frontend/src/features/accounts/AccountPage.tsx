@@ -90,7 +90,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
           </section>
           <section className={s.scrollPanel}><h2>구독 {account.plans.length}건</h2>
             {account.plans.length ? account.plans.map(({subscriptionId,name}) =>
-              <Link key={subscriptionId} to={`/subscriptions/${subscriptionId}`}>{name}</Link>) : '등록된 구독이 없습니다.'}
+              <Link className={s.textLink} key={subscriptionId} to={`/subscriptions/${subscriptionId}`}>{name}</Link>) : '등록된 구독이 없습니다.'}
             <Link className={s.secondary} to={`/subscriptions/new?account=${account.id}`}>구독 추가</Link>
           </section>
           {workspaces.map(w => <Link key={w.id} className={s.panel} to={`/subscriptions/${w.id}`}>

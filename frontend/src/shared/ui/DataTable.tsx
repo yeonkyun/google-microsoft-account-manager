@@ -185,11 +185,12 @@ export function DataTable<Row extends { id: number | string }>({
                   {cells.map(({ header, style, cell }, index) => (
                     <td key={index === actionCell ? 'action' : `cell-${header}`} style={style}>
                       {details && index === 0 ? (
-                        <button className={styles.disclosure} type="button" aria-label={details.label?.(row)} aria-expanded={open}
+                        <button className={styles.disclosure} type="button" aria-label={condensed ? undefined : details.label?.(row)} aria-expanded={open}
                           aria-controls={open ? detailId : undefined}
                           onClick={() => details.onChange(open ? null : row.id)}>
                           <img src={open ? openIcon : closedIcon} alt="" />
                           <span>{cell(row)}</span>
+                          {condensed && <span className={s.srOnly}>요약</span>}
                         </button>
                       ) : (
                         <>

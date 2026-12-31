@@ -35,5 +35,5 @@
 .actions { display: grid; gap: var(--space-8); margin-top: var(--space-20); }
 .pairing { text-align: center; }
 .pairing img { display: block; width: min(192px, 100%); margin: auto; image-rendering: pixelated; }
-.pairing summary { padding: var(--space-8); cursor: pointer; color: var(--orbit-dark); font-weight: 600; }
+.pairing summary { line-height: 20px; padding: var(--space-12) var(--space-8); cursor: pointer; color: var(--orbit-dark); font-weight: 600; }
 .pairing code { display: block; overflow-wrap: anywhere; user-select: all; }

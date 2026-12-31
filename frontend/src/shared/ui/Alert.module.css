@@ -42,7 +42,7 @@
   touch-action: pan-y;
   animation: enter .4s cubic-bezier(.2,1.4,.4,1);
 }
-.copy { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.copy { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: keep-all; overflow-wrap: anywhere; }
 .copy::before { content: attr(data-message); }
 .card button {
   display: grid;

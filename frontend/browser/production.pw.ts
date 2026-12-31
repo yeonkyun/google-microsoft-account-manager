@@ -154,6 +154,7 @@ test('활동이 많아도 상세 패널을 넘치지 않고 초대와 입금 버
     expect(pay.height).toBe(width < 1280 ? 44:40)
     expect(await history.evaluate(el => el.clientHeight <= 400 && el.scrollHeight > el.clientHeight)).toBe(true)
   }
-  await history.getByRole('listitem').last().scrollIntoViewIfNeeded()
+  await expect(history).toHaveAttribute('tabindex','0')
+  await history.press('End')
   await expect(history.getByRole('listitem').last()).toBeInViewport()
 })
