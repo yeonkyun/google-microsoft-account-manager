@@ -12,6 +12,7 @@ import {Skeleton} from '../../shared/ui/Skeleton'
 import {DataTable} from '../../shared/ui/DataTable'
 import {Dialog} from '../../shared/ui/Dialog'
 import {TextField,SelectField} from '../../shared/ui/Field'
+import {Metric,MetricGroup} from '../../shared/ui/MetricGroup'
 import s from '../../shared/ui/Page.module.css'
 import {StatusBadge} from '../../shared/ui/StatusBadge'
 import {TablePagination} from '../../shared/ui/TablePagination'
@@ -60,7 +61,6 @@ export function Cash() {
   const loading = buyers.isPending || subs.isPending || charges.isPending || rates.isPending
   const all = subs.data || []
   const data = monthly(month,buyers.data || [],all,charges.data || [],rates.data || [])
-  const amount = (value:number) => loading ? <Skeleton width={96} height={20} /> : won(value)
   const {rows,income,refund,expense,net,upcoming,overdue,forecast,unknown,pending} = data
   const results = loading ? [] : rows.filter(r => (!type || r.type === type) && r.target.toLowerCase().includes(search.trim().toLowerCase()))
   const page = Math.min(view.page,Math.ceil(results.length/10) || 1)
@@ -84,12 +84,20 @@ export function Cash() {
         <Link to="/subscriptions" className={s.secondary}>구독비 기록</Link>
       </div>
     </div>
-    <div className={s.tiles} aria-busy={loading}>
-      <button type="button" onClick={() => show('입금')}>실제 입금<strong className={s.success}>{amount(income)}</strong><small>선납과 미배정 포함</small></button>
-      <button type="button" onClick={() => show('환불')}>송금한 환불<strong className={s.error}>{amount(refund)}</strong><small>송금 완료일 기준</small></button>
-      <button type="button" onClick={() => show('구독비')}>확정 구독비<strong>{amount(expense)}</strong><small>{loading ? <Skeleton width={108} /> : `청구 미확정 ${pending.length}건 제외`}</small></button>
-      <button type="button" onClick={() => show('')}>기록 기준 입출금 차액<strong>{amount(net)}</strong><small>입금 − 환불 − 구독비</small></button>
-    </div>
+    <MetricGroup label="입출금 요약" loading={loading}>
+      <button type="button" disabled={loading} aria-pressed={type==='입금'} onClick={() => show('입금')}>
+        <Metric label="실제 입금" value={won(income)} className={s.success} hint="선납과 미배정 포함" loading={loading} />
+      </button>
+      <button type="button" disabled={loading} aria-pressed={type==='환불'} onClick={() => show('환불')}>
+        <Metric label="송금한 환불" value={won(refund)} className={s.error} hint="송금 완료일 기준" loading={loading} />
+      </button>
+      <button type="button" disabled={loading} aria-pressed={type==='구독비'} onClick={() => show('구독비')}>
+        <Metric label="확정 구독비" value={won(expense)} hint={`청구 미확정 ${pending.length}건 제외`} loading={loading} />
+      </button>
+      <button type="button" disabled={loading} onClick={() => show('')}>
+        <Metric label="기록 기준 입출금 차액" value={won(net)} hint="입금 − 환불 − 구독비" loading={loading} />
+      </button>
+    </MetricGroup>
     <div className={s.split}>
       <div className={s.page}>
         <DataTable title="거래 내역" summary loading={loading} description={`${results.length}건 · ${month}`}

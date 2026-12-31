@@ -8,6 +8,7 @@ import { money, won } from '../../shared/money'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
 import { SelectField, TextField } from '../../shared/ui/Field'
+import {Metric,MetricGroup} from '../../shared/ui/MetricGroup'
 import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { TablePagination } from '../../shared/ui/TablePagination'
@@ -49,12 +50,12 @@ export function Subscriptions() {
       <div className={s.actions}><Link className={s.secondary} to="/plans">요금제 목록</Link>
         <Link className={s.primary} to="/subscriptions/new">구독 추가</Link></div>
     </div>
-    {(data || isPending) && <div className={s.tiles}>
+    {(data || isPending) && <MetricGroup label="구독 요약" loading={isPending}>
       {filters.map(f => <button key={f.key} disabled={isPending} type="button" aria-pressed={focus === f.key}
         onClick={() => set({ ...initial,focus:f.key })}>
-        {f.name}<strong>{isPending ? <Skeleton width={60} height={20} /> : `${all.filter(f.match).length}건`}</strong>
+        <Metric label={f.name} value={all.filter(f.match).length} unit="건" loading={isPending} />
       </button>)}
-    </div>}
+    </MetricGroup>}
     <DataTable title="계정별 구독" summary rows={items.slice((page-1)*size,page*size)}
       actions={<ExportButton kind="subscriptions" rows={items.map(s => ({id:s.id,label:`${s.email} · ${planName(s.plan)}`}))} />}
       description={`${new Set(items.map(r => r.accountId)).size}개 계정 · ${items.length}건`}

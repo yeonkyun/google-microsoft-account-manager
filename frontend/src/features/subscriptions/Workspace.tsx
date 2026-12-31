@@ -5,6 +5,7 @@ import { CopyValue } from '../../shared/ui/CopyValue'
 import { DataTable } from '../../shared/ui/DataTable'
 import { Dialog } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
+import {Metric,MetricGroup} from '../../shared/ui/MetricGroup'
 import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import type { Subscription } from './model'
@@ -47,18 +48,17 @@ export function Workspace({row}:{row:Subscription}) {
   const used = team.filter(m => m.tierId).length
   return <>
     {edit && <Editor row={row} member={edit === 'new' ? undefined:edit} close={() => select(undefined)} />}
-    <div className={`${s.tiles} ${s.tiers}`}>
-      <div>{workspaceName} · 내부 배정<strong>{used} / {total}석</strong>
-        <span>공급사 차감 · {plan.pendingSeats === 'accept' ? '수락 시':plan.pendingSeats === 'send' ? '발송 시':'확인 필요'}</span>
-      </div>
+    <MetricGroup label="등급별 자리" className={s.tiers}>
+      <div><Metric label={`${workspaceName} · 내부 배정`} value={`${used} / ${total}석`}
+        hint={`공급사 차감 · ${plan.pendingSeats === 'accept' ? '수락 시':plan.pendingSeats === 'send' ? '발송 시':'확인 필요'}`} /></div>
       {tiers.map(t => {
         const {used,pending,available,provider} = counts(t,team,plan.pendingSeats)
-        return <div key={t.id}>{t.name} · {t.count}석
-          <strong>{available === null ? '확인 필요':`내부 잔여 ${available}석`}</strong>
-          <span>사용 {used} · 대기 {pending} · 공급사 잔여 {provider ?? '미정'}</span>
+        return <div key={t.id}>
+          <Metric label={`${t.name} · ${t.count}석`} value={available === null ? '확인 필요':`내부 잔여 ${available}석`}
+            hint={`사용 ${used} · 대기 ${pending} · 공급사 잔여 ${provider ?? '미정'}`} />
         </div>
       })}
-    </div>
+    </MetricGroup>
     <DataTable title="구성원과 초대" rows={team}
       actions={<Button onClick={() => select('new')} disabled={row.archived}>팀원 등록</Button>}
       columns={[
