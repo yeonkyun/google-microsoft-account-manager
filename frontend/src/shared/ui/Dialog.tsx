@@ -12,20 +12,24 @@ export function Dialog({ title, close, children, busy, recovery }: {
   const label = useId()
   const interrupted = !!recovery
   useEffect(() => {
-    if (interrupted) repeat.current?.focus()
+    if (!interrupted) return
+    if (ref.current) ref.current.scrollTop = 0
+    repeat.current?.focus()
   }, [interrupted])
   useLayoutEffect(() => {
     const el = ref.current
-    el?.showModal()
-    return () => el?.close()
+    if (!el) return
+    el.toggleAttribute('data-gutter',window.innerWidth > document.documentElement.clientWidth)
+    el.showModal()
+    return () => el.close()
   }, [])
   function dismiss() {
     if (busy) return
     recovery?.leave()
     close()
   }
-  return <dialog ref={ref} className={s.dialog} aria-labelledby={label}
-    onCancel={e => { e.preventDefault(); dismiss() }}>
+  return <dialog ref={ref} className={s.dialog} aria-labelledby={label} data-recovery={interrupted || undefined}
+    onCancel={e => { e.preventDefault(); e.stopPropagation(); dismiss() }}>
     <ToastScope><div className={s.panel}>
       <div className={s.heading}>
         <h2 id={label}>{title}</h2>
