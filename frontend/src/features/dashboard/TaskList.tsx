@@ -73,7 +73,7 @@ export function TaskList({compact=false}:{compact?:boolean}) {
           <option value="priority">우선순위순</option><option value="date">기준일순</option>
         </SelectField>
       </>}
-      columns={compact ? compactColumns:columns} cardColumns={compact ? undefined:cards}
+      columns={compact ? compactColumns:columns} cardColumns={cards}
       rows={compact ? rows.slice(0,previewSize):rows.slice((page-1)*10,page*10)}
       emptyText="해당하는 할 일이 없습니다."
       footer={!compact && <TablePagination page={page} size={10} totalElements={rows.length} onPageChange={page => set({...view,page})} />} />

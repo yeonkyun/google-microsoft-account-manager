@@ -9,6 +9,7 @@ import {SelectField} from '../../shared/ui/Field'
 import {useViewport} from '../../shared/ui/useViewport'
 import plus from '../../shared/ui/icons/plus.svg'
 import search from '../../shared/ui/icons/search.svg'
+import {Metric,MetricGroup} from '../../shared/ui/MetricGroup'
 import s from '../../shared/ui/Page.module.css'
 import {statuses,type Account} from '../accounts/model'
 import {ExpiryTable} from '../buyers/Expiring'
@@ -76,7 +77,6 @@ export function Dashboard() {
   const duePending = buyersPending || rules.isPending
   const seatsPending = groups.isPending || plans.isPending
   const cashPending = buyers.isPending || subscriptions.isPending || charges.isPending || rates.isPending
-  const count = <Skeleton width={56} height={22} />
   const caption = <Skeleton width={112} />
   const today = day()
   const members = groups.data || []
@@ -100,22 +100,25 @@ export function Dashboard() {
         <Link to="/buyers/new" className={s.primary}><img src={plus} alt="" />구매자 등록</Link>
       </div>
     </div>
-    <section className={d.metrics} aria-label="운영 현황" aria-busy={accounts.isPending || duePending || seatsPending}>
+    <MetricGroup className={d.metrics} label="운영 현황" loading={accounts.isPending || duePending || seatsPending}>
       <div>
-        <Link to="/accounts?status=all">계정<strong>{accounts.data ? <>{accounts.data.length}<small>개</small></> : count}</strong></Link>
+        <Link to="/accounts?status=all"><Metric label="계정" value={accounts.data?.length ?? 0} unit="개" loading={accounts.isPending} /></Link>
         <div className={d.flags}>{accounts.isPending ? caption : flags.filter(f => f.count || f.status === 'active').map(f =>
           <Link key={f.status} data-status={f.status} to={`/accounts?status=${f.status}`}>{f.name} {f.count}</Link>)}</div>
       </div>
-      <Link to="/buyers/expiring?show=all">{rules.isPending ? '만료 예정' : days ? `${days}일 내 만료 예정`:'오늘 만료 예정'}
-        <strong>{duePending ? count : <>{people(due)}<small>명</small></>}</strong><span>{duePending ? caption : `오늘 ${todayCount}명 · 구독 ${due.length}건`}</span>
+      <Link to="/buyers/expiring?show=all">
+        <Metric label={rules.isPending ? '만료 예정' : days ? `${days}일 내 만료 예정`:'오늘 만료 예정'}
+          value={people(due)} unit="명" loading={duePending} hint={`오늘 ${todayCount}명 · 구독 ${due.length}건`} />
       </Link>
-      <Link to="/buyers?show=active">이용 중인 구매자<strong>{buyersPending ? count : <>{active.length}<small>명</small></>}</strong>
-        <span>{buyersPending ? caption : `이용 중인 구독 ${active.flat().length}건`}</span>
+      <Link to="/buyers?show=active">
+        <Metric label="이용 중인 구매자" value={active.length} unit="명" loading={buyersPending}
+          hint={`이용 중인 구독 ${active.flat().length}건`} />
       </Link>
-      <Link to="/groups?show=open">신규 배정 후보<strong>{seatsPending ? count : <>{seats.count}<small>석</small></>}</strong>
-        <span>{seatsPending ? caption : `후보 ${seats.groups}그룹 · 확인 필요 ${seats.unknown}그룹`}</span>
+      <Link to="/groups?show=open">
+        <Metric label="신규 배정 후보" value={seats.count} unit="석" loading={seatsPending}
+          hint={`후보 ${seats.groups}그룹 · 확인 필요 ${seats.unknown}그룹`} />
       </Link>
-    </section>
+    </MetricGroup>
     <div className={d.content}>
       <div className={d.stack}>
         <div className={d.expiry}>

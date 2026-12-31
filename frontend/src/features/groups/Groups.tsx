@@ -9,6 +9,7 @@ import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
 import { Dialog } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
+import {Metric,MetricGroup} from '../../shared/ui/MetricGroup'
 import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { planName, type Subscription } from '../subscriptions/model'
@@ -73,14 +74,14 @@ export function Groups() {
   const [view,set] = useView('groups',{ search:'',state:'',plan:'' },params.get('show') === 'open' ? {state:'open'}:undefined)
   const [editing,open] = useState(false)
   const group = data?.find(g => g.id === id)
-  const total = (n:number, unit:string) => isPending ? <Skeleton width={55} height={20} /> : `${n}${unit}`
   const all = data || []
   const items = matchingGroups(all,view)
   if (error) return <Button onClick={() => refetch()}>그룹 다시 불러오기</Button>
   if (id && isPending) return <div className={s.page}>
     <LoadingHeader title="가족 그룹 상세" subtitle={<Skeleton width={176} />} actions={['그룹 목록','계정 상세','그룹 수정']} />
-    <div className={s.tiles}>{['자리 사용','외부 점유'].map(label =>
-      <div key={label}>{label}<strong><Skeleton width={56} height={20} /></strong></div>)}</div>
+    <MetricGroup label="그룹 자리와 공유" loading>
+      {['자리 사용','외부 점유'].map(label => <div key={label}><Metric label={label} value="" loading /></div>)}
+    </MetricGroup>
     <Members group={undefined} />
   </div>
   if (id && !group) return <Link to="/groups">그룹 목록으로 돌아가기</Link>
@@ -95,24 +96,25 @@ export function Groups() {
           {!group.deleted && <Button onClick={() => open(true)}>그룹 수정</Button>}
         </div>
       </div>
-      <div className={s.tiles}>
-        <div>자리 사용<strong>{occupied(group).length} / {group.capacity}</strong></div>
-        <div>외부 점유<strong>{group.extra ?? '미확인'}</strong></div>
+      <MetricGroup label="그룹 자리와 공유">
+        <div><Metric label="자리 사용" value={`${occupied(group).length} / ${group.capacity}`} /></div>
+        <div><Metric label="외부 점유" value={group.extra ?? '미확인'} /></div>
         {group.subscriptions.map(sub => <Link key={sub.id} to={`/subscriptions/${sub.id}`}>
-          {planName(sub.plan)}<strong>{sub.sharing ? '공유 중':'공유 꺼짐'}</strong></Link>)}
-      </div>
+          <Metric label={planName(sub.plan)} value={sub.sharing ? '공유 중':'공유 꺼짐'} />
+        </Link>)}
+      </MetricGroup>
       <Members group={group} key={group.id} />
     </> : <>
       <div className={s.heading}>
-        <div><h1>가족 그룹</h1><p className={s.muted}>구독을 여러 개 연결해도 같은 자리는 한 번만 셉니다.</p></div>
+        <div><h1>가족 그룹</h1><p className={s.muted}>같은 자리는 한 번만 셉니다.</p></div>
         <Button onClick={() => open(true)}>그룹 추가</Button>
       </div>
-      <div className={s.tiles}>
-        <div>{view.plan || view.state || view.search ? '조회 그룹':'전체 그룹'}<strong>{total(items.length,'개')}</strong></div>
-        <div>신규 배정 후보<strong>{total(items.reduce((n,g) => n+g.vacancy.count,0),'석')}</strong></div>
-        <div>초대 수락 대기<strong>{total(items.flatMap(occupied).filter(m => m.status === 'sent').length,'명')}</strong></div>
-        <div>가입 확인 필요<strong>{total(items.flatMap(occupied).filter(m => m.status === 'failed').length,'명')}</strong></div>
-      </div>
+      <MetricGroup label="가족 그룹 요약" loading={isPending}>
+        <div><Metric label={view.plan || view.state || view.search ? '조회 그룹':'전체 그룹'} value={items.length} unit="개" loading={isPending} /></div>
+        <div><Metric label="신규 배정 후보" value={items.reduce((n,g) => n+g.vacancy.count,0)} unit="석" loading={isPending} /></div>
+        <div><Metric label="초대 수락 대기" value={items.flatMap(occupied).filter(m => m.status === 'sent').length} unit="명" loading={isPending} /></div>
+        <div><Metric label="가입 확인 필요" value={items.flatMap(occupied).filter(m => m.status === 'failed').length} unit="명" loading={isPending} /></div>
+      </MetricGroup>
       <DataTable title="그룹별 자리 현황" loading={isPending} rows={items} emptyText={data?.length ? '일치하는 그룹이 없습니다.':'등록한 그룹이 없습니다.'}
         filters={<>
           <TextField type="search" label="그룹 검색" compact placeholder="그룹, 관리 계정, 초대 이메일 검색" value={view.search} onChange={e => set({...view,search:e.target.value})} />

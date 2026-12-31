@@ -220,6 +220,84 @@ test('관리 목록은 검색부터 등록까지 같은 작업 영역에서 폭�
   }
 })
 
+test('모바일 홈과 전체 목록은 같은 할 일에 같은 순서로 대상과 날짜를 표시한다',async ({page}) => {
+  await page.setViewportSize({width:320,height:740})
+  for (const id of ['dashboard--default','buyers--tasks']) {
+    await story(page,id)
+    const panel = page.getByRole('table',{name:'오늘 할 일'})
+    const row = panel.locator('tbody tr').filter({hasText:'지우'}).first()
+    await expect(row.getByRole('link')).toBeVisible()
+    await expect(row.locator('time')).toBeVisible()
+    const link = await row.getByRole('link').evaluate(el => el.getBoundingClientRect())
+    const date = await row.locator('time').evaluate(el => el.getBoundingClientRect())
+    expect(link.right).toBeLessThanOrEqual(date.left)
+    if (id==='dashboard--default') {
+      const header = page.getByRole('table',{name:'만료 예정 구매자'}).locator('..').locator('header').first()
+      await expect(header.getByRole('link')).toBeVisible()
+      const heading = await header.getByRole('heading').evaluate(el => el.getBoundingClientRect())
+      const all = await header.getByRole('link').evaluate(el => el.getBoundingClientRect())
+      expect(heading.right).toBeLessThan(all.left)
+    }
+  }
+})
+
+test('운영 요약은 네 화면 모두 한 패널에서 같은 열과 여백을 사용한다',async ({page}) => {
+  const pages = [
+    ['dashboard--default','운영 현황'],['cash--overview','입출금 요약'],
+    ['plans--subscriptions','구독 요약'],['groups--list','가족 그룹 요약'],
+  ]
+  const baseline = new Map<number,string>()
+  for(const [id,name] of pages) {
+    await story(page,id)
+    const group = page.getByRole('region',{name,exact:true})
+    await expect(group).toBeVisible()
+    await expect(group).toHaveAttribute('aria-busy','false')
+    await expect(group.locator(':scope > *')).toHaveCount(4)
+    for(const width of [320,360,390,430,767,768,820,1280,1920]) {
+      await page.setViewportSize({width,height:844})
+      await page.evaluate(() => document.fonts.ready)
+      const result = await group.evaluate(el => {
+        const cards = Array.from(el.children).sort((a,b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top || a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+        const layout = getComputedStyle(cards[0])
+        const cols = new Set(cards.map(c => c.getBoundingClientRect().left)).size
+        return {
+          cols, gap:getComputedStyle(el).gap, padding:layout.padding,
+          overflow:cards.some(c => c.scrollWidth > c.clientWidth+1),
+          round:cards.some(c => getComputedStyle(c).borderRadius !== '0px'),
+          internalGap:Math.round(cards[1].getBoundingClientRect().left-cards[0].getBoundingClientRect().right),
+        }
+      })
+      expect(result.cols).toBe(width < 768 ? 2 : 4)
+      expect(result.internalGap).toBe(1)
+      expect(result.gap).toBe('1px')
+      expect(result.round || result.overflow).toBe(false)
+      if(!baseline.has(width)) baseline.set(width,result.padding)
+      expect(result.padding).toBe(baseline.get(width))
+    }
+  }
+})
+
+test('구독과 정산의 요약 선택이 필터에 반영되고 그룹 집계는 읽기 전용이다',async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await story(page,'plans--subscriptions')
+  const subscriptions = page.getByRole('region',{name:'구독 요약'})
+  const shared = subscriptions.getByRole('button',{name:/가족 공유 중/})
+  await shared.click()
+  await expect(shared).toHaveAttribute('aria-pressed','true')
+  await expect(subscriptions.getByRole('button',{name:/전체 구독/})).toHaveAttribute('aria-pressed','false')
+  await story(page,'cash--overview')
+  const cash = page.getByRole('region',{name:'입출금 요약'})
+  await cash.getByRole('button',{name:/송금한 환불/}).click()
+  await expect(page.getByRole('combobox',{name:'거래 구분'})).toHaveValue('환불')
+  await expect(cash.getByRole('button',{name:/송금한 환불/})).toHaveAttribute('aria-pressed','true')
+  await cash.getByRole('button',{name:/기록 기준 입출금 차액/}).click()
+  await expect(page.getByRole('combobox',{name:'거래 구분'})).toHaveValue('')
+  await story(page,'groups--list')
+  const groups = page.getByRole('region',{name:'가족 그룹 요약'})
+  await expect(groups).toBeVisible()
+  await expect(groups.locator('button,a')).toHaveCount(0)
+})
+
 test('업무별 둘러보기의 모든 링크가 빌드에 포함된다',async ({page,request}) => {
   const {entries} = await (await request.get('/index.json')).json()
   await story(page,'overview--workflows')
