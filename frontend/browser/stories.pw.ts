@@ -190,7 +190,7 @@ test('모바일에서 취소는 손가락으로 누르기 충분하고 저장과
 
 test('플랫폼 이름을 수정할 때 취소와 저장을 같은 줄에 놓고 취소 시 입력을 비운다',async ({page}) => {
   await story(page,'settings--platforms')
-  await page.getByRole('button',{name:'Google 이름 수정'}).click()
+  await page.getByRole('button',{name:'Google 수정'}).click()
   const cancel = page.getByRole('button',{name:'취소',exact:true})
   const actions = page.getByRole('button',{name:/^(취소|변경 저장)$/})
   await expect(actions).toHaveText(['취소','변경 저장'])
@@ -1221,7 +1221,7 @@ test('모바일 열람 기록은 날짜, 작업자와 대상을 같은 행에 �
 
 test('모바일 설정은 이름, 현재 값과 작업을 짧은 행 안에서 확인하고 편집한다',async ({page}) => {
   for (const [id,info,dialog] of [
-    ['settings--platforms','선택 중','플랫폼 이름 수정'],
+    ['settings--platforms','선택 중','플랫폼 수정'],
     ['settings--channels','텍스트','연락 채널 수정'],
     ['plans--reminders','일 전부터','알림 수정'],
   ]) {
@@ -1654,6 +1654,29 @@ test('증빙 선택 오류를 고치고 업로드 전후에 같은 파일을 확
   const download = await event
   expect(download.suggestedFilename().normalize()).toBe(name)
   expect((await readFile(await download.path())).equals(buffer)).toBe(true)
+})
+
+test('플랫폼 아이콘을 미리 보고 저장한 뒤 제거하면 선택기에서 기본 로고가 다시 보인다',async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await story(page,'settings--platforms')
+  const picker = page.getByRole('combobox',{name:/플랫폼 선택/}).locator('img')
+  const original = await picker.getAttribute('src') || ''
+  const edit = page.getByRole('button',{name:'Google 수정'})
+  const save = page.getByRole('button',{name:'변경 저장'})
+  await edit.click()
+  const buffer = await page.getByRole('heading',{name:'플랫폼 수정'}).screenshot()
+  await page.getByLabel('플랫폼 아이콘 파일').setInputFiles({name:'icon.png',mimeType:'image/png',buffer})
+  const preview = page.getByAltText('플랫폼 아이콘 미리보기')
+  await expect(preview).toBeVisible()
+  const selected = `data:image/png;base64,${buffer.toString('base64')}`
+  await expect(preview).toHaveAttribute('src',selected)
+  await expect(picker).toHaveAttribute('src',original)
+  await save.click()
+  await expect(picker).toHaveAttribute('src',selected)
+  await edit.click()
+  await page.getByRole('button',{name:'아이콘 제거'}).click()
+  await save.click()
+  await expect(picker).toHaveAttribute('src',original)
 })
 
 test('사이드바와 상단에서 추가한 플랫폼을 선택하고 메뉴 밖을 누르면 닫는다', async ({page}) => {

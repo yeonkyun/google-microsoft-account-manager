@@ -1,4 +1,6 @@
 import { ApiError, type Transport } from '../shared/http/request'
+import type { Platform } from '../app/Platform'
+import { iconHint, isPlatformIcon } from '../features/settings/platformIcon'
 import type { Account, Search } from '../features/accounts/model'
 import { createAccounts, editAccount, searchAccounts } from './accounts'
 import { importAccounts, type ImportRequest } from './import'
@@ -62,7 +64,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
   const rates = new Map<string,Rate & {platformId:string}>()
   const once = transactionLog()
   let confirmation = ''
-  const platforms = [{ id: 'google', name: 'Google' }, { id: 'microsoft', name: 'Microsoft' }]
+  const platforms:Platform[] = [{ id: 'google', name: 'Google' }, { id: 'microsoft', name: 'Microsoft' }]
   const messages = new Map<string,RenewalMessage>()
   const rules = platforms.flatMap(p => defaults(p.id))
   return async (path, body, method,key) => {
@@ -325,17 +327,22 @@ export function createDemo(example?:'send'|'accept'): Transport {
     }
     if (path === '/platforms' && !body) return structuredClone(platforms)
     if (path === '/platforms' || path.startsWith('/platforms/')) {
-      const name = (body as { name: string }).name.trim()
+      const input = body as Platform
+      const name = input.name.trim()
+      if (input.icon != null && input.icon !== '' && !isPlatformIcon(input.icon)) {
+        throw new ApiError('INVALID_ICON',iconHint,400)
+      }
       const current = method === 'PATCH' ? platforms.find(item => item.id === path.split('/')[2]) : undefined
       if (platforms.some(item => item !== current && item.name.toLowerCase() === name.toLowerCase())) {
         throw new ApiError('PLATFORM_DUPLICATE', '이미 등록한 플랫폼입니다.', 409)
       }
-      const saved = current || { id: crypto.randomUUID(), name }
+      const saved:Platform = current || { id: crypto.randomUUID(), name }
       if (!current) {
         platforms.push(saved)
         rules.push(...defaults(saved.id))
       }
       saved.name = name
+      if (input.icon != null) saved.icon = input.icon || null
       audit.record(saved.id,saved.id,'플랫폼',current ? '수정':'등록')
       return { ...saved }
     }

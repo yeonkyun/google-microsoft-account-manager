@@ -17,12 +17,12 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/platforms")
 class PlatformController {
-    record Name(@NotBlank @Size(max = 80) String name) {
-        Name {
+    record Input(@NotBlank @Size(max = 80) String name, String icon) {
+        Input {
             if (name != null) name = name.strip();
         }
     }
-    record Platform(String id, String name) {}
+    record Platform(String id, String name, String icon) {}
 
     private final JdbcTemplate jdbc;
     private final Activity activity;
@@ -34,27 +34,33 @@ class PlatformController {
 
     @GetMapping
     List<Platform> list() {
-        return jdbc.query("SELECT id, name FROM platform ORDER BY created_at, id",
-                (row, i) -> new Platform(row.getString("id"), row.getString("name")));
+        return jdbc.query("SELECT id, name, icon FROM platform ORDER BY created_at, id",
+                (row, i) -> new Platform(row.getString("id"), row.getString("name"), row.getString("icon")));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    Platform create(@Valid @RequestBody Name input) {
-        var id = jdbc.queryForObject("INSERT INTO platform (name) VALUES (?) RETURNING id", String.class, input.name());
+    Platform create(@Valid @RequestBody Input input) {
+        var icon = PlatformIcon.read(input.icon());
+        var id = jdbc.queryForObject("INSERT INTO platform (name, icon) VALUES (?, ?) RETURNING id",
+                String.class, input.name(), icon);
         activity.record(id, id, "플랫폼", "등록");
-        return new Platform(id, input.name());
+        return new Platform(id, input.name(), icon);
     }
 
     @PatchMapping("/{id}")
     @Transactional
-    Platform rename(@PathVariable String id, @Valid @RequestBody Name input) {
-        if (jdbc.update("UPDATE platform SET name = ? WHERE id = ?", input.name(), id) == 0) {
-            throw new ApiProblem(HttpStatus.NOT_FOUND, "PLATFORM_NOT_FOUND", "플랫폼을 찾을 수 없습니다.");
-        }
+    Platform update(@PathVariable String id, @Valid @RequestBody Input input) {
+        // 이름만 보내면 기존 아이콘을 유지하고 빈 문자열을 보내면 제거한다.
+        var saved = jdbc.query("""
+                UPDATE platform SET name = ?, icon = CASE WHEN ? THEN ? ELSE icon END
+                WHERE id = ? RETURNING icon
+                """, (row, i) -> new Platform(id, input.name(), row.getString("icon")),
+                input.name(), input.icon() != null, PlatformIcon.read(input.icon()), id).stream().findFirst()
+                .orElseThrow(() -> new ApiProblem(HttpStatus.NOT_FOUND, "PLATFORM_NOT_FOUND", "플랫폼을 찾을 수 없습니다."));
         activity.record(id, id, "플랫폼", "수정");
-        return new Platform(id, input.name());
+        return saved;
     }
 
     record Message(String template, int version) {}
