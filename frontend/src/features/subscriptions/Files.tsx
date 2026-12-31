@@ -108,7 +108,7 @@ export function Files({ id }: { id:string }) {
       close={() => { warn(''); select(undefined); open(false) }}>
       <label className={s.drop} onDragOver={e => e.preventDefault()}
         onDrop={e => { e.preventDefault(); void choose(e.dataTransfer.files[0]) }}>
-        파일을 끌어오거나 선택하세요. PDF · JPG · PNG, 최대 10 MB
+        파일을 끌어오거나 선택하세요. PDF, JPG, PNG (최대 10 MB)
         <span>{file ? '파일 변경':'파일 선택'}</span>
         <input type="file" className={s.file} accept={fileTypes.join(',')} disabled={busy || reading}
           onChange={e => { void choose(e.target.files?.[0]); e.target.value = '' }} />

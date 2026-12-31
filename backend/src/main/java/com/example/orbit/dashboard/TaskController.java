@@ -45,7 +45,7 @@ class TaskController {
             var id = row.getString("id");
             int plans = row.getInt("plans");
             tasks.add(new Task("a" + id, plans > 0 ? 2 : 4, false, AccountRegistry.statusLabel(row.getString("account_status")),
-                    "", "연결된 구독 " + plans + "건 · 계정 상태 확인", "계정 확인", row.getString("email"), "/accounts/" + id));
+                    "", "계정 상태 확인 (구독 " + plans + "건)", "계정 확인", row.getString("email"), "/accounts/" + id));
         }, today, platformId);
         jdbc.query("""
                 SELECT c.*, a.email FROM supplier_charge c JOIN subscription s ON s.id = c.subscription_id
@@ -70,7 +70,7 @@ class TaskController {
                 SELECT b.id, b.number, c.value FROM buyer b JOIN contact c ON c.buyer_id = b.id AND c.is_primary
                 WHERE b.provider = ?
                 """, row -> {
-            targets.put(row.getString("id"), row.getString("value") + " · %05d".formatted(row.getLong("number")));
+            targets.put(row.getString("id"), row.getString("value") + " (%05d)".formatted(row.getLong("number")));
         }, provider);
         if (targets.isEmpty()) return;
         jdbc.query("""
@@ -85,12 +85,12 @@ class TaskController {
             var due = row.getString("due_on");
             if (due == null) {
                 tasks.add(new Task("p" + row.getString("id"), 1, false, "미배정 입금", date,
-                        won(row.getLong("balance")) + " · 구매자와 배정을 확인하세요.", "입금 확인", targets.get(buyer), "/buyers/" + buyer));
+                        "구매자와 배정 확인 (잔액 " + won(row.getLong("balance")) + ")", "입금 확인", targets.get(buyer), "/buyers/" + buyer));
             } else {
                 long amount = row.getLong("amount_won");
                 tasks.add(new Task("r" + row.getString("refund_id"), due.compareTo(today) <= 0 ? 0 : 2, false,
                         row.getString("status").equals("confirmed") ? "환불 송금" : "환불 접수", due,
-                        REASONS.get(row.getString("reason")) + " · " + date + " 입금" + (amount > 0 ? " · " + won(amount) : ""),
+                        REASONS.get(row.getString("reason")) + " (" + (amount > 0 ? "환불액 " + won(amount) + ", " : "") + date + " 입금분)",
                         "환불 처리", targets.get(buyer), "/buyers/" + buyer));
             }
         }, provider);
@@ -103,7 +103,7 @@ class TaskController {
             var buyer = row.getString("buyer_id");
             var detail = row.getString("amount_won") == null ? "새 회차와 기간 확인" : "안내액과 차액 확인";
             tasks.add(new Task("a" + row.getString("id"), 3, false, "초대일 변경", row.getString("sent_on"),
-                    row.getString("name") + " · " + detail, "구매자 보기", targets.get(buyer), "/buyers/" + buyer));
+                    row.getString("name") + " " + detail, "구매자 보기", targets.get(buyer), "/buyers/" + buyer));
         }, provider);
         jdbc.query("""
                 SELECT buyer_id, (array_agg(starts_on ORDER BY created_at, bill_id, position))[1] AS first_start,
@@ -114,7 +114,7 @@ class TaskController {
                 """, row -> {
             var buyer = row.getString("buyer_id");
             tasks.add(new Task("u" + buyer, 6, false, "입금 대기", row.getString("first_start"),
-                    row.getInt("unpaid") + "건 · " + won(row.getLong("total")), "입금 확인", targets.get(buyer), "/buyers/" + buyer));
+                    "총 " + won(row.getLong("total")) + " (" + row.getInt("unpaid") + "건)", "입금 확인", targets.get(buyer), "/buyers/" + buyer));
         }, provider);
         jdbc.query("""
                 WITH held AS (
@@ -148,7 +148,7 @@ class TaskController {
                         last == null ? "남은 신청이 없습니다. 실제 자리 반환 여부를 확인하세요." : "연장 또는 자리 반환 여부를 확인하세요.",
                         "구매자 보기", target, path));
             } else if (status.equals("failed")) {
-                tasks.add(new Task(id, 1, false, "가입 확인", today, row.getString("name") + " · 가입 문제를 확인하세요.", "구매자 보기", target, path));
+                tasks.add(new Task(id, 1, false, "가입 확인", today, row.getString("name") + " 가입 문제 확인", "구매자 보기", target, path));
             } else if (status.equals("ready") && row.getBoolean("ready")) {
                 boolean missing = row.getString("email").isEmpty();
                 tasks.add(new Task(id, 2, false, missing ? "초대 이메일" : "초대 대기", today,
@@ -158,7 +158,7 @@ class TaskController {
                         "구매자 보기", target, path));
             } else if (status.equals("sent")) {
                 tasks.add(new Task(id, 7, false, "수락 대기", Objects.toString(row.getString("sent_on"), ""),
-                        row.getString("name") + " · 가입 결과 확인", "구매자 보기", target, path));
+                        row.getString("name") + " 가입 결과 확인", "구매자 보기", target, path));
             }
         }, today, today, provider, provider);
     }
@@ -189,7 +189,7 @@ class TaskController {
             var benefit = List.of("benefit", "trial").contains(row.getString("kind"));
             var detail = row.getString("plan");
             if (benefit) detail += deadline != null && deadline.isAfter(date)
-                    ? " · 약정 " + deadline + "까지 · 기한 초과" : " · 일반 요금 전환 확인";
+                    ? " 혜택 종료 후에도 " + deadline + "까지 약정" : " 일반 요금 전환 확인";
             tasks.add(new Task("s" + id + "/" + row.getString("rule"), !date.isAfter(today) ? 2 : benefit ? 4 : 5,
                     true, row.getString("name"), date.toString(), detail, "구독 보기", row.getString("email"), "/subscriptions/" + id));
         }, provider, today, today);

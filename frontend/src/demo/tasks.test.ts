@@ -22,7 +22,8 @@ test('주소 대기와 초대 만료를 구분하고 미배정과 환불 송금 
   b.payments.push({...payment,id:'new',orderId:undefined})
   expect(list()[0].category).toBe('미배정 입금')
   payment.refunds = [{id:'r',status:'confirmed',due:day(),amount:1000,memo:'',used:0,fee:0,reason:'delay',requestedAt:new Date().toISOString()}]
-  expect(list()[0].category).toBe('환불 송금')
+  expect(list()[0]).toMatchObject({category:'환불 송금',target:`${b.contacts[0].value} (${b.number})`,
+    detail:`초대 지연 (환불액 1,000원, ${payment.date} 입금분)`})
   payment.refunds[0].status = 'sent'
   expect(list().map(t => t.category)).not.toContain('환불 송금')
 })

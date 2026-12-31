@@ -24,7 +24,7 @@ test('0원 신청은 시작 당일까지 사유를 남겨 취소하고 입금과
   expect(latestTerms(b)).toEqual([])
   expect(b.payments).toEqual([])
   expect(b.seats).toEqual(seats)
-  expect(b.events.at(-1)?.title).toContain(change.reason)
+  expect(b.events.at(-1)?.title).toBe(`${item.name} 신청 취소 (만료일 ${item.end}, ${change.reason})`)
 })
 
 test('전액 송금 뒤 제공 전 약정을 각각 취소하고 다른 구독이 없을 때만 자리를 돌려준다',async () => {

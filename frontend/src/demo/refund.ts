@@ -10,7 +10,7 @@ const money = (n:number) => Number.isSafeInteger(n) && n >= 0
 
 export function refund(b:BuyerRecord,input:RefundInput) {
   const p = b.payments.find(p => p.id === input.paymentId)
-  if (!p || input.version !== b.version) throw new ApiError('VERSION_CONFLICT','입금·환불 내역을 다시 확인하세요.',409)
+  if (!p || input.version !== b.version) throw new ApiError('VERSION_CONFLICT','입금과 환불 내역을 다시 확인하세요.',409)
   const invalid = new ApiError('INVALID_REFUND','환불 상태, 금액과 처리 날짜를 확인하세요.',400)
   const time = new Date().toISOString()
   const remaining = refundable(b,p)

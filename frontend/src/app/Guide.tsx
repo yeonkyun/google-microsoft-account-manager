@@ -26,7 +26,7 @@ export function Guide() {
       </div>
       <Link className={s.secondary} to="/tasks">오늘 할 일 보기</Link>
     </div>
-    {demo && <p className={s.note}><strong>체험용 데이터</strong> · 가상 정보만 입력하세요. 새로고침하면 변경 내용이 사라집니다. 실제 초대나 송금은 이루어지지 않습니다.</p>}
+    {demo && <p className={s.note}><strong>체험용 데이터</strong>에는 가상 정보만 입력하세요. 새로고침하면 변경 내용이 사라집니다. 실제 초대나 송금은 이루어지지 않습니다.</p>}
     <div className={s.fields}>
       {topics.map(([title,description,links]) => <section key={title} className={s.panel}>
         <h2>{title}</h2>

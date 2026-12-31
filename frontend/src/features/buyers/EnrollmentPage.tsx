@@ -154,10 +154,10 @@ export function EnrollmentPage() {
           </div>
           <SelectField label="가족 그룹 관리 계정" value={selected?.id || ''} onChange={e => update({id:e.target.value})}>
             {!selected && <option value="">배정할 계정을 확인하세요</option>}
-            {rows.map(r => <option key={r.id} value={r.id}>{r.group.email} · {existing ? `기존 자리 ${existing.seat.slot}`:`${r.count}석`}{!mobile && ` · 첫 종료 ${r.price?.firstEnd}`}</option>)}
+            {rows.map(r => <option key={r.id} value={r.id}>{r.group.email} ({existing ? `기존 ${existing.seat.slot}번 자리`:`빈자리 ${r.count}석`}{!mobile && r.price && `, 첫 회차 종료 ${r.price.firstEnd}`})</option>)}
           </SelectField>
           {selected?.price ? <>
-            <p className={s.muted}>{group?.name} · 제공 가능 기한 {through(selected.sub)}
+            <p className={s.muted}>{group?.name} ({through(selected.sub)}까지 제공 가능)
               {mobile && <><br />첫 회차 종료 {selected.price.firstEnd}</>}
             </p>
             <Adjust basis={basis || date} price={selected.price} change={basis => set({...draft,basis})} />
@@ -186,7 +186,7 @@ export function EnrollmentPage() {
           {total || paid ? <>
             <label className={s.check}>입금을 확인했습니다<input type="checkbox" checked={paid} onChange={e => pay(e.target.checked)} /></label>
             {paid && <div className={styles.payment}><PaymentFields total={total} /></div>}
-          </>:<p>{invalid ? '배정 조건을 먼저 확인하세요.':'0원 회차 · 입금 기록 없이 등록합니다.'}</p>}
+          </>:<p>{invalid ? '배정 조건을 먼저 확인하세요.':'0원 회차는 입금 기록 없이 등록합니다.'}</p>}
         </section>
       </div>
       {mobile && <div className={styles.footer}>
@@ -198,11 +198,11 @@ export function EnrollmentPage() {
     </form>
     {pending && <Dialog title="금액과 배정 확인" busy={busy} recovery={unresolved}
       close={() => unresolved ? navigate('/buyers',{replace:true}) : confirm(undefined)}>
-      <p>{pending.payer} · {pending.email || '초대 이메일 미등록'}</p>
-      <p>{groups.data?.find(g => g.id === pending.groupId)?.email} · {existing ? `기존 자리 ${existing.seat.slot} · 추가 점유 없음`:'1자리'}</p>
+      <p>{pending.payer} ({pending.email || '초대 이메일 미등록'})</p>
+      <p>{groups.data?.find(g => g.id === pending.groupId)?.email} ({existing ? `기존 ${existing.seat.slot}번 자리 사용, 추가 점유 없음`:'새 자리 1석'})</p>
       {pending.lines.map(q => <PriceSummary key={q.subscriptionId} item={q} showAmount={pending.lines.length > 1} />)}
       <strong>청구 합계 {won(pending.lines.reduce((n,q) => n+q.amount,0))}</strong>
-      <p>{pending.payment ? `실제 입금 ${won(pending.payment.amount)} · ${pending.payment.date}` :
+      <p>{pending.payment ? `실제 입금 ${won(pending.payment.amount)} (${pending.payment.date})` :
         pending.lines.some(q => q.amount) ? '입금 대기':'입금 불필요'}</p>
       <p className={s.muted}>{existing ? '기존 초대와 가입 상태를 유지합니다.':'초대는 상세에서 별도로 기록합니다.'} 자리나 금액이 바뀌면 확인한 입금은 미배정으로 남깁니다.</p>
       {error && <p role="alert" className={s.error}>{error.message}</p>}

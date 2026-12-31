@@ -78,7 +78,7 @@ export function AccountImport() {
     </div>
     {!done && <section className={s.panel}>
       <div className={s.heading}>
-        <h2>{!rows.length ? '자료 선택' : `${options.find(p => p.id === platformId)?.name} · ${typeof source === 'string' ? '붙여넣은 표' : source.name}`}</h2>
+        <h2>{!rows.length ? '자료 선택' : `${options.find(p => p.id === platformId)?.name} 계정 (${typeof source === 'string' ? '붙여넣은 표' : source.name})`}</h2>
         {rows.length ? <Button variant="secondary" disabled={busy} onClick={() => { clear(); setRows([]) }}>열 연결 변경</Button>
           : <SelectField label="대상 플랫폼" value={platformId} disabled={waiting} onChange={e => select(e.target.value)}>
             {options.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -102,7 +102,7 @@ export function AccountImport() {
           </SelectField>)}
         </div>}
         <div className={s.heading}>
-          <label>파일 업로드 · XLSX 첫 시트 또는 UTF-8 CSV
+          <label>파일 업로드 (XLSX 첫 시트 또는 UTF-8 CSV)
             <input className={s.file} type="file" accept=".xlsx,.csv" disabled={waiting}
               onChange={e => { setSource(e.target.files?.[0] || ''); setTable([]); warn('') }} />
           </label>
@@ -116,8 +116,8 @@ export function AccountImport() {
     </section>}
     {(error || message) && <p className={s.error} role="alert">{error?.message || message}</p>}
     {!!rows.length && <DataTable title={done ? '가져오기 결과' : '등록 미리보기'}
-      description={done ? `등록 ${added}개 · 건너뜀 ${rows.length-added-invalid}개 · 오류 ${invalid}개`
-        : `신규 ${selected.length}개 · 제외 ${rows.length-selected.length}개 · 오류 ${invalid}개 포함`}
+      description={done ? `${added}개 등록, ${rows.length-added-invalid}개 건너뜀, 오류 ${invalid}개`
+        : `신규 ${selected.length}개, 제외 ${rows.length-selected.length}개 (오류 ${invalid}개 포함)`}
       rows={rows.slice((page-1)*size,page*size)}
       columns={[
         { header:'행', min:48, max:82, cell:r => r.id },
@@ -127,7 +127,7 @@ export function AccountImport() {
         { header:'이름', min:106, max:170, cell:r => r.name || '—' },
         { header:'국가', min:71, max:204, cell:r => r.country || '—' },
         { header:'처리 결과', min:137, max:186, cell:r =>
-          r.status === '중복' && !done ? <label>중복 · {r.id}행 사용 <input aria-label={`${r.id}행 사용`} type="radio"
+          r.status === '중복' && !done ? <label>{r.id}행 사용 (중복) <input aria-label={`${r.id}행 사용`} type="radio"
             name={`select-${r.email.toLowerCase()}`} checked={picked(r)} disabled={busy}
             onChange={() => choose({ ...choices, [r.email.toLowerCase()]: r.id })} /></label>
             : <span className={r.status.endsWith('오류') ? s.error : r.status.startsWith('이미') || r.status === '중복' ? s.muted : s.success}>{r.status}</span> },

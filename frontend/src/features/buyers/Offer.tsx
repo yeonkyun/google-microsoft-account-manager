@@ -35,7 +35,7 @@ export function PriceSummary({item:q,showAmount=true}:{item:Quote;showAmount?:bo
     <div className={s.heading}><strong>{q.name}</strong>{q.months}개월</div>
     <div className={s.heading}>월 {won(q.monthlyWon)} × {q.months}개월{q.deduction > 0 && <strong>{won(q.base)}</strong>}</div>
     {q.deduction > 0 && <div className={s.heading}>첫 회차 {q.days}일 차감<strong>−{won(q.deduction)}</strong></div>}
-    <p className={s.muted}>{q.start} ~ {q.end} · 첫 회차 {q.firstEnd} 종료</p>
+    <p className={s.muted}>{q.start} ~ {q.end}{q.firstEnd !== q.end && ` (첫 회차 종료 ${q.firstEnd})`}</p>
     {showAmount && <h2>안내 금액 {won(q.amount)}</h2>}
   </div>
 }
@@ -102,7 +102,7 @@ export function Offer() {
           <Duration months={months} onChange={months => update({months})} />
           <TextField label="초대 예정일" type="date" required value={date} onChange={e => update({date:e.target.value})} />
         </div></section>
-        <DataTable title="관리 계정 선택" rows={rows} description={`배정 후보 ${rows.reduce((n,r) => n+r.count,0)}석 · 기본 차감 기준`}
+        <DataTable title="관리 계정 선택" rows={rows} description={`배정 후보 ${rows.reduce((n,r) => n+r.count,0)}석 (기본 차감 기준)`}
           loading={loading} error={plans.error || groups.error
             ? {message:'배정 후보를 불러오지 못했습니다.',retry:() => { void groups.refetch(); void plans.refetch() }}:undefined}
           emptyText="이 요금제에 연결한 그룹이 없습니다."
@@ -122,7 +122,7 @@ export function Offer() {
         <h2>예상 이용료</h2>
         {loading ? <><Skeleton width="64%" /><Skeleton height={28} width={110} /><Skeleton width="80%" /></> : selected?.price ? <>
           <strong>{selected.group.email}</strong>
-          {selected.price.months !== months && <p className={s.note}>제공 기한 {through(selected.sub)} · {months}개월 중 {selected.price.months}개월까지 안내할 수 있습니다.</p>}
+          {selected.price.months !== months && <p className={s.note}>{through(selected.sub)}까지 제공 가능해 요청한 {months}개월 중 {selected.price.months}개월만 안내할 수 있습니다.</p>}
           {q ? <PriceSummary item={q} />:<p role="alert">첫 회차 안에서 기준일을 선택하세요.</p>}
           <Adjust price={selected.price} basis={basis} change={basis => set({...view,basis})} />
           {q && <Link className={s.primary} to="/buyers/new"

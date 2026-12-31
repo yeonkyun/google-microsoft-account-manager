@@ -339,7 +339,7 @@ class CashDashboardTest {
                 "contact", Map.of("channelId", "open", "value", "푸름"), "email", "", "lines", List.of(free, full));
         var buyer = api.send("POST", "/enrollments", order, csrf, 201, provider).get("id").asString();
         var tasks = list("tasks").toString();
-        assertTrue(tasks.contains("1건 · 4,800원"));
+        assertTrue(tasks.contains("총 4,800원 (1건)"));
         assertFalse(tasks.contains("초대 이메일"));
         var bill = list("buyers").get(0).get("terms").get(0).get("orderId").asString();
         api.send("POST", "/buyers/" + buyer + "/payments", Map.of("version", 1, "orderId", bill, "payer", "가상",
@@ -382,7 +382,8 @@ class CashDashboardTest {
         assertEquals(4, tasks.size());
         assertEquals("환불 접수", tasks.get(0).get("category").asString());
         assertEquals(path, tasks.get(0).get("path").asString());
-        assertTrue(tasks.get(0).get("target").asString().startsWith("바다 · "));
+        assertEquals("바다 (" + list("buyers").get(0).get("number").asString() + ")", tasks.get(0).get("target").asString());
+        assertEquals("초과 입금 반환 (2025-12-01 입금분)", tasks.get(0).get("detail").asString());
         assertEquals("미배정 입금", tasks.get(1).get("category").asString());
         assertTrue(tasks.get(1).get("detail").asString().contains("2,400원"));
         assertEquals("초대 이메일", tasks.get(2).get("category").asString());
@@ -390,7 +391,9 @@ class CashDashboardTest {
         assertTrue(api.get("/tasks?platformId=microsoft").isEmpty());
         api.send("POST", path + "/refunds", Map.of("version", 3, "action", "confirm", "paymentId", payment,
                 "id", id, "amount", 400, "used", 0, "fee", 0), csrf, 201, provider + "confirm");
-        assertEquals("환불 송금", list("tasks").get(0).get("category").asString());
+        var confirmed = list("tasks").get(0);
+        assertEquals("환불 송금", confirmed.get("category").asString());
+        assertEquals("초과 입금 반환 (환불액 400원, 2025-12-01 입금분)", confirmed.get("detail").asString());
         api.send("POST", path + "/refunds", Map.of("version", 4, "action", "send", "paymentId", payment,
                 "id", id, "amount", 400, "verified", true, "date", "2026-01-01"), csrf, 201, provider + "sent");
         assertEquals(3, list("tasks").size());
@@ -437,7 +440,7 @@ class CashDashboardTest {
         tasks = list("tasks");
         assertEquals("가입 확인", tasks.get(0).get("category").asString());
         assertEquals("복구 필요", tasks.get(2).get("category").asString());
-        assertEquals("연결된 구독 1건 · 계정 상태 확인", tasks.get(2).get("detail").asString());
+        assertEquals("계정 상태 확인 (구독 1건)", tasks.get(2).get("detail").asString());
     }
 
     @Test
@@ -449,9 +452,9 @@ class CashDashboardTest {
         var tasks = list("tasks");
         assertEquals(2, tasks.size());
         assertEquals("학생 혜택 종료", tasks.get(0).get("category").asString());
-        assertEquals("Family · 약정 2026-01-31까지 · 기한 초과", tasks.get(0).get("detail").asString());
+        assertEquals("Family 혜택 종료 후에도 2026-01-31까지 약정", tasks.get(0).get("detail").asString());
         assertEquals("입금 대기", tasks.get(1).get("category").asString());
-        assertEquals("1건 · 9,600원", tasks.get(1).get("detail").asString());
+        assertEquals("총 9,600원 (1건)", tasks.get(1).get("detail").asString());
         api.send("PATCH", "/reminders/benefit", Map.of("platformId", provider, "name", "학생 혜택 종료",
                 "version", 0, "days", 2, "active", false), csrf, 200);
         assertEquals(1, list("tasks").size());

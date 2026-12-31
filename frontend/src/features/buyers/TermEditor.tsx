@@ -25,11 +25,11 @@ export function TermEditor({buyer,close}:{buyer:Buyer;close:() => void}) {
   return <Dialog title="이용 기간과 연장 여부" close={close} busy={busy}>
     <SelectField label="이용 내역" value={id} onChange={e => {clear(); set(false); select(e.target.value)}}>
       {options.map(item => <option key={item.id} value={item.id}>
-        {item.name} · {buyer.seats.find(m => m.id === item.memberId)?.group} · {item.end} 만료
+        {item.name} ({buyer.seats.find(m => m.id === item.memberId)?.group || '그룹 정보 없음'}, {item.end} 만료)
       </option>)}
     </SelectField>
     {t && <form key={t.id} className={s.page} onSubmit={e => {e.preventDefault(); void submit(e.currentTarget)}}>
-      <p>이용 시작 {t.start} · 최초 만료일 {t.originalEnd || t.end}</p>
+      <p>{t.start} 이용 시작 (최초 만료일 {t.originalEnd || t.end})</p>
       {(free || refunded || unpaid(buyer).includes(t)) && <label className={s.check}>
         {refunded ? '전액 환불한 신청 취소':free ? '이용 전 0원 신청 취소':'입금 대기 신청 취소'}
         <input type="checkbox" checked={cancel} onChange={e => set(e.target.checked)} /></label>}

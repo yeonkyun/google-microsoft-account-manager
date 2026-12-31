@@ -53,7 +53,7 @@ class Refunds {
                     """, (row, i) -> new Payment(row.getString("bill_id"), row.getObject("paid_on", LocalDate.class),
                     row.getLong("remaining"), row.getString("id"), row.getString("status"), row.getString("reason"),
                     row.getLong("amount_won"), row.getString("term_id")), input.paymentId(), id);
-            if (rows.isEmpty()) throw new ApiProblem(HttpStatus.CONFLICT, "VERSION_CONFLICT", "입금·환불 내역을 다시 확인하세요.");
+            if (rows.isEmpty()) throw new ApiProblem(HttpStatus.CONFLICT, "VERSION_CONFLICT", "입금과 환불 내역을 다시 확인하세요.");
             var payment = rows.getFirst();
             if (input.action().equals("request")) {
                 var saved = request(payment, input);

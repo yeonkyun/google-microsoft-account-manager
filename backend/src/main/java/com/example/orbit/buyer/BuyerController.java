@@ -131,8 +131,11 @@ class BuyerController {
                     row.getTimestamp("confirmed_at").toInstant(), refunds.getOrDefault(row.getString("id"), List.of())));
         }, platformId);
         jdbc.query("""
-                SELECT e.*, concat_ws(' · ', t.name, e.item || ' ' || e.action,
-                    c.previous_end || ' → ' || c.new_end, c.reason) AS title
+                SELECT e.*, concat_ws(' ', t.name,
+                    CASE WHEN c.kind IN ('edit', 'cancel') THEN e.action ELSE e.item || ' ' || e.action END,
+                    '(' || CASE WHEN c.previous_end IS NULL THEN ''
+                                WHEN c.previous_end = c.new_end THEN '만료일 ' || c.new_end || ', '
+                                ELSE '만료일 ' || c.previous_end || ' → ' || c.new_end || ', ' END || c.reason || ')') AS title
                 FROM account_event e JOIN buyer b ON b.id = e.target
                 LEFT JOIN term_change c ON c.event_id = e.id LEFT JOIN term t ON t.id = c.term_id
                 WHERE e.provider = ? AND b.provider = e.provider ORDER BY e.id

@@ -32,14 +32,15 @@ export function AdjustmentPanel({buyer:b,term:t}:{buyer:Buyer;term:Term}) {
     })) close()
   }
   return <section className={s.panel}>
-    <h2>초대일 변경 · {t.name}</h2>
-    <p>예정 {t.start} → 발송 {change.sentOn} · 기존 안내 {won(t.amount)} · 주문 입금 {paid ? won(paid.amount) : '대기'}</p>
+    <h2>{t.name} 초대일 변경</h2>
+    <p>예정 {t.start} → 발송 {change.sentOn}</p>
+      <p>기존 안내 {won(t.amount)}, 주문 입금 {paid ? won(paid.amount) : '대기'}</p>
     {change.review
-      ? <p className={s.note}>회차가 바뀌었습니다. {change.end ? `새 종료일 후보 ${change.end}` : '제공 기간 미확인'} · 이용 기간과 제공 한도를 다시 확인하세요.</p>
-      : <p className={s.note}>재계산 {won(change.amount)} · 안내액보다 {won(Math.abs(t.amount-change.amount))} {change.amount < t.amount ? '적음':'많음'}</p>}
-    {refund ? <p>차액 환불 {refund.status === 'sent' ? '완료':'진행 중'} · {won(refund.amount)} · 입금 내역에서 확인하세요.</p>
+      ? <p className={s.note}>회차가 바뀌었습니다. {change.end ? `새 종료일 후보 ${change.end}` : '제공 기간 미확인'}. 이용 기간과 제공 한도를 다시 확인하세요.</p>
+      : <p className={s.note}>재계산 {won(change.amount)} (안내액보다 {won(Math.abs(t.amount-change.amount))} {change.amount < t.amount ? '적음':'많음'})</p>}
+    {refund ? <p>차액 환불 {refund.status === 'sent' ? '완료':'진행 중'} ({won(refund.amount)})</p>
       : decision ? <div className={s.heading}>
-        <p>{labels[decision.kind]}{applied && ' 적용 완료'} · {decision.memo}</p>
+        <p>{labels[decision.kind]}{applied && ' 적용 완료'} {decision.memo && `(${decision.memo})`}</p>
         {!applied &&
           <Button size="small" variant="secondary" onClick={() => choose('reopen')}>{labels.reopen}</Button>}
       </div> : <>

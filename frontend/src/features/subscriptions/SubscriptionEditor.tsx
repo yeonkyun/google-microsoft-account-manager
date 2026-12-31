@@ -122,9 +122,10 @@ function Editor({ accounts,plans,rules,current }: {
               {plans.map(p => <option key={p.id} value={p.id}>{planName(p.id === plan.id ? plan : p)}</option>)}
             </SelectField>
           </div>
-          <p className={s.muted}>{modes[plan.mode]} · {perSeat ? '좌석별 과금' : money(plan.cost,currency)}
-            {!workspace && plan.mode !== 'none' && ` · 구매자 월 ${won(plan.monthlyWon)}`}
-            {linked.length > 0 && ` · ${linked.map(r => r.name).join(', ')}`}</p>
+          <p className={s.muted}>{modes[plan.mode]} ({perSeat ? '좌석별 과금' : money(plan.cost,currency)})
+            {!workspace && plan.mode !== 'none' && `, 구매자 월 ${won(plan.monthlyWon)}`}
+          </p>
+          {linked.length > 0 && <p className={s.muted}>알림 {linked.map(r => r.name).join(', ')}</p>}
           {workspace ? <TextField required label="워크스페이스 이름" value={draft.workspaceName} onChange={e => update({workspaceName:e.target.value})} /> :
             plan.mode !== 'none' && <>
               <label className={s.check}>가족 공유 사용<input type="checkbox" checked={draft.sharing} onChange={e => update({sharing:e.target.checked})} /></label>
@@ -168,13 +169,13 @@ function Editor({ accounts,plans,rules,current }: {
       <aside className={s.panel} aria-label="구독 미리보기">
         {plan.mode !== 'none' && <>
           <h2>{workspace ? '구독 비용 예상':'제공 가능 기한'}</h2>
-          <strong>{workspace ? `${draft.tiers.reduce((sum,t) => sum+t.count,0)}석 · ${valid ? money(cost,currency):'단가 확인'}`
+          <strong>{workspace ? `${draft.tiers.reduce((sum,t) => sum+t.count,0)}석 (${valid ? money(cost,currency):'단가 확인'})`
             : through(preview) || '확인 필요'}</strong>
           <p className={s.muted}>{workspace ? '구매한 전체 좌석을 합산합니다. 저장해도 실제 좌석 수는 바뀌지 않습니다.'
             : '유지 계획과 확인한 혜택 한도, 종료일을 함께 반영합니다.'}</p>
         </>}
         <h2>오늘 할 일 표시</h2>
-        {dates.map(d => <p key={d.id}>{d.name} · {d.from}부터</p>)}
+        {dates.map(d => <p key={d.id}>{d.name} ({d.from}부터)</p>)}
         {!dates.length && <p>날짜를 입력한 알림이 없습니다.</p>}
       </aside>
     </div>

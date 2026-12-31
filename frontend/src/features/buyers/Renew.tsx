@@ -32,7 +32,7 @@ export function Renew({buyer,groups,initialId,close}:{
   const total = lines.reduce((n,q) => n+q.amount,0)
   const message = lines.map(q => {
     const t = terms.find(t => t.id === q.previous)
-    return `${q.name} · ${t?.end} 만료\n${q.start} ~ ${q.end} · ${won(q.amount)}` +
+    return `${q.name} (${t?.end} 만료)\n연장 기간 ${q.start} ~ ${q.end}\n연장 금액 ${won(q.amount)}` +
       (q.credit ? ` (초대 차액 ${won(q.credit)} 차감)`:'')
   }).join('\n')
   async function submit(form:HTMLFormElement) {
@@ -41,14 +41,14 @@ export function Renew({buyer,groups,initialId,close}:{
     const payment = total ? receiptFrom(data):undefined
     if (await saveOnce(`/buyers/${buyer.id}/renewals`,{version,lines,payment})) close()
   }
-  return <Dialog title={`${buyer.contacts[0].value} · 이용 연장`} busy={busy} close={close} recovery={recovery(close)}>
+  return <Dialog title={`${buyer.contacts[0].value} 이용 연장`} busy={busy} close={close} recovery={recovery(close)}>
     <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
       <Duration months={months} onChange={duration} />
       {terms.map(t => {
         const checked = ids.includes(t.id)
         const line = lines.find(q => q.previous === t.id)
         return <div key={t.id}>
-          <label className={s.check}>{t.name} · {t.end} 만료
+          <label className={s.check}>{t.name} ({t.end} 만료)
             <input type="checkbox" disabled={due.includes(t)} checked={checked}
               onChange={e => set(e.target.checked ? [...ids,t.id]:ids.filter(id => id !== t.id))} />
           </label>
@@ -56,8 +56,8 @@ export function Renew({buyer,groups,initialId,close}:{
           {checked && <>
             <TextField label={`${t.name} 연장 시작일`} type="date" min={shiftDay(t.end,1)} required
               value={starts[t.id] ?? shiftDay(t.end,1)} onChange={e => change({...starts,[t.id]:e.target.value})} />
-            {line ? <p>{line.end}까지 · 월 {won(line.monthlyWon)} × {line.months}개월
-              {line.credit > 0 && ` − 초대 차액 ${won(line.credit)}`} · {won(line.amount)}</p>
+            {line ? <p>{line.end}까지 연장<br />월 {won(line.monthlyWon)} × {line.months}개월
+              {line.credit > 0 && ` − 초대 차액 ${won(line.credit)}`} = {won(line.amount)}</p>
               : <p className={s.note}>공유 상태와 제공 기한, 기간 중복 여부를 확인하세요.</p>}
           </>}
         </div>

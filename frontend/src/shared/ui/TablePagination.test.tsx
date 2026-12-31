@@ -39,11 +39,11 @@ test('선택 가능한 ID만 전달하고 전체 ID가 없으면 전체 선택�
   const add = vi.fn()
   const selection = { pageIds: [3, 5], add }
   const view = render(<TablePagination {...base} selection={selection} />)
-  fireEvent.click(button('이 페이지 선택 · 2개'))
+  fireEvent.click(button('이 페이지 선택 (2개)'))
   expect(add).toHaveBeenCalledWith([3, 5])
   expect(screen.queryByText(/검색 결과 전체 선택/)).toBeNull()
   view.rerender(<TablePagination {...base} selection={{ ...selection, allIds: [3, 5, 8] }} />)
   expect(screen.getAllByRole('button').every(item => item.dataset.size === 'small')).toBe(true)
-  fireEvent.click(button('검색 결과 전체 선택 · 3개'))
+  fireEvent.click(button('검색 결과 전체 선택 (3개)'))
   expect(add).toHaveBeenLastCalledWith([3, 5, 8])
 })

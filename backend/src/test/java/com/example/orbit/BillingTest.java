@@ -166,7 +166,7 @@ class BillingTest {
         assertEquals(changed.get("originalEnd"), changed.get("quote").get("end"));
         assertTrue(changed.get("declined").asBoolean());
         assertTrue(b.get("events").toString().contains("가상 사유"));
-        assertTrue(b.get("events").toString().contains("가상 종료"));
+        assertTrue(b.get("events").toString().contains("Family 연장 안 함 (만료일 2026-01-01 → 2025-12-03, 가상 종료)"));
         assertFalse(api.get("/activity?platformId=" + provider).toString().contains("가상"));
         release(1, 200);
         correction.putAll(Map.of("version", 3, "end", "2026-02-01"));
