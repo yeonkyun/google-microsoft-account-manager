@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useCollection } from '../../app/useCollection'
-import { timestamp } from '../../shared/dates'
+import { day, timestamp } from '../../shared/dates'
 import { type List, listNames } from '../../shared/spreadsheet'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
@@ -27,14 +27,15 @@ export function ActivityLog() {
   const size = 10
   function filter(next: Partial<typeof initial>) { set({ ...values,...next }); move(1) }
   const results = data?.filter(e => {
-    const date = timestamp(e.time).slice(0,10)
+    const date = day(new Date(e.time))
     return (!action || action === e.action) && (!start || date >= start) && (!end || date <= end) &&
       [e.actor,item(e),e.item,e.target].some(field => field.toLowerCase().includes(search.trim().toLowerCase()))
   }) || []
+  const time = (e:Activity) => <time dateTime={e.time}>{timestamp(e.time,'second')}</time>
   const badge = (e:Activity) => <StatusBadge tone={e.action === '삭제' ? 'danger' : 'neutral'}>{e.action}</StatusBadge>
   return <div className={s.page}>
     <SettingsTabs />
-    <DataTable title="열람 기록" heading="hidden" summary hint="한국 시간 기준"
+    <DataTable title="열람 기록" heading="hidden" summary description={error ? undefined : `조회 결과 ${results.length.toLocaleString('ko-KR')}건`}
       help="대상 번호와 항목만 기록하고 실제 값은 저장하지 않습니다."
       rows={results.slice((page-1)*size, page*size)} loading={isPending} emptyText="조건에 맞는 기록이 없습니다."
       error={error ? { message:'기록을 가져오지 못했습니다.', retry:() => void refetch() } : undefined}
@@ -55,16 +56,16 @@ export function ActivityLog() {
         {header:'항목과 대상 번호',cell:e => <>
           <strong>{item(e)}</strong>
           <span className={s.caption}><span title={e.target}>대상 {e.target}</span></span>
-          <span className={s.caption}>{timestamp(e.time)}</span>
+          <span className={s.caption}>{time(e)}</span>
         </>},
         {header:'작업과 작업자',cell:e => <div className={s.rowMeta}>{badge(e)}<small>{e.actor}</small></div>},
       ]}
       columns={[
-        { header:'시각', min:166, max:241, align:'center', cell:e => timestamp(e.time) },
-        { header:'작업자', min:105, max:183, cell:e => e.actor },
-        { header:'대상 번호', min:168, max:400, cell:e => <span title={e.target}>{e.target}</span> },
-        { header:'항목', min:134, max:260, cell:item },
-        { header:'작업', min:105, max:168, align:'center', cell:badge },
+        { header:'시각', min:166, max:241, cell:time },
+        { header:'작업자', min:96, max:183, cell:e => e.actor },
+        { header:'대상 번호', min:128, max:400, cell:e => <span title={e.target}>{e.target}</span> },
+        { header:'항목', min:120, max:260, cell:item },
+        { header:'작업', min:96, max:168, align:'center', cell:badge },
       ]}
       footer={<TablePagination page={page} size={size} totalElements={results.length} onPageChange={move} />}
     />
