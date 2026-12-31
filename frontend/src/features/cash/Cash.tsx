@@ -18,11 +18,13 @@ import {StatusBadge} from '../../shared/ui/StatusBadge'
 import {TablePagination} from '../../shared/ui/TablePagination'
 import type {Buyer} from '../buyers/model'
 import type {Subscription} from '../subscriptions/model'
-import {CashChart} from './CashChart'
+import {CashChart,type ChartView} from './CashChart'
 import c from './CashChart.module.css'
 import {CostDialog,RateDialog,RateFields} from './CostDialog'
 import {type Rate,type Charge,initialRate,rateLabel} from './costs'
 import {monthly} from './monthly'
+
+const initialChart:ChartView = {period:'월',type:'입금'}
 
 export function Cash() {
   const {platform} = usePlatform()
@@ -34,9 +36,9 @@ export function Cash() {
   const now = today.slice(0,7)
   const [params] = useSearchParams()
   const initial = params.get('show')
-  const [view,set] = useView('cash',{month:now,search:'',type:'',page:1},
+  const [view,set] = useView('cash',{month:now,search:'',type:'',page:1,chart:initialChart},
     initial ? {type:['입금','환불','구독비'].includes(initial) ? initial:''}:undefined)
-  const {month,search,type} = view
+  const {month,search,type,chart} = view
   const [rate,setRate] = useState<Rate>()
   const [edit,setEdit] = useState<{row:Subscription;charge?:Charge}>()
   const data = useMemo(() => monthly(month,buyers.data || [],subs.data || [],charges.data || [],rates.data || [],today),
@@ -58,12 +60,15 @@ export function Cash() {
   for (const sub of all) if (sub.nextBill) months.add(sub.nextBill.slice(0,7))
   const currencies = loading ? [] : [...new Set(all.map(r => r.plan.currency))].filter(c => c !== 'KRW')
   const current = (currency:string) => rates.data?.find(r => r.currency === currency)
+  function selectMonth(month:string) {
+    set({...view,month,page:1,chart:{period:chart.period,type:chart.type}})
+  }
   const show = (type:string) => set({...view,type,search:'',page:1})
   return <div className={`${s.page} ${s.wide}`}>
     <div className={s.heading}>
       <div><PageTitle>월별 정산</PageTitle></div>
       <div className={s.actions}>
-        <SelectField compact label="정산 월" value={month} onChange={e => set({...view,month:e.target.value,page:1})}>
+        <SelectField compact label="정산 월" value={month} onChange={e => selectMonth(e.target.value)}>
           {[...months].sort().reverse().map(m => <option value={m} key={m}>{m.slice(0,4)}년 {Number(m.slice(-2))}월</option>)}
         </SelectField>
         <Link to="/subscriptions" className={s.secondary}>구독비 기록</Link>
@@ -84,7 +89,8 @@ export function Cash() {
       </button>
     </MetricGroup>
     <div className={`${s.split} ${c.layout}`}>
-      <CashChart month={month} today={today} ledger={data.ledger} unconfirmed={data.unconfirmed} loading={loading} />
+      <CashChart key={month} month={month} today={today} ledger={data.ledger} unconfirmed={data.unconfirmed} loading={loading}
+        view={chart} onChange={chart => set({...view,chart})} />
       <div className={`${s.page} ${c.transactions}`}>
         <DataTable title="거래 내역" heading="hidden" summary loading={loading}
           description={`${platform.name} 거래 ${results.length}건 (거래일 기준)`}

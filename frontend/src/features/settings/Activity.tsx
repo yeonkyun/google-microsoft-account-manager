@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useId, useState } from 'react'
+import { useView } from '../../app/Platform'
 import { useCollection } from '../../app/useCollection'
 import { day, timestamp } from '../../shared/dates'
 import { type List, listNames } from '../../shared/spreadsheet'
@@ -16,35 +17,44 @@ export type Activity = {
   id:string; platformId:string; time:string; actor:string; target:string; item:string; action:string
 }
 
-const initial = { search:'', action:'', start:'', end:'' }
+const initial = { search:'', action:'', start:'', end:'', page:1 }
+type Dates = Pick<typeof initial,'start'|'end'>
 
 const item = (e:Activity) => e.action === '내보내기' && Object.hasOwn(listNames,e.item) ? listNames[e.item as List] : e.item
 
 export function ActivityLog() {
   const { data, isPending, refetch, error } = useCollection<Activity>('/activity')
-  const [values,set] = useState(initial)
-  const [page,move] = useState(1)
-  // 날짜를 타이핑하면 연도 0002, 0020, 0202 같은 중간값도 전달된다. Enter나 포커스 이동 시 반영한다.
-  const [beforeTyping,setBeforeTyping] = useState<Pick<typeof initial,'start'|'end'>>()
-  const { search, action } = values
-  const { start, end } = beforeTyping ?? values
+  const [values,set] = useView('activity',initial)
+  const { search, action, start, end } = values
+  // 날짜를 타이핑할 때의 중간값은 화면에만 두고 Enter나 포커스 이동 시 반영한다.
+  const [typing,setTyping] = useState<Dates>()
+  const dates = typing ?? values
+  function filter(next: Partial<typeof initial>) { set({ ...values,...next,page:1 }) }
+  function editDate(next: Partial<Dates>) {
+    if (typing) setTyping({ ...typing,...next })
+    else filter(next)
+  }
+  function applyDates() {
+    if (typing && (typing.start !== start || typing.end !== end)) filter(typing)
+    setTyping(undefined)
+  }
   const rangeId = useId()
   const reversed = !isPending && !!start && !!end && start > end
   const rangeProps = {
     'aria-invalid':reversed || undefined, 'aria-describedby':reversed ? rangeId : undefined,
     onKeyDown:(e:KeyboardEvent<HTMLInputElement>) => {
-      if (!beforeTyping && /^\d$/.test(e.key)) setBeforeTyping({start,end})
-      if (e.key === 'Enter') setBeforeTyping(undefined)
+      if (!typing && /^\d$/.test(e.key)) setTyping({start,end})
+      if (e.key === 'Enter') applyDates()
     },
-    onBlur:() => setBeforeTyping(undefined),
+    onBlur:applyDates,
   }
   const size = 10
-  function filter(next: Partial<typeof initial>) { set({ ...values,...next }); move(1) }
   const results = reversed ? [] : data?.filter(e => {
     const date = day(new Date(e.time))
     return (!action || action === e.action) && (!start || date >= start) && (!end || date <= end) &&
       [e.actor,item(e),e.item,e.target].some(field => field.toLowerCase().includes(search.trim().toLowerCase()))
   }) || []
+  const page = Math.min(values.page,Math.ceil(results.length/size) || 1)
   const summary = reversed
     ? <Alert as="span" id={rangeId} className={s.error}>종료일이 시작일보다 빠릅니다.</Alert>
     : error ? undefined : `조회 결과 ${results.length.toLocaleString('ko-KR')}건`
@@ -60,9 +70,9 @@ export function ActivityLog() {
       filters={<search aria-label="열람 기록 필터" className={styles.filters}>
         <TextField compact label="기록 검색" placeholder="번호, 항목, 작업자" type="search" value={search} onChange={e => filter({ search:e.target.value })} />
         <div className={styles.period}>
-          <TextField compact label="시작일" title="시작일" type="date" {...rangeProps} max={values.end || undefined} value={values.start} onChange={e => filter({start:e.target.value})} />
+          <TextField compact label="시작일" title="시작일" type="date" {...rangeProps} max={end || undefined} value={dates.start} onChange={e => editDate({start:e.target.value})} />
           <span aria-hidden="true">~</span>
-          <TextField compact label="종료일" title="종료일" type="date" {...rangeProps} min={values.start || undefined} value={values.end} onChange={e => filter({end:e.target.value})} />
+          <TextField compact label="종료일" title="종료일" type="date" {...rangeProps} min={start || undefined} value={dates.end} onChange={e => editDate({end:e.target.value})} />
         </div>
         <SelectField compact label="작업" value={action} onChange={e => filter({action:e.target.value})}>
           <option value="">모든 작업</option>
@@ -85,7 +95,7 @@ export function ActivityLog() {
         { header:'항목', min:120, max:260, cell:item },
         { header:'작업', min:96, max:168, cell:badge },
       ]}
-      footer={<TablePagination page={page} size={size} totalElements={results.length} onPageChange={move} />}
+      footer={<TablePagination page={page} size={size} totalElements={results.length} onPageChange={page => set({ ...values,page })} />}
     />
   </div>
 }

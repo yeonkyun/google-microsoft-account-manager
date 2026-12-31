@@ -18,22 +18,18 @@ const compact = new Intl.NumberFormat('ko-KR',{notation:'compact',maximumFractio
 const md = (date:string) => date.slice(5).replace('-','.')
 const range = (first:string,last:string) => first===last ? md(first):`${md(first)} ~ ${md(last)}`
 
-type Props = Ledger & {loading:boolean}
-type View = {period:Period; type:Transaction['type']}
+export type ChartView = {period:Period; type:Transaction['type']; selected?:number; pin?:number}
+type Props = Ledger & {loading:boolean; view:ChartView; onChange:(next:ChartView) => void}
 
-export function CashChart(props:Props) {
-  const [view,setView] = useState<View>({period:'월',type:'입금'})
-  // 월을 바꾸면 선택한 주와 고정한 막대만 초기화한다.
-  return <Chart key={props.month} {...props} {...view} setView={setView} />
-}
-
-function Chart({month,today,ledger,unconfirmed,loading,period,type,setView}:Props & View & {setView:(next:View) => void}) {
-  const [selected,jump] = useState<number>()
-  const [pin,lock] = useState<number>()
+export function CashChart({month,today,ledger,unconfirmed,loading,view,onChange}:Props) {
+  const {period,type,selected,pin} = view
   const [active,point] = useState<number>()
   const {bars,elapsed,average,week,latest,total,pending} = useMemo(() =>
     trend({month,today,ledger,unconfirmed},period,type,selected),[month,today,ledger,unconfirmed,period,type,selected])
-  function clear() { point(undefined); lock(undefined) }
+  function change(next:Partial<ChartView>) {
+    point(undefined)
+    onChange({period,type,selected,...next})
+  }
   const current = active ?? pin
   const item = current === undefined ? undefined:bars[current]
   const previous = current ? bars[current-1]:undefined
@@ -53,12 +49,12 @@ function Chart({month,today,ledger,unconfirmed,loading,period,type,setView}:Prop
 
   return <section className={`${s.panel} ${c.chart}`} aria-label="기간별 입출금" aria-busy={loading}>
     <div className={c.top}>
-      {loading ? <Skeleton width={136} height={40} /> : <SelectField compact label="그래프 항목" value={type} onChange={e => { clear(); setView({period,type:e.target.value as Transaction['type']}) }}>
+      {loading ? <Skeleton width={136} height={40} /> : <SelectField compact label="그래프 항목" value={type} onChange={e => change({type:e.target.value as Transaction['type']})}>
         {Object.entries(metrics).map(([value,text]) => <option key={value} value={value}>{text}</option>)}
       </SelectField>}
       <fieldset className={c.periods} disabled={loading} aria-label="그래프 기간">
         {periods.map(p => <button key={p} type="button" aria-pressed={p===period}
-          onClick={() => {clear();setView({period:p,type})}}>{p}</button>)}
+          onClick={() => change({period:p})}>{p}</button>)}
       </fieldset>
     </div>
     <div className={c.top}>
@@ -69,10 +65,10 @@ function Chart({month,today,ledger,unconfirmed,loading,period,type,setView}:Prop
         </strong>}
       </div>
       {period==='주' && <div className={c.navigation}>
-        <Button size="small" variant="secondary" aria-label="이전 주" disabled={!week} onClick={() => {clear();jump(week-1)}}>
+        <Button size="small" variant="secondary" aria-label="이전 주" disabled={!week} onClick={() => change({selected:week-1})}>
           <img src={arrow} alt="" />
         </Button>
-        <Button size="small" variant="secondary" aria-label="다음 주" disabled={week===latest} onClick={() => {clear();jump(week+1)}}>
+        <Button size="small" variant="secondary" aria-label="다음 주" disabled={week===latest} onClick={() => change({selected:week+1})}>
           <img src={arrow} alt="" />
         </Button>
       </div>}
@@ -96,10 +92,10 @@ function Chart({month,today,ledger,unconfirmed,loading,period,type,setView}:Prop
             aria-label={bar && `${title} ${bar.future ? '기간 시작 전':won(bar.value)}${bar.pending ? ` 미확정 ${bar.pending}건 제외`:''}`}
             data-current={current===i || undefined} data-peak={max>0 && bar?.value===max || undefined}
             aria-pressed={pin===i} tabIndex={i===(current ?? elapsed-1) && bar ? 0:-1}
-            onClick={() => lock(pin===i ? undefined:i)}
+            onClick={() => onChange({...view,pin:pin===i ? undefined:i})}
             onFocus={() => point(i)} onBlur={() => point(undefined)}
             onKeyDown={e => {
-              if (e.key==='Escape') clear()
+              if (e.key==='Escape') change({})
               const next = {ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:elapsed-1}[e.key]
               if (next===undefined) return
               e.preventDefault()
