@@ -83,10 +83,10 @@ export function Files({ id }: { id:string }) {
     } catch { warn('파일을 열 수 없습니다. 접근 권한을 확인하세요.') }
     finally { read(false) }
   }
-  return <section className={s.panel}>
+  return <section className={s.scrollPanel}>
     <div className={s.heading}>
       <h2>증빙 파일 {data ? `${data.length}개`:''}</h2>
-      <Button size="small" variant="secondary" disabled={reading} onClick={() => { open(true); void choose() }}>파일 업로드</Button>
+      <Button variant="secondary" disabled={reading} onClick={() => { open(true); void choose() }}>파일 업로드</Button>
     </div>
     {demo && <p className={s.muted}>가상 자료만 사용하세요. 체험용 파일은 새로고침하면 사라집니다.</p>}
     {error && <Button onClick={() => refetch()}>목록 다시 불러오기</Button>}

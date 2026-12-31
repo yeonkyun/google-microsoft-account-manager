@@ -193,6 +193,21 @@ test('오늘 할 일 카드에서는 확인할 내용을 끝까지 읽고 넓은
   }
 })
 
+test('알림 수정과 추가는 같은 크기와 터치 영역을 사용한다',async ({page}) => {
+  await story(page,'plans--reminders')
+  const edit = page.getByRole('button',{name:'만료 알림 수정',exact:true})
+  const add = page.getByRole('button',{name:'알림 추가',exact:true})
+  await expect(edit).toBeEnabled()
+  for (const width of [1920,820,390,320]) {
+    await page.setViewportSize({width,height:844})
+    const expected = width < 1280 ? 44:40
+    await expect.poll(async () => Promise.all([edit,add].map(button => button.evaluate(el => {
+      const {width,height} = el.getBoundingClientRect()
+      return [width,height]
+    })))).toEqual([[88,expected],[88,expected]])
+  }
+})
+
 test('설정은 탭을 옮겨도 같은 위치에서 돌아올 수 있다',async ({page}) => {
   await story(page,'settings--platforms')
   const tabs = page.getByRole('navigation',{name:'설정',exact:true})

@@ -39,21 +39,23 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
   const [id,set] = useState<string>()
   const [refund,open] = useState<Payment>()
   const orders = [...new Set(unpaid(b).map(t => t.orderId))]
-  return <section className={s.panel}>
+  return <section className={s.scrollPanel}>
     <div className={s.heading}>
       <h2>입금 내역</h2>
-      <Button size="small" variant="secondary" onClick={() => set('')}>미배정 입금 등록</Button>
+      <Button variant="secondary" onClick={() => set('')}>미배정 입금 등록</Button>
     </div>
     {id !== undefined && <Recorder b={b} orderId={id} close={() => set(undefined)} />}
     {refund && <RefundDialog buyer={b} payment={refund} close={() => open(undefined)} />}
     {orders.map(key => {
       const terms = b.terms.filter(t => !t.canceled && t.orderId === key)
-      return <div className={s.heading} key={key}>
-        <div><strong>입금 대기 {won(terms.reduce((n,t) => n+t.amount,0))}</strong>
-          <p>{terms.map(t => t.name).join(', ')} ({terms[0].start} 시작)</p>
-          <p>입금 예정자 {terms[0].expectedPayer || b.payer}</p></div>
-        <Button onClick={() => set(key)}>입금 확인</Button>
-      </div>
+      return <article key={key}>
+        <div className={styles.payment}>
+          <span>입금 대기</span><strong>{won(terms.reduce((n,t) => n+t.amount,0))}</strong>
+          <Button variant="secondary" onClick={() => set(key)}>입금 확인</Button>
+        </div>
+        <p>{terms.map(t => t.name).join(', ')} ({terms[0].start} 시작)</p>
+        <p className={s.muted}>입금 예정자 {terms[0].expectedPayer || b.payer}</p>
+      </article>
     })}
     {b.payments.slice().sort((a,b) => b.date.localeCompare(a.date)).map(p => {
       const returned = balance(p) === 0
@@ -62,7 +64,7 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
       const status = pendingRefund(p)?.status
       return <article key={p.id}>
         <div className={styles.payment}><span>{p.date} {p.payer}</span><strong>{won(p.amount)}</strong>
-          {refundable(b,p) > 0 && <Button size="small" variant="secondary" aria-describedby={`receipt-${p.id}`} onClick={() => open(p)}>
+          {refundable(b,p) > 0 && <Button variant="secondary" aria-describedby={`receipt-${p.id}`} onClick={() => open(p)}>
             {status === 'confirmed' ? '송금 확인':status === 'requested' ? '환불 금액 확인':'환불 접수'}
           </Button>}
         </div>

@@ -204,7 +204,7 @@ async function enterRecords(page:Page) {
   const buyer = new URL(page.url()).pathname
   const register = page.getByRole('button',{name:'이메일 등록'})
   await expect(register).toBeEnabled()
-  const invite = page.getByRole('heading',{name:'초대와 가입'}).locator('..')
+  const invite = page.getByRole('region',{name:'초대와 가입'})
   await expect(invite.getByText('발송 전')).toBeVisible()
   await expect(invite.getByText('미등록',{exact:true})).toBeVisible()
   expect(await register.evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(324)

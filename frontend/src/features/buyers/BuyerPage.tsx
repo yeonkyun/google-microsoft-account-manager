@@ -70,6 +70,11 @@ export function BuyerPage() {
   const pendingInvite = seats.find(m => m.status === 'ready' && m.edit && terms.some(t =>
     t.memberId === m.id && b.payments.some(p => p.orderId === t.orderId && balance(p) > 0)))
   const withoutTerms = (memberId:string) => !terms.some(t => t.memberId === memberId)
+  const single = seats.length === 1 && seats[0].status !== 'ready' && seats[0].email ? seats[0] : undefined
+  const inviteButton = (m:typeof seats[number]) => m.status !== 'released' &&
+    <Button variant={m === pendingInvite ? 'primary':'secondary'} onClick={() => select(m.edit)} disabled={!m.edit}>
+      {withoutTerms(m.id) ? '자리 반환 확인':!m.email ? '이메일 등록':m.status === 'ready' ? '직접 발송 기록':'초대 관리'}
+    </Button>
   const events = [...b.events,...b.seats.flatMap(m => m.events.map(e => ({
       title:`${invitations[e.status]} (${e.email || '이메일 미등록'})${e.sentOn ? ` 발송일 ${e.sentOn}`:''}${e.previous ? `, 이전 주소 ${e.previous}, 변경 사유 ${e.reason}, 확인 내용 ${e.confirmation}`:''}`,
     time:e.time,
@@ -92,7 +97,8 @@ export function BuyerPage() {
     {b.terms.filter(t => t.adjustment).map(t => <AdjustmentPanel key={t.id} buyer={b} term={t} />)}
     <div className={s.split}>
       <div className={s.page}>
-        <section className={s.panel}><h2>초대와 가입</h2>
+        <section className={s.scrollPanel} aria-labelledby="buyer-invitations">
+          <div className={s.heading}><h2 id="buyer-invitations">초대와 가입</h2>{single && inviteButton(single)}</div>
           {refreshGroup && <Button loading={groups.isFetching} onClick={() => groups.refetch()}>그룹 다시 불러오기</Button>}
           {b.seats.map(m => <div key={m.id} className={styles.seat}>
             <div>
@@ -105,20 +111,18 @@ export function BuyerPage() {
               <dt>초대 이메일</dt>
               <dd>{m.email ? <CopyValue label="초대 이메일" value={m.email} /> : '미등록'}</dd>
             </dl>
-            {m.status !== 'released' && <Button variant={m === pendingInvite ? 'primary':'secondary'} onClick={() => select(m.edit)} disabled={!m.edit}>
-              {withoutTerms(m.id) ? '자리 반환 확인':!m.email ? '이메일 등록':m.status === 'ready' ? '직접 발송 기록':'초대 관리'}
-            </Button>}
+            {!single && inviteButton(m)}
           </div>)}
         </section>
         <Receipts buyer={b} />
         <section className={s.panel}>
-          <div className={s.heading}><h2>메모</h2><Button size="small" variant="secondary" onClick={() => set('memo')}>메모 수정</Button></div>
-          <p>{b.memo || '기록한 메모가 없습니다.'}</p>
+          <div className={s.heading}><h2>메모</h2><Button variant="secondary" onClick={() => set('memo')}>메모 수정</Button></div>
+          <p className={styles.history}>{b.memo || '기록한 메모가 없습니다.'}</p>
         </section>
       </div>
       <div className={s.page}>
-        <section className={s.panel}>
-          <div className={s.heading}><h2>연락처</h2><Button size="small" variant="secondary" onClick={() => set('add')}>연락처 추가</Button></div>
+        <section className={s.scrollPanel}>
+          <div className={s.heading}><h2>연락처</h2><Button variant="secondary" onClick={() => set('add')}>연락처 추가</Button></div>
           {b.contacts.map((c,i) => <div key={c.id}>
             <CopyValue value={c.value} label={c.channel} />
             <div className={s.heading}><small>{c.channel}{i === 0 ? ' (기본)':''}</small>
@@ -129,7 +133,9 @@ export function BuyerPage() {
           {failure && <p role="alert" className={s.error}>{failure.message}</p>}
         </section>
         <section className={s.panel}><h2>최근 활동</h2>
-          {events.map(e => <div key={e.time+e.title}><p>{e.title}</p><small className={s.muted}>{timestamp(e.time)}</small></div>)}
+          <ol className={styles.history} aria-label="최근 활동 목록">
+            {events.map(e => <li key={e.time+e.title}><p>{e.title}</p><small className={s.muted}>{timestamp(e.time)}</small></li>)}
+          </ol>
         </section>
       </div>
     </div>

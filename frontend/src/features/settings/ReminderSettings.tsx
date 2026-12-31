@@ -43,7 +43,7 @@ export function ReminderSettings() {
         {(isPending || buyer) && <section className={s.panel} aria-busy={isPending || undefined}>
           <div className={s.heading}>
             <h2>구매자 만료 알림</h2>
-            <Button size="small" variant="secondary" aria-label="만료 알림 수정" disabled={!buyer} onClick={() => buyer && begin(buyer)}>수정</Button>
+            <Button variant="secondary" aria-label="만료 알림 수정" disabled={!buyer} onClick={() => buyer && begin(buyer)}>수정</Button>
           </div>
           <p>{!buyer ? <Skeleton width={184} /> : buyer.active ? `만료 ${when(buyer)} 구매자별로 한 번 표시합니다.` : '꺼짐'}</p>
         </section>}

@@ -21,6 +21,7 @@
   padding: var(--space-8) var(--inset);
 }
 .list header { justify-content: space-between; min-height: 76px; }
+.list header > button { min-width: 88px; }
 .list h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -0.6px; }
 .list header p, .notice { margin: 3px 0 0; font-size: 13px; line-height: 19px; color: var(--orbit-muted); }
 .filters { padding-block: 0 var(--space-16); }
@@ -76,6 +77,12 @@
 }
 .notice { min-height: 144px; justify-content: center; overflow-wrap: anywhere; }
 .list :is(table, thead, tbody) { display: block; }
+.list > table:has(> tbody > tr:nth-child(14)) {
+  max-height: clamp(360px, 72dvh, 780px);
+  overflow: auto;
+  scroll-padding-top: 48px;
+}
+.list > table:has(> tbody > tr:nth-child(14)) > thead { position: sticky; top: 0; z-index: 2; }
 .list tr {
   display: flex;
   align-items: center;

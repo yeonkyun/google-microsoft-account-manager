@@ -123,3 +123,33 @@ test('구매자 목록 응답이 늦어도 가입 완료한 구성원을 발송 
   await page.getByRole('button',{name:'초대 관리'}).click()
   await expect(page.getByLabel('초대 상태')).toHaveValue('joined')
 })
+
+test('활동이 많아도 상세 패널을 넘치지 않고 초대와 입금 버튼은 묶음별로 정렬된다',async ({page}) => {
+  const events = Array.from({length:40},(_,n) => ({title:`활동 기록 ${n}`,time:`2026-08-01T00:${String(n).padStart(2,'0')}:00Z`}))
+  const seat = {id:'3',buyerId:'1',label:'예시',groupId:'2',group:'예시 그룹',email:'member@example.invalid',
+    status:'joined',slot:1,events:[],access:{}}
+  const data:Record<string,unknown> = {
+    session:{state:'active',name:'예시 운영자'},platforms:[{id:'google',name:'Google'}],
+    groups:[{id:'2',name:'예시 그룹',email:'owner@example.invalid',version:1,subscriptions:[],members:[seat]}],
+    buyers:[{id:'1',number:'00001',contacts:[{value:'예시',channel:'채팅'}],payer:'예시',seats:[seat],events,
+      terms:[{id:'4',orderId:'5',memberId:seat.id,name:'이용권',start:'2026-07-01',end:'2026-07-31',amount:4800}],
+      payments:[{id:'6',payer:'예시',amount:4800,date:'2026-05-01'}]}],
+  }
+  await page.route('**/api/v1/**',route => route.fulfill({json:data[new URL(route.request().url()).pathname.slice(8)] || []}))
+  await page.goto('/buyers/1')
+  const history = page.getByRole('list',{name:'최근 활동 목록'})
+  const rect = (name:string) => page.getByRole('button',{name,exact:true}).evaluate(el => el.getBoundingClientRect().toJSON())
+  await expect(history.getByRole('listitem')).toHaveCount(40)
+  for(const width of [1920,1280,820,390,320]) {
+    await page.setViewportSize({width,height:844})
+    const heading = await page.getByRole('heading',{name:'초대와 가입'}).evaluate(el => el.getBoundingClientRect().toJSON())
+    const [invite,pay,refund] = await Promise.all(['초대 관리','입금 확인','환불 접수'].map(rect))
+    expect(Math.abs(invite.y+invite.height/2-heading.y-heading.height/2)).toBeLessThan(1)
+    expect([pay.x,pay.width,pay.height]).toEqual([refund.x,refund.width,refund.height])
+    expect(pay.height).toBe(width < 1280 ? 44:40)
+    expect(await history.evaluate(el => el.clientHeight <= 400 && el.scrollHeight > el.clientHeight)).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+  await history.getByRole('listitem').last().scrollIntoViewIfNeeded()
+  await expect(history.getByRole('listitem').last()).toBeInViewport()
+})

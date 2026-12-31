@@ -76,11 +76,11 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
           </dl>
         </section>
         <div className={s.page}>
-          <section className={s.panel}>
+          <section className={s.scrollPanel}>
             <h2>브라우저 프로필</h2>
             {account.positions.length ? account.positions.map(p => <p key={p.id}>{p.name} ({p.slot}번)</p>) : '미배정'}
           </section>
-          <section className={s.panel}><h2>구독 {account.plans.length}건</h2>
+          <section className={s.scrollPanel}><h2>구독 {account.plans.length}건</h2>
             {account.plans.length ? account.plans.map(({subscriptionId,name}) =>
               <Link key={subscriptionId} to={`/subscriptions/${subscriptionId}`}>{name}</Link>) : '등록된 구독이 없습니다.'}
             <Link className={s.secondary} to={`/subscriptions/new?account=${account.id}`}>구독 추가</Link>
@@ -89,7 +89,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
             {w.name} 총 {w.people}명 (초대 대기 포함)</Link>)}
         </div>
       </div>
-      {family && <section className={s.panel}>
+      {family && <section className={s.scrollPanel}>
         <div className={s.heading}>
           <h2>{issue ? '영향을 확인할 구성원' : '가족 그룹 구성원'} {family.members.length}명</h2>
           <Link className={s.secondary} to={`/groups/${family.id}`}>{family.name} 상세</Link>
