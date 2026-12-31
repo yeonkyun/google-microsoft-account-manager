@@ -1,8 +1,14 @@
 package com.example.orbit;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.net.http.HttpResponse;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
+
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -62,6 +68,44 @@ class AccountTest {
         assertEquals("TEST SERVICE", renamed.get("name").asString());
         assertEquals(id, api.get("/accounts/" + account.get("id").asString()).get("platformId").asString());
         patch("/platforms/missing", Map.of("name", "unknown"), 404);
+    }
+
+    @Test
+    void platformIconsSurviveReloadAndRenameAndCanBeReplacedAndRemoved() throws Exception {
+        var created = api.post("/platforms", Map.of("name", "With icon", "icon", icon("png", 512)), 201);
+        var id = created.get("id").asString();
+        var path = "/platforms/" + id;
+        var saved = created.get("icon").asString();
+        assertTrue(saved.startsWith("data:image/png;base64,"));
+        var bytes = Base64.getDecoder().decode(saved.split(",")[1]);
+        assertEquals(128, ImageIO.read(new ByteArrayInputStream(bytes)).getWidth());
+        assertEquals(saved, patch(path, Map.of("name", "Renamed"), 200).get("icon").asString());
+        var changed = patch(path, Map.of("name", "Renamed", "icon", icon("jpeg", 16)), 200);
+        assertNotEquals(saved, changed.get("icon").asString());
+        assertTrue(changed.get("icon").asString().startsWith("data:image/png;base64,"));
+        assertTrue(api.get("/platforms").toString().contains(changed.get("icon").asString()));
+        assertFalse(api.get("/activity?platformId=" + id).toString().contains("base64"));
+        assertTrue(patch(path, Map.of("name", "Renamed", "icon", ""), 200).get("icon").isNull());
+        assertNull(jdbc.queryForObject("SELECT icon FROM platform WHERE id = ?", String.class, id));
+    }
+
+    @Test
+    void invalidPlatformIconsLeaveTheExistingPlatformUntouched() throws Exception {
+        var id = platform("Icon validation");
+        var png = icon("png", 8);
+        for (var invalid : new String[]{"https://example.invalid/icon.png", "data:image/svg+xml;base64,PHN2Zy8+",
+                png.substring(0, png.length() - 8), icon("jpeg", 8).replace("jpeg", "png"), icon("png", 2049),
+                "data:image/png;base64," + "A".repeat(1_400_000)}) {
+            var error = patch("/platforms/" + id, Map.of("name", "Changed", "icon", invalid), 400);
+            assertEquals("INVALID_ICON", error.get("code").asString());
+        }
+        assertEquals("Icon validation", jdbc.queryForObject("SELECT name FROM platform WHERE id = ?", String.class, id));
+    }
+
+    private static String icon(String type, int width) throws Exception {
+        var out = new ByteArrayOutputStream();
+        assertTrue(ImageIO.write(new BufferedImage(width, 16, BufferedImage.TYPE_INT_RGB), type, out));
+        return "data:image/" + type + ";base64," + Base64.getEncoder().encodeToString(out.toByteArray());
     }
 
     @Test

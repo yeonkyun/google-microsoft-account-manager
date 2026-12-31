@@ -5,12 +5,13 @@ import { LoadingContent, Skeleton } from '../shared/ui/Skeleton'
 import { useViewport } from '../shared/ui/useViewport'
 import mark from '../shared/ui/icons/orbit.svg'
 import { Button } from '../shared/ui/Button'
+import { isPlatformIcon } from '../features/settings/platformIcon'
 import google from '../shared/ui/icons/google.svg'
 import styles from './Navigation.module.css'
 import { SessionPanel, useSession } from './Session'
 import s from '../shared/ui/Page.module.css'
 
-export type Platform = { id: string; name: string }
+export type Platform = { id: string; name: string; icon?: string | null }
 type Selection = {
   platform: Platform; options: Platform[]; choose: (id: string, path?: string) => void
   views: Map<string, unknown>
@@ -98,13 +99,17 @@ export function useView<T>(name: string, initial: T, fromLink?: Partial<T>): [T,
   return [current, next => { views.set(entry,location.key); views.set(key, next); set(next) }]
 }
 
+export function PlatformIcon({id,name,icon,preview}:Platform & {preview?:boolean}) {
+  const custom = isPlatformIcon(icon)
+  return <span className={styles.platformMark} data-platform={custom ? 'custom':id}
+    data-preview={preview} aria-hidden={!preview || !custom}>
+    {custom ? <img src={icon} alt={preview ? '플랫폼 아이콘 미리보기':''} /> :
+      id === 'google' ? <img src={google} alt="" /> : id === 'microsoft' ? null : [...name.trim()][0] || '+'}
+  </span>
+}
+
 function platformLabel(item: Platform) {
-  return <>
-    <span className={styles.platformMark} data-platform={item.id} aria-hidden="true">
-      {item.id === 'google' ? <img src={google} alt="" /> : item.id === 'microsoft' ? null : [...item.name][0]}
-    </span>
-    <span>{item.name}</span>
-  </>
+  return <><PlatformIcon {...item} /><span>{item.name}</span></>
 }
 
 export function PlatformSelect() {
