@@ -1,7 +1,8 @@
-import {useEffect,useRef} from 'react'
+import {type Ref,useEffect,useRef} from 'react'
 import style from './Profiles.module.css'
 
 type Props = {
+  ref:Ref<HTMLButtonElement>
   email:string; index:number; count:number; locked:boolean
   move:(position:number)=>void; open:()=>void
 }
@@ -80,15 +81,11 @@ function drag(button:HTMLButtonElement,pointer:number,start:number,finish:(posit
   return () => stop()
 }
 
-export function ProfileGrip({email,index,count,locked,move,open}:Props) {
+export function ProfileGrip({ref,email,index,count,locked,move,open}:Props) {
   const cancel = useRef<() => void>(undefined)
   const moved = useRef(false)
   useEffect(() => () => cancel.current?.(),[])
-  function place(button:HTMLButtonElement,position:number) {
-    move(position)
-    requestAnimationFrame(() => button.scrollIntoView?.({block:'nearest'}))
-  }
-  return <button type="button" className={style.grip} aria-disabled={locked}
+  return <button ref={ref} type="button" className={style.grip} aria-disabled={locked}
     aria-label={`${email} 순서 이동`} aria-description={`현재 ${index+1}번. 위아래 방향키로 이동합니다. 누르면 위치를 고르거나 배치를 해제할 수 있습니다.`}
     title="끌거나 방향키로 이동합니다. 눌러서 위치를 선택하거나 배치를 해제합니다."
     onPointerDown={event => {
@@ -98,18 +95,20 @@ export function ProfileGrip({email,index,count,locked,move,open}:Props) {
       const button = event.currentTarget
       cancel.current = drag(button,event.pointerId,event.clientY,position => {
         moved.current = true
-        if (position !== undefined && position !== index) place(button,position)
+        if (position !== undefined && position !== index) move(position)
       })
     }}
     onClick={event => {
-      if (!locked && (!moved.current || !event.detail)) open()
+      if (locked || (moved.current && event.detail)) return
+      event.currentTarget.focus({preventScroll:true})
+      open()
     }}
     onKeyDown={event => {
       const target = {ArrowUp:index-1,ArrowDown:index+1,Home:0,End:count-1}[event.key]
       if (target === undefined) return
       event.preventDefault()
       if (locked || event.repeat || event.currentTarget.hasAttribute('data-dragging')) return
-      if (target >= 0 && target < count && target !== index) place(event.currentTarget,target)
+      if (target >= 0 && target < count && target !== index) move(target)
     }}>
     <svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor" aria-hidden="true">
       <circle cx="4" cy="3" r="1.5" /><circle cx="10" cy="3" r="1.5" />

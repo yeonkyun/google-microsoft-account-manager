@@ -1,7 +1,7 @@
 import { Alert, Retry } from '../../shared/ui/Alert'
 import { LoadingField, Skeleton } from '../../shared/ui/Skeleton'
-import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router'
 import { Link, useNavigate } from '../../app/links'
 import { usePlatform } from '../../app/Platform'
 import { useCollection } from '../../app/useCollection'
@@ -65,6 +65,7 @@ function Members({profile,draft,edit,refresh}:{
   const {busy,save,error} = useSave()
   const [saved,show] = useState('')
   const [selection,select] = useState<{from:number;to:number;version:number}>()
+  const reveal = useRef<string>(undefined)
   const members = (draft || profile)?.members || []
   const locked = busy || !!draft
 
@@ -72,7 +73,10 @@ function Members({profile,draft,edit,refresh}:{
     if (!profile || locked || from === to) return
     const next = members.slice()
     const [member] = next.splice(from,1)
-    if (to >= 0) next.splice(to,0,member)
+    if (to >= 0) {
+      next.splice(to,0,member)
+      reveal.current = member.id
+    }
     show('')
     edit({...profile,members:next})
     const result = await save(`/profiles/${profile.id}`,{version:profile.version,ids:next.map(m => m.id)},'PUT')
@@ -89,6 +93,12 @@ function Members({profile,draft,edit,refresh}:{
   function handle(member:Member) {
     const index = members.indexOf(member)
     return <ProfileGrip email={member.email} index={index} count={members.length} locked={locked}
+      ref={button => {
+        if (!button || reveal.current !== member.id) return
+        reveal.current = undefined
+        button.focus({preventScroll:true})
+        button.closest('tr')?.scrollIntoView?.({block:'nearest'})
+      }}
       move={to => void move(index,to)} open={() => profile && select({from:index,to:index,version:profile.version})} />
   }
   const columns: TableColumn<Member>[] = [
@@ -137,15 +147,25 @@ function Members({profile,draft,edit,refresh}:{
 
 export function Profiles() {
   const compact = useViewport() !== 'desktop'
-  const { platform } = usePlatform()
+  const { platform, views } = usePlatform()
+  const { key } = useLocation()
+  const panels = useRef<HTMLDivElement>(null)
   const { data, refetch, error } = useCollection<Profile>('/profiles')
   const { busy, save, error: failure, clear } = useSave()
   const [params, setParams] = useSearchParams()
-  const [kind, filter] = useState('all')
+  const [previous] = useState(() => views.get('profileScroll') as {key:string;kind:string;profile:string;top:number}|undefined)
+  const [kind, filter] = useState(previous?.key === key ? previous.kind : 'all')
   const [adding, open] = useState(false)
   const [draft, edit] = useState<Profile>()
   const profiles = kind === 'all' ? data : data?.filter(p => p.kind === kind)
   const current = profiles?.find(p => p.id === params.get('profile')) || profiles?.[0]
+  const profile = current?.id
+  useLayoutEffect(() => {
+    const table = panels.current?.querySelector('table')
+    if (!profile || !table) return
+    if (previous?.key === key && previous.profile === profile) table.scrollTop = previous.top
+    return () => { views.set('profileScroll',{key,kind,profile,top:table.scrollTop}) }
+  },[key,kind,profile,previous,views])
   function select(profile: string) { setParams({ platform:platform.id, profile }, { replace: true }) }
   async function add(form: HTMLFormElement) {
     const item = await save<Profile>('/profiles', { ...Object.fromEntries(new FormData(form)), platformId:platform.id })
@@ -171,7 +191,7 @@ export function Profiles() {
     </div>
   }
   return <div className={`${s.page} ${s.wide}`}>
-    <div className={s.heading}>
+    <div className={`${s.heading} ${d.heading}`}>
       <HelpHeading level="h1" title="브라우저 프로필">한 계정을 여러 프로필에 담을 수 있습니다. 왼쪽 손잡이를 끌거나 위아래 방향키로 이동하면 자동으로 저장됩니다. 손잡이를 누르면 위치를 선택하거나 배치를 해제할 수 있습니다.</HelpHeading>
       <div className={s.actions}>
         <Link className={s.secondary} to="/accounts">전체 계정 보기</Link>
@@ -186,7 +206,7 @@ export function Profiles() {
         <Button type="submit" loading={busy}>저장</Button>
       </form>
     </Dialog>}
-    <div className={`${s.master} ${d.profiles}`}>
+    <div ref={panels} className={`${s.master} ${d.profiles}`}>
       <section className={s.panel}>
         <div className={s.tabs} role="tablist" aria-label="프로필 구분">
           {tabs.map(([key,label],i) => <button type="button" key={key} id={`profile-${key}`}
