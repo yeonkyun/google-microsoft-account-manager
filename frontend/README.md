@@ -58,7 +58,11 @@ npm run test:browser
 
 ## Storybook에서 확인하기
 
+화면을 수정하기 전에 [디자인 가이드](DESIGN.md)를 읽는다. [PC 화면](previews/design-guide.png)과 [모바일 화면](previews/design-guide-mobile.png)에서 구성을 미리 볼 수 있다.
+
 별도 터미널에서 `frontend/`로 이동해 `npm run storybook -- --ci`를 실행하고 [업무별 둘러보기](http://127.0.0.1:6006/?path=/story/orbit-overview--workflows)를 연다. 각 사례는 독립된 가상 데이터로 시작한다.
+
+[디자인 가이드](http://127.0.0.1:6006/?path=/story/orbit-overview--design-guide)의 각 항목에서 실제 예시를 연다. 기준을 바꾸면 `DESIGN.md`와 예시, 테스트를 함께 수정한다. 문서에 항목을 추가할 때는 `##` 제목과 `-` 목록을 쓰고 [Overview](src/stories/Overview.stories.tsx)에 예시를 연결한다.
 
 [대시보드](http://127.0.0.1:6006/?path=/story/orbit-dashboard--default)의 결제 예정 카드에 마우스를 올리거나 키보드로 초점을 맞추면 [궤도 애니메이션](previews/forecast-orbit.gif)이 멈춘다. [궤도만 보기](http://127.0.0.1:6006/?path=/story/orbit-dashboard--orbit)에서도 기기의 동작 줄이기 설정을 따른다.
 

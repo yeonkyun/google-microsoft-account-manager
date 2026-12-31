@@ -9,7 +9,7 @@
 }
 .content { max-width: 1080px; margin: 0 auto; }
 .content a { color: var(--orbit-dark); text-decoration: none; }
-.shortcut { padding-block: 10px; font-weight: 600; }
+.shortcut { display: inline-flex; align-items: center; gap: var(--space-4); min-height: 44px; font-weight: 600; }
 .shortcut:hover { text-decoration: underline; }
 .intro, .topics a { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .intro { background: var(--orbit-lav); border-radius: 14px; padding: 20px 24px; flex-wrap: wrap; gap: 16px; }
@@ -72,6 +72,17 @@
   letter-spacing: -0.1px;
 }
 .sheet p { margin-top: var(--space-12); }
+.guide ul {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding-inline-start: var(--space-16);
+  color: var(--orbit-body);
+  font-weight: 400;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.guide li::marker { color: var(--orbit-main); }
 .row { gap: var(--space-8); flex-wrap: wrap; min-height: 25px; }
 .fields, .filters { display: grid; gap: var(--space-16); grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .filters {
@@ -86,6 +97,8 @@
 }
 @media (max-width: 1023px) {
   .sheet section { grid-template-columns: minmax(0, 1fr); padding: var(--space-24); }
+  .guide section { gap: var(--space-8); }
+  .guide section > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
   .sheet small { display: inline; margin-left: var(--space-8); }
 }
 @media (max-width: 767px) {
