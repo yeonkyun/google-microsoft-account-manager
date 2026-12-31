@@ -1,4 +1,4 @@
-import { LoadingField, LoadingHeader, LoadingPanel } from '../../shared/ui/Skeleton'
+import { LoadingField, LoadingHeader, LoadingPanel, Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { Link, useNavigate } from '../../app/links'
@@ -33,11 +33,16 @@ export function SubscriptionEditor() {
     <LoadingHeader title={id ? '구독 수정':'구독 추가'} subtitle={formHint(platform.name)} actions={['취소',id ? '변경 저장':'구독 저장']} />
     <div className={s.split}>
       <div className={s.page}>
-        <section className={s.panel}><div className={s.fields}>
-          <LoadingField label="관리 계정" /><LoadingField label="요금제" />
-        </div></section>
+        <section className={s.panel}>
+          <div className={s.fields}>
+            <LoadingField label="관리 계정" /><LoadingField label="요금제" />
+          </div>
+          <p className={s.muted}><Skeleton width="76%" /></p>
+          <Skeleton height={44} />
+          {id && <Skeleton height={44} />}
+        </section>
         <section className={s.panel}><h2>결제와 혜택 일정</h2>
-          <div className={s.fields}>{['결제 주기','실제 구독료','구독 시작일','확보한 마지막 이용일','다음 결제일','유지 계획 종료일'].map(label =>
+          <div className={s.fields}>{['결제 주기','실제 구독료','구독 시작일','확보한 마지막 이용일','다음 결제일','유지 계획 종료일','적용 혜택','실제 종료일'].map(label =>
             <LoadingField key={label} label={label} />)}</div>
         </section>
       </div>

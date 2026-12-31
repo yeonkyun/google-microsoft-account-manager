@@ -69,6 +69,7 @@ export const Delayed = meta.story({
     await expect(await canvas.findByText(/안내액보다 160원 적음/)).toBeVisible()
   },
 })
+export const ExpiringLoading = meta.story({name:'만료 예정 구매자 불러오는 중',render:() => <Demo path="/buyers/expiring" loading />})
 export const Expiring = meta.story({name:'기간별 만료와 연장 예상액',render:() => <Demo path="/buyers/expiring" />})
 export const Tasks = meta.story({name:'오늘 할 일과 기한',render:() => <Demo path="/tasks" />})
 export const Active = meta.story({name:'이용이 확인된 구매자',render:() => <Demo path="/buyers?show=active" />})
