@@ -332,6 +332,15 @@ async function verifyRecords(page:Page, links:Awaited<ReturnType<typeof enterRec
   for (const name of [/실제 입금\s*28,800원/,/송금한 환불\s*2,400원/,/확정 구독비\s*3,000원/,/기록 기준 입출금 차액\s*23,400원/]) {
     await expect(page.getByRole('button',{name})).toBeVisible()
   }
+  const chart = page.getByRole('region',{name:'기간별 입출금'})
+  await page.mouse.move(0,0)
+  for (const period of ['월','년']) {
+    await chart.getByRole('button',{name:period,exact:true}).click()
+    for (const [metric,total] of [['입금','28,800원'],['환불','2,400원'],['구독비','3,000원']]) {
+      await chart.getByRole('combobox',{name:'그래프 항목'}).selectOption(metric)
+      await expect(chart.getByText(total,{exact:true})).toBeVisible()
+    }
+  }
   assert(TEST_PASSWORD)
   await page.getByRole('button',{name:'내보내기',exact:true}).click()
   const dialog = page.getByRole('dialog')
@@ -345,6 +354,7 @@ async function verifyRecords(page:Page, links:Awaited<ReturnType<typeof enterRec
   const exported = page.getByRole('table',{name:'열람 기록'}).getByRole('row').filter({hasText:'내보내기'}).first()
   await expect(exported).toContainText('거래 내역')
   await expect(exported).toContainText('4건')
+  await expect(exported.getByRole('cell').first()).toHaveText(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/)
   const before = seoul.format()
   await page.goto('/')
   await expect(page.getByRole('heading',{name:'대시보드'})).toBeVisible()
