@@ -47,8 +47,8 @@ export function Channels() {
       ]}
       columns={[
         { header:'채널 이름',min:172,max:440,cell:c => c.name },
-        { header:'등록 항목',min:180,max:408,cell:c => c.label },
-        { header:'입력 형식',min:106,max:235,cell:c => kinds[c.kind] },
+        { header:'등록 항목',min:180,max:408,align:'center',cell:c => c.label },
+        { header:'입력 형식',min:106,max:235,align:'center',cell:c => kinds[c.kind] },
       ]} footer="연락용 이메일과 초대 이메일은 따로 관리합니다." />
     {selected && <ChannelDialog channel={selected === 'new' ? undefined:selected} close={() => set(undefined)} />}
   </div>

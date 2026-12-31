@@ -78,13 +78,13 @@ function Members({ profile, draft, edit }: { profile: Profile | undefined; draft
   type Member = Profile['members'][number]
   const subscriptions = (m:Member) => m.plans.map(p => p.name).join(', ') || '구독 없음'
   const columns: TableColumn<Member>[] = [
-      { header:'순서', min:52, max:64, cell:m => members.indexOf(m)+1 },
+      { header:'순서', min:52, max:64, align:'center', cell:m => members.indexOf(m)+1 },
       { header:'계정 이메일', min:190, max:461, cell:m => m.email },
       { header:'구독', min:draft ? 138 : 298, max:670, cell:m => {
         const plans = subscriptions(m)
         return <span title={plans}>{plans}</span>
       } },
-      { header:'상태', min:94, max:108, cell:m => <AccountStatus status={m.accountStatus} /> },
+      { header:'상태', min:94, max:108, align:'center', cell:m => <AccountStatus status={m.accountStatus} /> },
   ]
   const controls = (m:Member) => {
     const i = members.indexOf(m)

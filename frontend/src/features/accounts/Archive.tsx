@@ -87,8 +87,8 @@ export function Archive() {
       </div>}]}
       columns={[
         { header:'관리 계정', min:216, max:405, cell:a => a.email },
-        { header:'보관 날짜', min:141, max:216, cell:archivedDay },
-        { header:'연결된 거래', min:133, max:238, cell:a => `${a.trades}건` },
+        { header:'보관 날짜', min:141, max:216, align:'center', cell:archivedDay },
+        { header:'연결된 거래', min:133, max:238, align:'center', cell:a => `${a.trades}건` },
         { header:'남은 업무', min:160, max:360, cell:blockers },
       ]} />
     {selection && !selection.action && <Dialog title="보관 계정 관리" close={() => select(undefined)}>

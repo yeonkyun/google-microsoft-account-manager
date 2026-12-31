@@ -59,9 +59,9 @@ export function ReminderSettings() {
           ]}
           columns={[
             { header:'알림 이름', min:149, max:412, cell:r => r.name },
-            { header:'표시 시점', min:116, max:260, cell:when },
-            { header:'연결된 요금제', min:116, max:230, cell:planCount },
-            { header:'사용', min:74, max:110, cell:status },
+            { header:'표시 시점', min:116, max:260, align:'center', cell:when },
+            { header:'연결된 요금제', min:116, max:230, align:'center', cell:planCount },
+            { header:'사용', min:74, max:110, align:'center', cell:status },
           ]}
           loading={isPending} error={error ? {message:'알림 조회에 실패했습니다.',retry:() => void refetch()}:undefined}
           footer="알림을 꺼도 저장한 날짜는 유지됩니다. 구매자에게 자동으로 발송하지 않습니다." />

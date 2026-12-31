@@ -48,6 +48,9 @@
     grid-template-columns: minmax(154px,2fr);
     grid-auto-columns: minmax(0,1fr);
   }
+  .toolbar .filters:has(> button:nth-child(5):last-child) {
+    grid-template-columns: minmax(154px,2fr) repeat(3,minmax(0,1fr)) auto;
+  }
   .filters:has(> button:nth-child(6)) {
     grid-template-columns: minmax(148px,1.8fr) repeat(4,minmax(0,1fr)) auto;
   }
@@ -232,6 +235,11 @@
     display: grid;
     grid-template-columns: repeat(2,minmax(0,1fr));
   }
+  .toolbar .filters:has(> button:nth-child(5):last-child) {
+    grid-template-columns: repeat(2,minmax(0,1fr) 76px);
+  }
+  .toolbar .filters:has(> button:nth-child(5):last-child) > :is(:nth-child(2),:nth-child(3)) { grid-column: span 2; }
+  .toolbar .filters:has(> button:nth-child(5):last-child) > :nth-child(4) { grid-column: span 3; }
   .filters > :has(input[type="search"]),
   .filters > :last-child:nth-child(odd of :not(:has(input[type="search"]))),
   .filters:has(input[type="date"]) > :not(:has(input[type="date"])) {

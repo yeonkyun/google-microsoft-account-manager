@@ -55,11 +55,11 @@ export function ActivityLog() {
         {header:'작업과 작업자',cell:e => <div className={s.rowMeta}>{badge(e)}<small>{e.actor}</small></div>},
       ]}
       columns={[
-        { header:'시각', min:166, max:241, cell:e => timestamp(e.time) },
+        { header:'시각', min:166, max:241, align:'center', cell:e => timestamp(e.time) },
         { header:'작업자', min:105, max:183, cell:e => e.actor },
         { header:'대상 번호', min:168, max:400, cell:e => <span title={e.target}>{e.target}</span> },
         { header:'항목', min:134, max:260, cell:item },
-        { header:'작업', min:105, max:168, cell:badge },
+        { header:'작업', min:105, max:168, align:'center', cell:badge },
       ]}
       footer={<TablePagination page={page} size={size} totalElements={results.length} onPageChange={move} />}
     />

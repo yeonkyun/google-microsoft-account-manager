@@ -43,7 +43,7 @@ const target = (r:Task,detail=false) =>
 
 const compactColumns:TableColumn<Task>[] = [
   {header:'항목',min:108,max:112,cell:badge},
-  {header:'관련 대상',min:208,max:380,cell:r => target(r,true)},
+  {header:'관련 대상',min:208,max:380,cell:r => target(r)},
   {header:'기준일',align:'right',min:42,max:42,cell:r => taskEnd(r,'summary')},
 ]
 const columns:TableColumn<Task>[] = [
@@ -53,7 +53,7 @@ const columns:TableColumn<Task>[] = [
   {header:'기준일',min:108,max:154,align:'right',cell:r => taskEnd(r,'list')},
 ]
 const cards:CardColumn<Task>[] = [
-  compactColumns[1],
+  {header:'관련 대상',cell:r => target(r,true)},
   {header:'항목과 기준일',cell:r => taskEnd(r,'card')},
 ]
 
