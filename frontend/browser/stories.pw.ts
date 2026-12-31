@@ -74,6 +74,51 @@ test('프로필 탭은 키보드로 이동하고 순서를 편집하는 동안 �
   await checkLayout(page)
 })
 
+test('나란히 놓인 프로필 패널은 계정 10행에 맞추고 낮은 창에서 목록만 스크롤한다',async ({page}) => {
+  await page.setViewportSize({width:1440,height:958})
+  await story(page,'accounts--profiles')
+  const profiles = page.getByRole('tabpanel')
+  const table = page.getByRole('table')
+  const rows = table.locator('tbody tr')
+  await expect(rows).toHaveCount(10)
+  await page.evaluate(() => document.fonts.ready)
+  await page.setViewportSize({width:1280,height:945})
+  for (const name of ['순서 편집','순서 저장']) {
+    await page.getByRole('button',{name,exact:true}).click()
+    if (name === '순서 저장') await expect(page.getByText('저장했습니다.',{exact:true})).toBeVisible()
+    await expect.poll(() => table.evaluate(el => el.scrollHeight-el.clientHeight)).toBe(0)
+  }
+  for (const [width,height] of [[1440,958],[1920,1080],[1920,945],[1366,768],[1280,633]]) {
+    await page.setViewportSize({width,height})
+    await expect.poll(() => table.evaluate(el => {
+      const panel = document.querySelector('[role="tabpanel"]')?.parentElement?.getBoundingClientRect()
+      const bounds = el.parentElement?.getBoundingClientRect()
+      return !!panel && !!bounds && panel.top === bounds.top && panel.bottom === bounds.bottom
+        && bounds.bottom <= innerHeight && (innerHeight < 900 ? el.scrollHeight > el.clientHeight
+          : Math.abs(el.getBoundingClientRect().bottom - bounds.bottom) < 1 && el.scrollHeight === el.clientHeight)
+    }),{message:`프로필 ${width}×${height}`}).toBe(true)
+  }
+  const tail = profiles.getByRole('button').last()
+  await tail.focus()
+  await expect(tail).toBeInViewport({ratio:1})
+  await expect(page.getByRole('tablist')).toBeInViewport({ratio:1})
+  const last = rows.last().getByRole('link')
+  await last.focus()
+  await expect(last).toBeInViewport({ratio:1})
+  await expect(table.locator('thead')).toBeInViewport({ratio:1})
+  await tail.click()
+  await page.getByRole('tab',{name:/로컬/}).click()
+  await page.getByRole('tab',{name:/전체/}).click()
+  await expect(tail).toHaveAttribute('aria-pressed','true')
+  await expect(tail).toBeInViewport({ratio:1})
+  const bottom = (el:Element) => el.getBoundingClientRect().bottom
+  const before = await table.locator('..').evaluate(bottom)
+  await page.getByRole('tab',{name:/로컬/}).click()
+  await expect(rows).toHaveCount(1)
+  expect(await table.locator('..').evaluate(bottom)).toBe(before)
+  expect(await profiles.locator('..').evaluate(bottom)).toBe(before)
+})
+
 test('모바일에서 취소는 손가락으로 누르기 충분하고 저장과 같은 행에 있다',async ({page}) => {
   for (const id of ['buyers--enroll','plans--editor']) {
     await story(page,id)
@@ -177,6 +222,93 @@ test('모바일 목록에서 검색은 한 줄을 쓰고 필터와 월 선택은
         }).toBe(true)
       }
     }
+  }
+})
+
+test('대시보드 미리보기 행이 채워져도 할 일과 입출금 패널이 밀리지 않는다',async ({page}) => {
+  for (const [width,height] of [[1920,945],[820,1180],[390,844]]) {
+    await page.setViewportSize({width,height})
+    const bounds = async (variant:string) => {
+      await story(page,`dashboard--${variant}`)
+      const tasks = page.getByRole('table',{name:'오늘 할 일'})
+      await expect(tasks.locator('tbody tr').first()).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      return [await tasks.locator('..').boundingBox(),await page.getByRole('region',{name:'이번 달 입출금'}).boundingBox()]
+    }
+    expect(await bounds('default')).toEqual(await bounds('loading'))
+  }
+})
+
+test('대시보드에서 할 일의 이메일과 설명이 한 줄씩 보이고 두 열의 하단이 맞는다',async ({page}) => {
+  await story(page,'dashboard--default')
+  const tasks = page.getByRole('table',{name:'오늘 할 일'})
+  const supply = page.getByRole('heading',{name:'상품별 배정 후보'}).locator('../..')
+  const ledger = page.getByRole('region',{name:'이번 달 입출금'})
+  const row = tasks.locator('tbody tr').filter({hasText:'orbit.003@'})
+  await expect(row).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [1440,1280,1536,1680,1920,820,768]) {
+    await page.setViewportSize({width,height:width === 1920 ? 945 : 958})
+    await expect.poll(async () => {
+      const fits = await row.locator('a').evaluate(a => a.scrollWidth <= a.clientWidth + 1)
+      const lines = await tasks.locator('tbody a small').evaluateAll(nodes =>
+        nodes.length === 5 && nodes.every(el => el.scrollWidth <= el.clientWidth + 1 && el.clientHeight <= 20))
+      const edges = (el:Element) => el.getBoundingClientRect()
+      const left = await (width >= 1280 ? supply : tasks.locator('..')).evaluate(edges)
+      const right = await ledger.evaluate(edges)
+      return {fits,lines,aligned:Math.abs(left.top-right.top) < 1 && Math.abs(left.bottom-right.bottom) < 1
+        && (width !== 1920 || right.bottom <= 945)}
+    },{message:`대시보드 ${width}px`}).toEqual({fits:true,lines:true,aligned:true})
+  }
+})
+
+test('할 일 행에서는 이메일 대신 행 전체를 강조하고 날짜 뒤에 이동 표시를 둔다',async ({page}) => {
+  for (const name of ['dashboard--default','buyers--tasks']) {
+    await page.setViewportSize({width:1440,height:958})
+    await story(page,name)
+    const tasks = page.getByRole('table',{name:'오늘 할 일'})
+    const row = tasks.locator('tbody tr').filter({hasText:'orbit.003@'}).filter({hasText:'계정 상태 확인'})
+    const text = row.locator('strong')
+    await expect(text).toBeVisible()
+    const color = await row.evaluate(el => getComputedStyle(el).color)
+    const background = await row.evaluate(el => getComputedStyle(el).backgroundColor)
+    await text.hover()
+    await expect(text).toHaveCSS('color',color)
+    await expect(text).toHaveCSS('text-decoration-line','none')
+    await expect(row).not.toHaveCSS('background-color',background)
+    for (const width of [1440,390,320]) {
+      await page.setViewportSize({width,height:844})
+      const dated = tasks.locator('tbody tr').filter({hasText:'지우'}).first()
+      await expect.poll(() => dated.evaluate(tr => {
+        const date = tr.querySelector('time')?.getBoundingClientRect()
+        const arrow = tr.querySelector('img[alt=""]')?.getBoundingClientRect()
+        return !!date && !!arrow && date.right < arrow.left && arrow.right <= tr.getBoundingClientRect().right
+      })).toBe(true)
+    }
+  }
+})
+
+test('긴 알림 이름이 좁은 할 일 행의 이메일과 날짜를 밀어내지 않는다',async ({page}) => {
+  await story(page,'plans--reminders')
+  await page.getByRole('button',{name:'무료 체험 종료 수정'}).click()
+  const dialog = page.getByRole('dialog')
+  const name = '체험종료'.repeat(16)
+  await dialog.getByLabel('알림 이름').fill(name)
+  await dialog.getByRole('button',{name:'저장'}).click()
+  await expect(dialog).toHaveCount(0)
+  await page.locator('a[href="/"]:visible').first().click()
+  await page.locator('main a[href="/tasks?show=all"]').click()
+  const row = page.getByRole('table',{name:'오늘 할 일'}).locator('tbody tr').filter({hasText:name}).first()
+  await expect(row).toBeVisible()
+  for (const width of [390,320]) {
+    await page.setViewportSize({width,height:844})
+    await expect.poll(() => row.evaluate(el => {
+      const link = el.querySelector('a')?.getBoundingClientRect()
+      const date = el.querySelector('time')?.getBoundingClientRect()
+      const badge = el.querySelector('[data-tone]')?.getBoundingClientRect()
+      return !!link && !!date && !!badge && link.width >= 128 && link.right <= Math.min(date.left,badge.left)
+        && el.clientHeight <= 96
+    })).toBe(true)
   }
 })
 

@@ -136,7 +136,7 @@ export function Dashboard() {
               <small>후보 그룹 {p.groups}개</small>
             </Link>)}
           </div> : <p>배정 가능한 자리가 없습니다. <Link to="/groups"><u>가족 그룹 확인</u></Link></p>}
-          {seats.plans.reduce((sum,p) => sum+p.count,0) > seats.count &&
+          {seatsPending ? <small>{caption}</small> : seats.plans.reduce((sum,p) => sum+p.count,0) > seats.count &&
             <small>같은 자리가 여러 상품에 포함될 수 있습니다.</small>}
         </section>
       </div>

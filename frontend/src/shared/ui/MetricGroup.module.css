@@ -36,6 +36,10 @@
 .group strong { font: 700 var(--metric-size)/1.2 var(--orbit-brand); letter-spacing: -1px; font-variant-numeric: tabular-nums; }
 .group small { margin-left: 5px; color: var(--orbit-muted); font: 500 14px/1 var(--orbit-font); }
 .hint { margin-top: auto; text-wrap: balance; word-break: keep-all; font-size: 13px; color: var(--orbit-muted); }
+@media (min-width: 1280px) and (max-height: 1000px) {
+  .group > * { padding-block: var(--space-12); }
+  .group > *, .group > div > a { gap: var(--space-4); }
+}
 @media (max-width: 1279px) {
   .group > * { padding: 14px 12px; }
   .hint { font-size: 12px; }

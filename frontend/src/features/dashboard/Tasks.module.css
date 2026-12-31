@@ -1,4 +1,27 @@
-.detail { white-space: normal; text-wrap: balance; overflow-wrap: anywhere; }
+a.target { color: var(--orbit-ink); }
+tr a.target:focus-visible { outline: none; }
+.list table tr > th:last-child { padding-right: calc(var(--space-12) + 6px); }
+[data-condensed] .detail {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-12);
+  color: var(--orbit-muted);
+}
+.end img { flex: none; }
+.end [data-tone] { max-width: 100px; }
+[data-condensed] .end { font-size: 13px; gap: var(--space-8); }
+@media (max-width: 359px) {
+  .list [data-condensed] .target { font-size: 13px; }
+}
 
 .bell {
   display: grid;

@@ -6,5 +6,5 @@ type StatusBadgeProps = {
 }
 
 export function StatusBadge({ tone = 'neutral', children }: StatusBadgeProps) {
-  return <span className={styles.badge} data-tone={tone}>{children}</span>
+  return <span className={styles.badge} data-tone={tone}><span>{children}</span></span>
 }
