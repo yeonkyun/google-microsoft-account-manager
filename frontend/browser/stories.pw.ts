@@ -696,6 +696,7 @@ test('업무별 둘러보기의 모든 링크가 빌드에 포함된다',async (
   await expect(page.getByRole('heading',{name:'업무별 둘러보기'})).toBeVisible()
   const links = await page.locator('main a').evaluateAll(nodes => nodes.map(a => a.getAttribute('href')))
   expect(links).toEqual(expect.arrayContaining([
+    './?path=/story/orbit-alert--stack', './?path=/story/orbit-accounts--profiles', './?path=/story/orbit-cash--trend',
     './?path=/story/orbit-overview--design-guide', './?path=/story/orbit-buyers--prepaid', './?path=/story/orbit-buyers--existing-seat',
     './?path=/story/orbit-plans--recorded', './?path=/story/orbit-groups--per-plan', './?path=/story/orbit-dashboard--expiry',
   ]))

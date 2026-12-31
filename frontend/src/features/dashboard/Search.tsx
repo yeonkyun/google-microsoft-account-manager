@@ -6,8 +6,8 @@ import {usePlatform,useView} from '../../app/Platform'
 import {useSession} from '../../app/Session'
 import {useCollection} from '../../app/useCollection'
 import {day} from '../../shared/dates'
+import { Retry } from '../../shared/ui/Alert'
 import {AccountStatus} from '../../shared/ui/AccountStatus'
-import {Button} from '../../shared/ui/Button'
 import {DataTable,type TableColumn} from '../../shared/ui/DataTable'
 import {TablePagination} from '../../shared/ui/TablePagination'
 import search from '../../shared/ui/icons/search.svg'
@@ -87,9 +87,9 @@ function ResultsTable({query}:{query:string}) {
       views.set('resultsScroll',window.scrollY)
     }
   },[views,isPending,accounts.isPending,restore])
-  if (error || accounts.error) return <div role="alert">검색에 실패했습니다. <Button onClick={() => {
+  if (error || accounts.error) return <Retry message="검색에 실패했습니다." onClick={() => {
     void refetch(); void accounts.refetch()
-  }}>다시 검색</Button></div>
+  }}>다시 검색</Retry>
   const buyers = (data || []).filter(b => matches(b,query))
   const total = accounts.data?.totalElements ?? 0
   const current = Math.max(1,Math.min(page,Math.ceil(buyers.length/8)))

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useSave } from '../../app/useSave'
+import { Alert } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
 import { Dialog } from '../../shared/ui/Dialog'
@@ -24,7 +25,7 @@ export function ChannelDialog({channel,close}:{channel?:Channel; close:(item?:Ch
       <SelectField label="입력 형식" name="kind" defaultValue={channel?.kind}>
         {Object.entries(kinds).map(([key,name]) => <option key={key} value={key}>{name}</option>)}
       </SelectField>
-      {error && <p role="alert" className={s.error}>{error.message}</p>}
+      {error && <Alert className={s.error}>{error.message}</Alert>}
       <Button type="submit" loading={busy}>채널 저장</Button>
     </form>
   </Dialog>

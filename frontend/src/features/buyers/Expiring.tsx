@@ -5,7 +5,7 @@ import {useView} from '../../app/Platform'
 import {useCollection} from '../../app/useCollection'
 import {day,shiftDay} from '../../shared/dates'
 import {won} from '../../shared/money'
-import {Button} from '../../shared/ui/Button'
+import { Retry } from '../../shared/ui/Alert'
 import {DataTable,type TableColumn} from '../../shared/ui/DataTable'
 import {SelectField} from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
@@ -86,7 +86,7 @@ export function Expiring() {
   const [view,update] = useView('expiring',{date:'',name:'',order:'asc',page:1},params.get('show') === 'all' ? {}:undefined)
   const set = (v:typeof view) => update({...v,page:1})
   const failed = [buyers,groups,reminders].find(q => q.error)
-  if (failed) return <div role="alert">만료 내역을 불러오지 못했습니다. <Button onClick={() => failed.refetch()}>다시 시도</Button></div>
+  if (failed) return <Retry message="만료 내역을 불러오지 못했습니다." onClick={() => failed.refetch()}>다시 시도</Retry>
   const loading = buyers.isPending || groups.isPending || reminders.isPending
   const days = reminders.data?.find(r => r.kind === 'buyer')?.days ?? 0
   const all = loading ? [] : expirations(buyers.data || [],groups.data || [],days)

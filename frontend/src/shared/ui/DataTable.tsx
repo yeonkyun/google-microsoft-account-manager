@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Alert } from './Alert'
 import { Link } from '../../app/links'
 import { Button } from './Button'
 import { Help } from './Help'
@@ -200,8 +201,8 @@ export function DataTable<Row extends { id: number | string }>({
       {ready && (typeof footer === 'string' ? <div className={styles.footnote}>{footer}</div> : footer)}
       {!ready && !loading && (
         error
-          ? <div className={styles.notice} role="alert">
-              {error.message}<Button variant="secondary" onClick={error.retry}>다시 시도</Button>
+          ? <div className={styles.notice}>
+              <Alert as="span">{error.message}</Alert><Button variant="secondary" onClick={error.retry}>다시 시도</Button>
             </div>
           : <div className={styles.notice} role="status">{emptyText}</div>
       )}

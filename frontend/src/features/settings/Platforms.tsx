@@ -4,6 +4,7 @@ import { SettingsTabs } from './SettingsTabs'
 import { type Platform, PlatformIcon, usePlatform } from '../../app/Platform'
 import { useSession } from '../../app/Session'
 import { ApiError } from '../../shared/http/request'
+import { Alert } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
 import { DataTable, type TableColumn } from '../../shared/ui/DataTable'
 import { TextField } from '../../shared/ui/Field'
@@ -103,7 +104,7 @@ export function Platforms() {
             <IconDrop id={edit?.id || ''} name={name} icon={icon} fileName={fileName}
               progress={progress} busy={busy} select={selectIcon}
               remove={() => { setIcon({icon:'',fileName:''}); setIconError('') }} />
-            {iconError && <p className={s.error} role="alert">{iconError}</p>}
+            {iconError && <Alert className={s.error}>{iconError}</Alert>}
           </div>
           <div className={s.actions}>
             {(edit || dirty) && <Button variant="secondary" disabled={busy} onClick={() => start()}>취소</Button>}

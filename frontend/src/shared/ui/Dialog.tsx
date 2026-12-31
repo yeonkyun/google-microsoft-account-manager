@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { Alert, ToastScope } from './Alert'
 import { Button } from './Button'
 import s from './Page.module.css'
 
@@ -25,16 +26,16 @@ export function Dialog({ title, close, children, busy, recovery }: {
   }
   return <dialog ref={ref} className={s.dialog} aria-labelledby={label}
     onCancel={e => { e.preventDefault(); dismiss() }}>
-    <div className={s.panel}>
+    <ToastScope><div className={s.panel}>
       <div className={s.heading}>
         <h2 id={label}>{title}</h2>
         <Button variant="secondary" disabled={busy} onClick={dismiss}>{recovery ? '닫고 내역 새로고침':'닫기'}</Button>
       </div>
       {recovery && <>
-        <p role="alert" className={s.note}>저장 결과를 확인하지 못했습니다. 재시도하면 처음 보낸 내용으로 다시 확인합니다. 창을 닫으면 새로 등록하기 전에 내역을 확인하세요.</p>
+        <Alert className={s.note}>저장 결과를 확인하지 못했습니다. 재시도하면 처음 보낸 내용으로 다시 확인합니다. 창을 닫으면 새로 등록하기 전에 내역을 확인하세요.</Alert>
         <Button ref={repeat} loading={busy} onClick={recovery.repeat}>같은 요청 재시도</Button>
       </>}
       <fieldset className={s.dialogFields} disabled={busy || interrupted} aria-labelledby={label}>{children}</fieldset>
-    </div>
+    </div></ToastScope>
   </dialog>
 }

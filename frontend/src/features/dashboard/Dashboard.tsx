@@ -3,7 +3,7 @@ import { Link } from '../../app/links'
 import {useCollection} from '../../app/useCollection'
 import {day} from '../../shared/dates'
 import {won} from '../../shared/money'
-import {Button} from '../../shared/ui/Button'
+import { Retry } from '../../shared/ui/Alert'
 import {Skeleton} from '../../shared/ui/Skeleton'
 import {SelectField} from '../../shared/ui/Field'
 import {useViewport} from '../../shared/ui/useViewport'
@@ -73,7 +73,7 @@ export function Dashboard() {
   const charges = useCollection<Charge>('/charges')
   const rates = useCollection<Rate>('/rates')
   const failed = [accounts,groups,plans,buyers,subscriptions,rules,charges,rates].find(q => q.error)
-  if (failed) return <div role="alert">대시보드를 불러오지 못했습니다. <Button onClick={() => failed.refetch()}>다시 시도</Button></div>
+  if (failed) return <Retry message="대시보드를 불러오지 못했습니다." onClick={() => failed.refetch()}>다시 시도</Retry>
   const buyersPending = buyers.isPending || groups.isPending
   const duePending = buyersPending || rules.isPending
   const seatsPending = groups.isPending || plans.isPending

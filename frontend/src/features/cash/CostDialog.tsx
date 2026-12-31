@@ -1,3 +1,4 @@
+import { Alert, Retry } from '../../shared/ui/Alert'
 import { Skeleton, LoadingStatus } from '../../shared/ui/Skeleton'
 import {type ReactNode,useState} from 'react'
 import {usePlatform} from '../../app/Platform'
@@ -34,9 +35,9 @@ export function RateDialog({title,rate,close,children}:{title:string;rate:Rate;c
       if (valid && await save('/rates',{...rate,platformId:platform.id},'PUT')) close()
     }}>
       {children}
-      {!valid && rate.rate && <p role="alert" className={s.error}>오늘까지의 기준일과 0보다 큰 환율을 입력하세요. 환율은 소수점 여섯 자리까지 저장합니다.</p>}
+      {!valid && rate.rate && <Alert className={s.error}>오늘까지의 기준일과 0보다 큰 환율을 입력하세요. 환율은 소수점 여섯 자리까지 저장합니다.</Alert>}
       <p className={s.muted}>{platform.name}의 {rate.currency} 결제 예정액에 적용합니다. 이미 기록한 비용은 유지합니다.</p>
-      {error && <p role="alert" className={s.error}>{error.message}</p>}
+      {error && <Alert className={s.error}>{error.message}</Alert>}
       <Button type="submit" disabled={!valid} loading={busy}>예상 환율 저장</Button>
     </form>
   </Dialog>
@@ -87,7 +88,7 @@ export function CostDialog({row,charge,close,defaultRate,scheduled}:{
         <p className={s.note}>{pending ? '청구액을 확정할 때까지 지출 합계에서 제외합니다.':'확정액만 결제일의 지출에 반영합니다.'}
           {next && ` 다음 결제일을 ${following(row)}로 갱신합니다.`}</p>}
       {invalid && <p className={s.error}>통화별 소수 자릿수와 환율을 확인하세요.</p>}
-      {error && <p role="alert" className={s.error}>{error.message}</p>}
+      {error && <Alert className={s.error}>{error.message}</Alert>}
       <Button type="submit" disabled={invalid || duplicate} loading={busy}>{pending ? '결제 기록':'지출 확정'}</Button>
     </form>
   </Dialog>
@@ -101,7 +102,7 @@ export function Costs({row}:{row:Subscription}) {
   return <section className={s.scrollPanel}>
     <div className={s.heading}><h2>구독비 내역</h2>
       {!row.deleted && <Button variant="secondary" disabled={row.plan.currency !== 'KRW' && rates.isPending} onClick={() => setEdit({row})}>구독비 기록</Button>}</div>
-    {error ? <Button onClick={() => refetch()}>다시 불러오기</Button> :
+    {error ? <Retry message="결제 기록을 불러오지 못했습니다." onClick={() => refetch()}>다시 불러오기</Retry> :
       !records ? <><LoadingStatus>결제 내역을 불러오는 중입니다.</LoadingStatus>
         <div className={s.heading}><Skeleton width="42%" /><Skeleton width="22%" /></div></> :
         !records.length && <p className={s.muted}>기록한 결제가 없습니다.</p>}

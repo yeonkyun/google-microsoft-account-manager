@@ -1,3 +1,4 @@
+import { Alert, Retry } from '../../shared/ui/Alert'
 import { LoadingHeader, LoadingPanel, LoadingField, Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { useParams } from 'react-router'
@@ -50,7 +51,7 @@ function RateCalculator({initial,rates,close}:{initial:string;rates:Rate[];close
       <output aria-label="카드 결제 환율"><strong>{rateLabel(rate)}</strong></output>
     </div>
     {current && <p className={s.muted}>저장된 환율은 {current.date} 기준 {rateLabel(current)}입니다.</p>}
-    {cost && actual && !rate.rate && <p role="alert" className={s.error}>두 금액은 0보다 커야 합니다. {currency}의 소수 자릿수와 원화가 정수인지 확인하세요.</p>}
+    {cost && actual && !rate.rate && <Alert className={s.error}>{`두 금액은 0보다 커야 합니다. ${currency}의 소수 자릿수와 원화가 정수인지 확인하세요.`}</Alert>}
   </RateDialog>
 }
 
@@ -81,7 +82,7 @@ export function Plans() {
         <option value="">모든 통화</option>
         {Array.from(new Set(data?.map(p => p.currency)), code => <option key={code}>{code}</option>)}
       </SelectField>
-      {rates.error ? <Button variant="secondary" onClick={() => rates.refetch()}>환율 다시 불러오기</Button> :
+      {rates.error ? <Retry message="환율을 불러오지 못했습니다." variant="secondary" onClick={() => rates.refetch()}>환율 다시 불러오기</Retry> :
         <Button variant="secondary" disabled={rates.isPending} onClick={() => setCalculator(true)}>환율 계산기</Button>}
     </>}
     loading={isPending} rows={rows} emptyText={data?.length ? '검색 조건에 맞는 요금제가 없습니다.' : '등록한 요금제가 없습니다.'}
@@ -131,7 +132,7 @@ export function PlanEditor() {
       <div className={s.page}><LoadingPanel title="선택 미리보기" /><LoadingPanel title="연결할 알림" /></div>
     </div>
   </div>
-  if (error) return <Button onClick={() => void refetch()}>다시 시도</Button>
+  if (error) return <Retry message="요금제 정보를 불러오지 못했습니다." onClick={() => void refetch()}>다시 시도</Retry>
   const item = data?.find(p => p.id === id)
   if (id && !item) return <Link to="/plans">요금제 목록으로 돌아가기</Link>
   return <PlanForm key={id || 'new'} item={item} />
@@ -166,7 +167,7 @@ function PlanForm({ item }: { item?:Plan }) {
       <div className={s.actions}><Link className={s.secondary} to="/plans">취소</Link>
         <Button loading={busy} disabled={!perSeat && !valid} type="submit">{item ? '변경 저장':'요금제 저장'}</Button></div>
     </div>
-    {error && <p role="alert" className={s.error}>{error.message}</p>}
+    {error && <Alert className={s.error}>{error.message}</Alert>}
     <div className={s.split}>
       <section className={s.panel}>
         <div className={s.heading}><h2>상품 정보</h2><span className={s.muted}>{platform.name}</span></div>
@@ -213,7 +214,7 @@ function PlanForm({ item }: { item?:Plan }) {
         {mode !== 'none' && !workspace && <p>구매자 월 이용료 {won(plan.monthlyWon)}</p>}
         <div className={s.heading}><h2>연결할 알림</h2><Link className={s.link} to="/settings/reminders">알림 설정</Link></div>
         {rules.isPending && <Skeleton width="72%" />}
-        {rules.error && <Button variant="secondary" onClick={() => rules.refetch()}>알림 다시 불러오기</Button>}
+        {rules.error && <Retry message="알림 설정을 불러오지 못했습니다." variant="secondary" onClick={() => rules.refetch()}>알림 다시 불러오기</Retry>}
         {rules.data?.filter(r => r.kind !== 'buyer').map(r => <label key={r.id} className={s.check}>
           {r.name} ({r.active ? `${r.days}일 전`:'꺼짐'})
           <input type="checkbox" checked={plan.reminderIds.includes(r.id)}

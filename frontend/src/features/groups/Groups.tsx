@@ -1,3 +1,4 @@
+import { Alert, Retry } from '../../shared/ui/Alert'
 import { LoadingField, LoadingHeader, Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
@@ -40,7 +41,7 @@ function GroupDialog({ group:initial,close }: { group?:Group; close:() => void }
     if (result) { close(); navigate(`/groups/${result.id}`) }
   }
   return <Dialog title={group ? '그룹 수정':'그룹 추가'} close={close} busy={busy}>
-    {accounts.error || subs.error ? <Button onClick={() => { void accounts.refetch(); void subs.refetch() }}>다시 시도</Button> :
+    {accounts.error || subs.error ? <Retry message="계정이나 구독을 불러오지 못했습니다." onClick={() => { void accounts.refetch(); void subs.refetch() }}>다시 시도</Retry> :
       accounts.isPending || subs.isPending ? <div className={s.page}>
         <LoadingField label="관리 계정" /><LoadingField label="그룹 이름" />
         <div className={s.fields}><LoadingField label="관리자 제외 정원" /><LoadingField label="외부 점유 수" /></div>
@@ -59,7 +60,7 @@ function GroupDialog({ group:initial,close }: { group?:Group; close:() => void }
           <input type="checkbox" name="subscriptions" value={row.id} defaultChecked={group?.subscriptionIds.includes(row.id)} />
         </label>)}
         {!available?.length && <p className={s.muted}>선택한 계정에 공유 가능한 구독이 없습니다.</p>}
-        {error && <p role="alert" className={s.error}>{error.message}</p>}
+        {error && <Alert className={s.error}>{error.message}</Alert>}
         <Button type="submit" disabled={!available || accounts.isPending} loading={busy}>{group ? '변경 저장':'그룹 저장'}</Button>
       </form>}
   </Dialog>
@@ -77,7 +78,7 @@ export function Groups() {
   const plans = (g:Group) => g.subscriptions.filter(r => r.sharing).map(s => planName(s.plan)).join(', ') || '없음'
   const badge = ({vacancy:v}:typeof items[number]) =>
     <StatusBadge tone={v.count ? 'success':'neutral'}>{v.count ? `후보 ${v.count}석` : v.reason}</StatusBadge>
-  if (error) return <Button onClick={() => refetch()}>그룹 다시 불러오기</Button>
+  if (error) return <Retry message="그룹 목록을 불러오지 못했습니다." onClick={() => refetch()}>그룹 다시 불러오기</Retry>
   if (id && isPending) return <div className={s.page}>
     <LoadingHeader title="가족 그룹 상세" actions={['그룹 목록','계정 상세','그룹 수정']} />
     <MetricGroup label="그룹 자리와 공유" loading>

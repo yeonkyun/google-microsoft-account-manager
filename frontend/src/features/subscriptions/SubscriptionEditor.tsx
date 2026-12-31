@@ -1,3 +1,4 @@
+import { Alert, Retry } from '../../shared/ui/Alert'
 import { LoadingField, LoadingHeader, LoadingPanel, Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
@@ -27,7 +28,7 @@ export function SubscriptionEditor() {
   const rules = useCollection<Reminder>('/reminders')
   const items = useCollection<Subscription>('/subscriptions')
   const queries = [accounts,plans,rules,items]
-  if (queries.some(q => q.error)) return <Button onClick={() => queries.forEach(q => { void q.refetch() })}>다시 시도</Button>
+  if (queries.some(q => q.error)) return <Retry message="구독 등록 정보를 불러오지 못했습니다." onClick={() => queries.forEach(q => { void q.refetch() })}>다시 시도</Retry>
   if (!accounts.data || !plans.data || !rules.data || !items.data) return <div className={s.page}>
     <LoadingHeader title={id ? '구독 수정':'구독 추가'} actions={['취소',id ? '변경 저장':'구독 저장']} />
     <div className={s.split}>
@@ -106,7 +107,7 @@ function Editor({ accounts,plans,rules,current }: {
         <Button type="submit" loading={busy} disabled={!valid}>{current ? '변경 저장':'구독 저장'}</Button>
       </div>
     </div>
-    {error && <p role="alert" className={s.error}>{error.message}</p>}
+    {error && <Alert className={s.error}>{error.message}</Alert>}
     <div className={s.split}>
       <div className={s.page}>
         <section className={s.panel}>

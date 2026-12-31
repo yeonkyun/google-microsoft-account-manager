@@ -1,3 +1,4 @@
+import { Alert } from '../../shared/ui/Alert'
 import { Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -136,7 +137,7 @@ export function Offer() {
         {loading ? <><Skeleton width="64%" /><Skeleton height={28} width={110} /><Skeleton width="80%" /></> : selected?.price ? <>
           <strong>{selected.group.email}</strong>
           {selected.price.months !== months && <p className={s.note}>{through(selected.sub)}까지 제공 가능해 요청한 {months}개월 중 {selected.price.months}개월만 안내할 수 있습니다.</p>}
-          {q ? <PriceSummary item={q} />:<p role="alert">첫 회차 안에서 기준일을 선택하세요.</p>}
+          {q ? <PriceSummary item={q} />:<Alert>첫 회차 안에서 기준일을 선택하세요.</Alert>}
           <Adjust price={selected.price} basis={basis} change={basis => set({...view,basis})} />
           {q && <Link className={s.primary} to="/buyers/new"
             state={{...view,plan:planId,id:selected.id,basis}}>구매자 등록</Link>}

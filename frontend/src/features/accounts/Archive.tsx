@@ -4,6 +4,7 @@ import { Link, useNavigate } from '../../app/links'
 import { usePlatform } from '../../app/Platform'
 import { useCollection } from '../../app/useCollection'
 import { useSave } from '../../app/useSave'
+import { Alert } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
 import { Dialog } from '../../shared/ui/Dialog'
@@ -32,7 +33,7 @@ export function ArchiveButton({ account }: { account: Account }) {
       <strong>{account.email}</strong>
       <p>일반 목록과 신규 배정에서 제외됩니다. 기존 약정과 외부 정기결제는 유지됩니다.</p>
       {account.plans.length > 0 && <p>연결된 구독 {account.plans.map(p => p.name).join(', ')}</p>}
-      {error && <p role="alert">{error.message}</p>}
+      {error && <Alert>{error.message}</Alert>}
       <Button onClick={move} loading={busy}>보관하기</Button>
     </Dialog>}
   </>
@@ -114,7 +115,7 @@ export function Archive() {
             </div>
           </> : <Reconfirm />}
         </> : <p>계정 목록과 기존 프로필에 다시 표시합니다. 신규 배정 설정은 유지됩니다.</p>}
-        {failure && <p role="alert" className={s.error}>{failure.message}</p>}
+        {failure && <Alert className={s.error}>{failure.message}</Alert>}
         <Button type="submit" loading={busy} disabled={erase && !!selection.account.blockers.length}
           variant={erase ? 'danger' : 'primary'}>{erase ? '계정 정보 영구 삭제' : '복원하기'}</Button>
       </form>
