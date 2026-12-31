@@ -5,6 +5,7 @@ import {useCollection} from '../../app/useCollection'
 import {day} from '../../shared/dates'
 import {DataTable,type CardColumn,type TableColumn} from '../../shared/ui/DataTable'
 import {SelectField} from '../../shared/ui/Field'
+import next from '../../shared/ui/icons/metric-details.svg'
 import s from '../../shared/ui/Page.module.css'
 import {StatusBadge} from '../../shared/ui/StatusBadge'
 import {TablePagination} from '../../shared/ui/TablePagination'
@@ -24,30 +25,38 @@ export function Bell() {
 }
 
 const tone = (r:Task) => r.rank <= 1 ? 'danger':r.schedule ? 'info':r.rank <= 3 ? 'warning':'neutral'
-const date = (r:Task) => !r.date ? '—':r.date === day() ? '오늘':r.date
+const badge = (r:Task) => <StatusBadge tone={tone(r)}>{r.category}</StatusBadge>
+
+function taskEnd(r:Task,layout:'summary'|'list'|'card') {
+  const today = day()
+  const date = r.date && <time dateTime={r.date} title={r.date} className={r.date < today ? s.error : undefined}>
+    {r.date === today ? '오늘' : layout === 'summary' ? r.date.slice(5).replace('-','.') : r.date}
+  </time>
+  return <div className={styles.end}>
+    {layout === 'card' ? <div className={s.rowMeta}>{badge(r)}{date}</div> : date}
+    <img src={next} width="6" height="11" alt="" />
+  </div>
+}
 
 const taskLink = (r:Task,detail=false) =>
-  <Link className={s.rowLink} to={r.path} aria-label={detail ? undefined : `${r.target} · ${r.detail} · ${r.action}`} title={r.detail}>
+  <Link className={`${s.rowLink} ${styles.target}`} to={r.path} aria-label={detail ? undefined : `${r.target} · ${r.detail} · ${r.action}`}>
     <strong>{r.target}</strong>{detail && <small className={styles.detail}>{r.detail}</small>}
   </Link>
 
 const compactColumns:TableColumn<Task>[] = [
-  {header:'항목',min:113,max:155,cell:r => <StatusBadge tone={tone(r)}>{r.category}</StatusBadge>},
-  {header:'관련 대상',min:131,max:380,cell:r => taskLink(r,true)},
-  {header:'기준일',align:'right',min:82,max:112,cell:r => r.date && date(r).slice(-5).replace('-','.')},
+  {header:'항목',min:108,max:112,cell:badge},
+  {header:'관련 대상',min:208,max:380,cell:r => taskLink(r,true)},
+  {header:'기준일',align:'right',min:60,max:60,cell:r => taskEnd(r,'summary')},
 ]
 const columns:TableColumn<Task>[] = [
   {...compactColumns[0],min:132,max:184},
   {header:'관련 대상',min:186,max:400,cell:r => taskLink(r)},
   {header:'확인할 내용',min:240,max:610,cell:r => <span title={r.detail}>{r.detail}</span>},
-  {header:'기준일',min:104,max:154,align:'right',cell:r => <span className={r.date && r.date < day() ? s.error:undefined}>{date(r)}</span>},
+  {header:'기준일',min:108,max:154,align:'right',cell:r => taskEnd(r,'list')},
 ]
 const cards:CardColumn<Task>[] = [
   compactColumns[1],
-  {header:'항목과 기준일',cell:r => <div className={s.rowMeta}>
-    {compactColumns[0].cell(r)}
-    {r.date && <time dateTime={r.date} className={r.date < day() ? s.error:s.muted}>{date(r)}</time>}
-  </div>},
+  {header:'항목과 기준일',cell:r => taskEnd(r,'card')},
 ]
 
 export function TaskList({compact=false}:{compact?:boolean}) {
@@ -60,7 +69,7 @@ export function TaskList({compact=false}:{compact?:boolean}) {
   if (!compact && order === 'date') rows.sort((a,b) => (a.date || 'z').localeCompare(b.date || 'z'))
   const page = Math.max(1,Math.min(view.page,Math.ceil(rows.length/10)))
   const scheduled = data.filter(t => t.schedule).length
-  return <div className={s.page}>
+  return <div className={`${s.page} ${styles.list}`}>
     <DataTable title="오늘 할 일" heading={compact ? 'h2':'h1'} summary={compact} description={isPending || error ? '':`${rows.length}건`}
       actions={compact ? <Link to="/tasks?show=all">전체 보기 ›</Link>:<Link to="/settings/reminders" className={s.secondary}>알림 설정</Link>}
       loading={isPending} loadingRows={compact ? previewSize : undefined} error={error ? {message:'할 일을 불러오지 못했습니다.',retry:() => refetch()}:undefined}

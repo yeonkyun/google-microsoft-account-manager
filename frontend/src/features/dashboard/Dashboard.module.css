@@ -1,4 +1,5 @@
 .head { min-height: 46px; }
+.supply > p { margin: auto; text-align: center; }
 .head a { gap: 8px; }
 .dashboard [data-summary] header { min-height: 60px; }
 .dashboard [data-summary] header > :first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
@@ -23,10 +24,15 @@
 .flags [data-status="active"] { color: var(--orbit-teal); }
 .flags [data-status="verification"], .flags [data-status="recovery"] { color: var(--orbit-gold); }
 .flags [data-status="suspended"] { color: var(--orbit-red); }
-.content { grid-template-columns: minmax(0,1fr) clamp(390px,34%,560px); align-items: start; }
+.content { grid-template-columns: minmax(0,1fr) clamp(424px,34%,560px); }
 .stack, .expiry, .tasks, .ledger { min-width: 0; }
+.stack { grid-row: span 2; grid-template-rows: subgrid; }
+.expiry, .tasks { display: grid; grid-template-columns: minmax(0,1fr); }
+.tasks [data-summary], .tasks [data-summary] :is(table,tbody) { display: flex; flex-direction: column; }
+.tasks [data-summary] :is(table,tbody) { flex: 1; }
 .tasks [data-summary] thead tr { height: 0; min-height: 0; overflow: hidden; }
-.tasks [data-summary] > table > tbody > tr { min-height: 56px; }
+.dashboard .tasks [data-summary] > table > tbody > tr { min-height: 56px; flex: 1 0 auto; }
+.dashboard .tasks [data-cards] > table tbody tr { box-sizing: border-box; min-height: 67px; }
 .ledger { container-type: inline-size; background: white; }
 .dashboard .forecast {
   display: grid; grid-template-columns: fit-content(100%) 1fr; gap: 4px;
@@ -50,7 +56,7 @@
 }
 .forecast strong, .forecast small { grid-column: 1; }
 .forecast strong { font-family: inherit; font-size: clamp(24px,8.5cqi,30px); }
-.forecast small { display: flex; flex-wrap: wrap; column-gap: 12px; max-width: 64cqi; word-break: keep-all; }
+.forecast small { display: flex; align-items: center; min-height: 1.5em; flex-wrap: wrap; column-gap: 12px; max-width: 64cqi; word-break: keep-all; }
 .forecast small, .supply > small, .plans small { font-size: 13px; color: var(--orbit-muted); font-weight: 400; }
 .cash { padding: 8px 20px; display: grid; }
 .dashboard .cash a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; color: var(--orbit-body); }
@@ -58,21 +64,18 @@
 .cash a:hover, .flags a:hover { text-decoration: underline; }
 .forecast:hover strong { color: var(--orbit-dark); }
 .forecast:focus-visible { outline-offset: -3px; }
-.supply { container-type: inline-size; }
-.plans { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px 24px; }
-@container (width < 892px) {
-  .plans { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
+.dashboard .supply { container-type: inline-size; display: flex; flex-direction: column; }
+.plans { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 24px; margin-block: auto; }
 @container (width < 434px) {
   .plans { grid-template-columns: minmax(0,1fr); }
 }
-.dashboard .plans a { display: grid; grid-template-columns: minmax(0,1fr) auto; color: var(--orbit-ink); gap: 8px; }
+.dashboard .plans a { display: grid; min-height: 62px; grid-template-columns: minmax(0,1fr) auto; color: var(--orbit-ink); gap: 8px; }
 .plans i { display: block; background: var(--orbit-line); border-radius: 4px; height: 5px; grid-column: 1/-1; }
 .plans span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dashboard [data-summary] td a:has(strong) { color: var(--orbit-ink); }
-.dashboard [data-summary] td a:hover strong, .plans a:hover span { color: var(--orbit-dark); text-decoration: underline; }
+.expiry [data-summary] td a:has(strong) { color: var(--orbit-ink); }
+.expiry [data-summary] td a:hover strong, .plans a:hover span { color: var(--orbit-dark); text-decoration: underline; }
 .chart {
-  width: 100%; margin: 0; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 4px;
+  width: 100%; margin: 0; grid-auto-flow: column; grid-auto-columns: minmax(max-content,1fr); gap: 4px;
   background: linear-gradient(var(--orbit-line) 0 0) left bottom 29px / 100% 1px no-repeat;
 }
 .chart > div { min-height: 100px; display: grid; justify-items: center; align-content: end; gap: 10px; padding-bottom: 8px; box-sizing: border-box; }
@@ -90,6 +93,19 @@
 .chart button[data-peak], .chart button[aria-pressed="true"] { color: var(--orbit-dark); font-weight: 600; }
 .chart button[aria-pressed="true"] { background: var(--orbit-lav); box-shadow: inset 0 0 0 1px var(--orbit-main); }
 .chart time { white-space: nowrap; }
+@media (min-width: 768px) {
+  .tasks [data-summary] tbody tr { max-height: 80px; }
+}
+@media (min-width: 1280px) and (max-height: 1000px) {
+  main:has(> .dashboard) { padding-block: var(--space-16); }
+  .head { min-height: 40px; }
+  .dashboard [data-summary] header { min-height: 52px; }
+  .expiry [data-summary] thead tr { min-height: 36px; }
+  .dashboard .expiry [data-summary] > table > tbody > tr { min-height: 48px; }
+  .chart > div, .chart button { min-height: 90px; line-height: 16px; }
+  .expiry [data-summary] > div:has(.chart) { padding-bottom: var(--space-8); }
+  .chart { background-position: left bottom 24px; }
+}
 @media (max-width: 1399px) {
   .chart time { font-size: 12px; letter-spacing: -0.35px; }
 }
@@ -122,13 +138,13 @@
   .dashboard [data-summary] header > :first-child { flex: 1; min-width: 0; }
   .expiry [data-cards] > table tr:has(td) {
     display: grid; align-items: center; grid-template-columns: minmax(0,1fr) auto; gap: 4px 12px; padding-block: 10px;
+    grid-template-rows: minmax(39px,auto) minmax(44px,auto);
   }
   .expiry [data-cards] > table tr > td { display: block; }
   .expiry [data-cards] > table td > span { display: none; }
   .expiry [data-cards] > table td > div { text-align: left; }
   .expiry [data-cards] tr:where([data-state="loading"]) td:nth-child(n+3) { width: 74px; }
   .expiry [data-cards] tr td:nth-child(2) { grid-column: 1; grid-row: 2; }
-  .dashboard .tasks [data-cards] > table tbody tr { box-sizing: border-box; min-height: 62px; }
   .expiry [data-cards] > table td:nth-child(even) > div { font-size: 13px; }
   .expiry [data-cards] > table td:nth-child(n+3) > div { text-align: right; }
 }

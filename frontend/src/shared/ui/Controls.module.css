@@ -109,7 +109,7 @@
 .copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; max-width: 100%; }
 .copy span { min-width: 0; overflow-wrap: anywhere; }
 [data-condensed] .copy { width: fit-content; }
-.copy > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.badge > span, .copy > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .copy [role="status"] { grid-column: 1 / -1; color: var(--orbit-muted); font-size: 13px; }
 .copy button {
   display: flex;
@@ -131,6 +131,7 @@
 .badge {
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
   gap: 5px;
   min-height: 25px;
   padding: 0 var(--space-8);
@@ -142,7 +143,7 @@
   color: var(--orbit-muted);
   background: var(--orbit-subtle);
 }
-.badge::before { content: ""; width: 5px; height: 5px; background: currentColor; border-radius: 50%; }
+.badge::before { content: ""; flex: none; width: 5px; height: 5px; background: currentColor; border-radius: 50%; }
 .badge[data-tone="success"] { color: var(--orbit-teal); background: var(--orbit-mint); }
 .badge[data-tone="warning"] { color: var(--orbit-gold); background: var(--orbit-amber); }
 .badge[data-tone="danger"] { color: var(--orbit-red); background: var(--orbit-rose); }
