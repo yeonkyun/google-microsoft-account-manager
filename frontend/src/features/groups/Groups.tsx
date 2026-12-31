@@ -1,3 +1,4 @@
+import { Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { Link, useNavigate } from '../../app/links'
@@ -68,10 +69,11 @@ export function Groups() {
   const [view,set] = useView('groups',{ search:'',state:'',plan:'' },params.get('show') === 'open' ? {state:'open'}:undefined)
   const [editing,open] = useState(false)
   const group = data?.find(g => g.id === id)
+  const total = (n:number, unit:string) => isPending ? <Skeleton width={55} height={20} /> : `${n}${unit}`
   const all = data || []
   const items = matchingGroups(all,view)
   if (error) return <Button onClick={() => refetch()}>그룹 다시 불러오기</Button>
-  if (isPending) return <p role="status">그룹을 불러오는 중입니다.</p>
+  if (id && isPending) return <p role="status">그룹을 불러오는 중입니다.</p>
   if (id && !group) return <Link to="/groups">그룹 목록으로 돌아가기</Link>
   return <div className={s.page}>
     {editing && <GroupDialog group={group} close={() => open(false)} />}
@@ -97,15 +99,15 @@ export function Groups() {
         <Button onClick={() => open(true)}>그룹 추가</Button>
       </div>
       <div className={s.tiles}>
-        <div>{view.plan || view.state || view.search ? '조회 그룹':'전체 그룹'}<strong>{items.length}개</strong></div>
-        <div>신규 배정 후보<strong>{items.reduce((n,g) => n+g.vacancy.count,0)}석</strong></div>
-        <div>초대 수락 대기<strong>{items.flatMap(occupied).filter(m => m.status === 'sent').length}명</strong></div>
-        <div>가입 확인 필요<strong>{items.flatMap(occupied).filter(m => m.status === 'failed').length}명</strong></div>
+        <div>{view.plan || view.state || view.search ? '조회 그룹':'전체 그룹'}<strong>{total(items.length,'개')}</strong></div>
+        <div>신규 배정 후보<strong>{total(items.reduce((n,g) => n+g.vacancy.count,0),'석')}</strong></div>
+        <div>초대 수락 대기<strong>{total(items.flatMap(occupied).filter(m => m.status === 'sent').length,'명')}</strong></div>
+        <div>가입 확인 필요<strong>{total(items.flatMap(occupied).filter(m => m.status === 'failed').length,'명')}</strong></div>
       </div>
-      <DataTable title="그룹별 자리 현황" rows={items} emptyText={data?.length ? '일치하는 그룹이 없습니다.':'등록한 그룹이 없습니다.'}
+      <DataTable title="그룹별 자리 현황" loading={isPending} rows={items} emptyText={data?.length ? '일치하는 그룹이 없습니다.':'등록한 그룹이 없습니다.'}
         filters={<>
           <TextField type="search" label="그룹 검색" compact placeholder="그룹, 관리 계정, 초대 이메일 검색" value={view.search} onChange={e => set({...view,search:e.target.value})} />
-          <SelectField label="요금제" compact value={view.plan} onChange={e => set({...view,plan:e.target.value})}>
+          <SelectField label="요금제" compact disabled={isPending} value={view.plan} onChange={e => set({...view,plan:e.target.value})}>
             <option value="">모든 요금제</option>
             {Array.from(new Map(all.flatMap(g => g.subscriptions).map(s => [s.planId,planName(s.plan)])),([id,name]) => <option key={id} value={id}>{name}</option>)}
           </SelectField>

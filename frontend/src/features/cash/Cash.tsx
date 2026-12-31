@@ -8,6 +8,7 @@ import {day,shiftMonth} from '../../shared/dates'
 import {money,won} from '../../shared/money'
 import {Button} from '../../shared/ui/Button'
 import {ExportButton} from '../../shared/ui/Export'
+import {Skeleton} from '../../shared/ui/Skeleton'
 import {DataTable} from '../../shared/ui/DataTable'
 import {Dialog} from '../../shared/ui/Dialog'
 import {TextField,SelectField} from '../../shared/ui/Field'
@@ -56,20 +57,21 @@ export function Cash() {
   const [edit,setEdit] = useState<{row:Subscription;charge?:Charge}>()
   const failed = [buyers,subs,charges,rates].find(q => q.error)
   if (failed) return <div role="alert">정산 자료를 불러오지 못했습니다. <Button onClick={() => failed.refetch()}>다시 시도</Button></div>
-  if (!buyers.data || !subs.data || !charges.data || !rates.data) return <p role="status">입출금 내역을 확인하고 있습니다.</p>
-  const all = subs.data
-  const data = monthly(month,buyers.data,all,charges.data,rates.data)
+  const loading = buyers.isPending || subs.isPending || charges.isPending || rates.isPending
+  const all = subs.data || []
+  const data = monthly(month,buyers.data || [],all,charges.data || [],rates.data || [])
+  const amount = (value:number) => loading ? <Skeleton width={96} height={20} /> : won(value)
   const {rows,income,refund,expense,net,upcoming,overdue,forecast,unknown,pending} = data
-  const results = rows.filter(r => (!type || r.type === type) && r.target.toLowerCase().includes(search.trim().toLowerCase()))
+  const results = loading ? [] : rows.filter(r => (!type || r.type === type) && r.target.toLowerCase().includes(search.trim().toLowerCase()))
   const page = Math.min(view.page,Math.ceil(results.length/10) || 1)
   const months = new Set([month,...Array.from({length:14},(_,i) => shiftMonth(today,1-i).slice(0,7))])
-  for (const b of buyers.data) for (const p of b.payments) {
+  for (const b of buyers.data || []) for (const p of b.payments) {
     months.add(p.date.slice(0,7))
     for (const r of p.refunds || []) if (r.date) months.add(r.date.slice(0,7))
   }
-  for (const c of charges.data) months.add(c.date.slice(0,7))
+  for (const c of charges.data || []) months.add(c.date.slice(0,7))
   for (const sub of all) if (sub.nextBill) months.add(sub.nextBill.slice(0,7))
-  const currencies = [...new Set(all.map(r => r.plan.currency))].filter(c => c !== 'KRW')
+  const currencies = loading ? [] : [...new Set(all.map(r => r.plan.currency))].filter(c => c !== 'KRW')
   const current = (currency:string) => rates.data?.find(r => r.currency === currency)
   const show = (type:string) => set({...view,type,search:'',page:1})
   return <div className={`${s.page} ${s.wide}`}>
@@ -82,15 +84,15 @@ export function Cash() {
         <Link to="/subscriptions" className={s.secondary}>구독비 기록</Link>
       </div>
     </div>
-    <div className={s.tiles}>
-      <button type="button" onClick={() => show('입금')}>실제 입금<strong className={s.success}>{won(income)}</strong><small>선납과 미배정 포함</small></button>
-      <button type="button" onClick={() => show('환불')}>송금한 환불<strong className={s.error}>{won(refund)}</strong><small>송금 완료일 기준</small></button>
-      <button type="button" onClick={() => show('구독비')}>확정 구독비<strong>{won(expense)}</strong><small>청구 미확정 {pending.length}건 제외</small></button>
-      <button type="button" onClick={() => show('')}>기록 기준 입출금 차액<strong>{won(net)}</strong><small>입금 − 환불 − 구독비</small></button>
+    <div className={s.tiles} aria-busy={loading}>
+      <button type="button" onClick={() => show('입금')}>실제 입금<strong className={s.success}>{amount(income)}</strong><small>선납과 미배정 포함</small></button>
+      <button type="button" onClick={() => show('환불')}>송금한 환불<strong className={s.error}>{amount(refund)}</strong><small>송금 완료일 기준</small></button>
+      <button type="button" onClick={() => show('구독비')}>확정 구독비<strong>{amount(expense)}</strong><small>{loading ? <Skeleton width={108} /> : `청구 미확정 ${pending.length}건 제외`}</small></button>
+      <button type="button" onClick={() => show('')}>기록 기준 입출금 차액<strong>{amount(net)}</strong><small>입금 − 환불 − 구독비</small></button>
     </div>
     <div className={s.split}>
       <div className={s.page}>
-        <DataTable title="거래 내역" summary description={`${results.length}건 · ${month}`}
+        <DataTable title="거래 내역" summary loading={loading} description={`${results.length}건 · ${month}`}
           actions={<ExportButton kind="cash" month={month}
             rows={results.map(r => ({id:r.id,label:`${r.date} · ${r.type} · ${won(r.value)} · ${r.target}`}))} />}
           filters={<>
@@ -110,7 +112,7 @@ export function Cash() {
         <p className={s.muted}>메모로 남긴 반환이나 미확정 구독비가 있으면 실제 잔액과 다를 수 있습니다.</p>
       </div>
       <div className={s.page}>
-        {pending.length > 0 && <section className={s.panel}>
+        {!loading && pending.length > 0 && <section className={s.panel}>
           <h2>카드 청구 미확정 {pending.length}건</h2>
           {pending.map(c => {
             const row = all.find(s => s.id === c.subscriptionId)
@@ -120,11 +122,11 @@ export function Cash() {
             </div>
           })}
         </section>}
-        {month >= now && <section className={s.panel}>
+        {month >= now && <section className={s.panel} aria-busy={loading}>
           <h2>{month === now ? '월말까지':'선택한 달'} 결제 예정</h2>
-          <strong>{unknown === upcoming.length && unknown ? '환율 확인 필요':`약 ${won(forecast)}`} · {upcoming.length}건</strong>
-          {unknown > 0 && <p className={s.note}>환율 미확인 {unknown}건은 합계에서 제외했습니다.</p>}
-          {upcoming.map(({s:row,value,rate}) => <div key={row.id}>
+          {loading ? <><Skeleton width={130} height={18} /><Skeleton width="80%" /><Skeleton width="55%" /></> : <strong>{unknown === upcoming.length && unknown ? '환율 확인 필요':`약 ${won(forecast)}`} · {upcoming.length}건</strong>}
+          {!loading && unknown > 0 && <p className={s.note}>환율 미확인 {unknown}건은 합계에서 제외했습니다.</p>}
+          {!loading && upcoming.map(({s:row,value,rate}) => <div key={row.id}>
             <div className={s.heading}><Link to={`/subscriptions/${row.id}`}>{row.email}</Link>
               <strong>{value === null ? '미확인':won(value)}</strong></div>
             <p className={s.muted}>{row.nextBill} · {money(row.cost,row.plan.currency)} {rate && `· ${rate.date} 환율`}</p>
@@ -134,7 +136,7 @@ export function Cash() {
             {current(c) ? `${current(c)?.unit} ${c}당 ${current(c)?.rate}원 · 변경`:`${c} 환율 입력`}
           </Button>)}
         </section>}
-        {month === now && overdue.length > 0 && <section className={s.panel}><h2>기한 지난 결제 {overdue.length}건</h2>
+        {!loading && month === now && overdue.length > 0 && <section className={s.panel}><h2>기한 지난 결제 {overdue.length}건</h2>
           {overdue.map(row => <div className={s.heading} key={row.id}>
             <div>{row.email}<p className={s.muted}>{row.nextBill} · {row.plan.name}</p></div>
             <Button variant="secondary" onClick={() => setEdit({row})}>결제 확인</Button>

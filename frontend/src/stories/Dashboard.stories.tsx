@@ -3,6 +3,7 @@ import {ForecastOrbit} from '../features/dashboard/ForecastOrbit'
 import {Demo} from './Demo'
 
 const meta = preview.meta({title:'Orbit/Dashboard',parameters:{layout:'fullscreen'}})
+export const Loading = meta.story({name:'운영 현황과 할 일 불러오는 중',render:() => <Demo loading />})
 export const Default = meta.story({name:'계정과 구독 운영 현황',render:() => <Demo />})
 export const Orbit = meta.story({
   name:'결제 예정 카드의 궤도',parameters:{layout:'centered'},render:() => <ForecastOrbit />,

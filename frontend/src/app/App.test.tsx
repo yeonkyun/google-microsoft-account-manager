@@ -14,6 +14,8 @@ import { Session } from './Session'
 afterEach(cleanup)
 
 test.each([
+  ['/cash','거래 내역','실제 입금'],
+  ['/groups','그룹별 자리 현황','전체 그룹'],
   ['/subscriptions','계정별 구독','전체 구독'],
   ['/buyers/expiring','만료 예정 구매자','알림 설정'],
   ['/quotes','관리 계정 선택','예상 이용료'],
@@ -24,7 +26,43 @@ test.each([
   const table = await screen.findByRole('table',{name:title})
   expect(table.getAttribute('aria-busy')).toBe('true')
   expect(screen.getByText(label)).toBeTruthy()
-  expect(document.querySelector('main')?.textContent).not.toMatch(/0건|배정 가능한 상품과 날짜를 확인하세요/)
+  expect(document.querySelector('main')?.textContent).not.toMatch(/0[건개석명원]|배정 가능한 상품과 날짜를 확인하세요/)
+})
+
+test('대시보드 로딩 중 패널과 링크는 유지하고 결과가 없는 것처럼 안내하지 않는다',async () => {
+  render(<Demo loading />)
+  const metrics = await screen.findByRole('region',{name:'운영 현황'})
+  expect(metrics.getAttribute('aria-busy')).toBe('true')
+  for (const name of ['만료 예정 구매자','오늘 할 일']) expect(screen.getByRole('table',{name}).getAttribute('aria-busy')).toBe('true')
+  expect(screen.getByRole('heading',{name:'상품별 배정 후보'})).toBeTruthy()
+  expect(screen.getByRole('link',{name:'월말까지 결제 예정'})).toBeTruthy()
+  expect(document.querySelector('main')?.textContent).not.toMatch(/0[개명건원석]|배정 가능한 자리가 없습니다|알림이 꺼져|결제가 없습니다/)
+})
+
+test('환율 응답이 늦으면 입출금만 기다리고 계정 현황은 먼저 보여 준다',async () => {
+  const api = createDemo()
+  let finish!:()=>void
+  const wait = new Promise<void>(resolve => { finish = resolve })
+  const send:Transport = async (path,...args) => {
+    if (path.startsWith('/rates?')) await wait
+    return api(path,...args)
+  }
+  render(<MemoryRouter><Session send={send} demo><App /></Session></MemoryRouter>)
+  await screen.findByRole('link',{name:/계정.*128/})
+  const ledger = screen.getByRole('region',{name:'이번 달 입출금'})
+  expect(ledger.getAttribute('aria-busy')).toBe('true')
+  expect(ledger.textContent).not.toMatch(/[0-9,]+원|남은 결제가 없습니다/)
+  finish()
+  await screen.findByRole('link',{name:/환불 완료.*원/})
+  expect(ledger.getAttribute('aria-busy')).toBe('false')
+})
+
+test('통합 검색에서 각 결과 표가 응답을 따로 기다린다',async () => {
+  render(<Demo loading path="/search" />)
+  fireEvent.change(await screen.findByRole('searchbox',{name:'통합 검색'}),{target:{value:'하늘'}})
+  fireEvent.click(screen.getByRole('button',{name:'검색 실행'}))
+  for (const name of ['구매자','관리 계정']) expect((await screen.findByRole('table',{name})).getAttribute('aria-busy')).toBe('true')
+  expect(document.querySelector('main')?.textContent).not.toMatch(/0[명개]|일치하는/)
 })
 
 test('월말까지 예정이 없어도 결제일이 지난 구독은 정산 화면과 같은 건수로 표시한다',async () => {
@@ -33,7 +71,7 @@ test('월말까지 예정이 없어도 결제일이 지난 구독은 정산 화�
   const send:Transport = (path,...args) => path.startsWith('/subscriptions?')
     ? Promise.resolve([{...sub,deal:'regular',nextBill:shiftDay(day(),-1)}]):api(path,...args)
   render(<MemoryRouter><Session send={send} demo><App /></Session></MemoryRouter>)
-  const card = await screen.findByRole('link',{name:/월말까지 결제 예정/})
+  const card = await screen.findByRole('link',{name:/월말까지 결제 예정.*기한 지난 결제 1건/})
   expect(card.textContent).toContain('기한 지난 결제 1건')
   expect(card.textContent).not.toContain('이번 달 남은 결제가 없습니다.')
   fireEvent.click(card)

@@ -177,6 +177,27 @@ test('PC에서 목록과 두 영역을 같이 보는 화면의 폭을 구분한�
   }
 })
 
+test('데이터를 기다리는 대시보드와 정산 카드가 통계 영역을 늘리지 않는다',async ({page}) => {
+  for (const name of ['dashboard','cash']) {
+    await story(page,`${name}--loading`)
+    const main = page.getByRole('main')
+    await expect(main.locator('table[aria-busy=true]').first()).toBeVisible()
+    for (const width of [320,390,820,1920]) {
+      await page.setViewportSize({width,height:844})
+      await checkLayout(page)
+      if (name === 'dashboard') {
+        const metrics = page.getByRole('region',{name:'운영 현황'})
+        if (width < 768) {
+          const rows = page.getByRole('table',{name:'오늘 할 일'}).locator('tbody tr')
+          await expect(rows).toHaveCount(3)
+          expect(await rows.first().evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(62)
+        }
+        expect(await metrics.evaluate(el => el.getBoundingClientRect().height)).toBeLessThan(width<768 ? 300 : 185)
+      }
+    }
+  }
+})
+
 test('모바일 대시보드는 할 일 세 건을 하단 메뉴 위에 표시하고 전체 목록으로 연결한다',async ({page}) => {
   await page.setViewportSize({width:390,height:844})
   await story(page,'dashboard--default')
