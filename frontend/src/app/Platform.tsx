@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { createContext, type ReactNode, useContext, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { LoadingContent, Skeleton } from '../shared/ui/Skeleton'
+import { useViewport } from '../shared/ui/useViewport'
+import mark from '../shared/ui/icons/orbit.svg'
 import { Button } from '../shared/ui/Button'
 import { SelectField } from '../shared/ui/Field'
 import google from '../shared/ui/icons/google.svg'
@@ -21,6 +24,30 @@ export function usePlatform() {
   return scope
 }
 
+function WorkspaceLoading() {
+  const viewport = useViewport()
+  const brand = <span className={styles.brand}><img src={mark} alt="" />Orbit</span>
+  return <div className={styles.shell}>
+    {viewport !== 'mobile' && <aside className={styles.rail} aria-hidden="true">
+      {brand}
+      <Skeleton height={44} />
+      <nav className={s.page} aria-hidden="true">
+        {[76,98,68,92,82,56,94,74,66,80,64].map(width => <Skeleton key={width} width={`${width}%`} height={24} />)}
+      </nav>
+    </aside>}
+    <div className={styles.top} aria-hidden="true">
+      {viewport !== 'desktop' && brand}
+      <Skeleton width={viewport === 'desktop' ? 520 : 132} height={40} />
+    </div>
+    <main className={styles.content}>
+      <LoadingContent>플랫폼을 불러오는 중입니다.</LoadingContent>
+    </main>
+    {viewport === 'mobile' && <div className={styles.dock} aria-hidden="true">
+      {['홈','구매자','등록','계정','정산'].map(key => <Skeleton key={key} width="20%" height={56} />)}
+    </div>}
+  </div>
+}
+
 export function PlatformScope({ children }: { children: ReactNode }) {
   const { request, logout } = useSession()
   const navigate = useNavigate()
@@ -31,7 +58,7 @@ export function PlatformScope({ children }: { children: ReactNode }) {
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['platforms'], queryFn: () => request<Platform[]>('/platforms'),
   })
-  if (isPending) return <SessionPanel><h1 role="status">플랫폼을 불러오는 중입니다.</h1></SessionPanel>
+  if (isPending) return <WorkspaceLoading />
   const platform = data?.find(item => item.id === (id || 'google')) || (!id ? data?.[0] : undefined)
   if (data?.length && !error && !platform) return (
     <SessionPanel>

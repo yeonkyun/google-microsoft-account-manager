@@ -13,6 +13,21 @@ import { Session } from './Session'
 
 afterEach(cleanup)
 
+test.each(['/session','/platforms'])('%s 응답 전에는 자리만 유지하고 업무 요청이나 조작은 허용하지 않는다',async path => {
+  const calls:string[] = []
+  const send:Transport = async url => {
+    calls.push(url)
+    if (url === path) return new Promise(() => {})
+    return { state:'active',name:'예시 운영자' }
+  }
+  render(<MemoryRouter initialEntries={['/accounts']}><Session send={send}><App /></Session></MemoryRouter>)
+  const status = await screen.findByText(path === '/session' ? /로그인 상태/ : /플랫폼을 불러오는 중/)
+  expect(status.getAttribute('role')).toBe('status')
+  expect(document.querySelector('[aria-busy=true]')).toBeTruthy()
+  expect(document.querySelector('a,button,input,select')).toBeNull()
+  expect(calls).toEqual(path === '/session' ? ['/session'] : ['/session','/platforms'])
+})
+
 test.each([
   ['/cash','거래 내역','실제 입금'],
   ['/groups','그룹별 자리 현황','전체 그룹'],
