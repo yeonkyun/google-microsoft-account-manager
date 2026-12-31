@@ -46,7 +46,11 @@ function RowChevron({label,...action}:RowAction) {
   const icon = <img src={nextIcon} width="6" height="11" alt="" />
   return 'to' in action
     ? <Link className={styles.rowAction} aria-label={label} {...action}>{icon}</Link>
-    : <button className={styles.rowAction} type="button" aria-label={label} {...action}>{icon}</button>
+    : <button className={styles.rowAction} type="button" aria-label={label} {...action}
+        onClickCapture={({currentTarget}) => {
+          // 클릭한 버튼에 초점을 주지 않는 브라우저에서도 대화상자를 닫으면 이 행으로 돌아온다.
+          if (currentTarget !== document.activeElement) currentTarget.focus({preventScroll:true})
+        }}>{icon}</button>
 }
 
 type TableProps<Row extends { id: string | number }> = {
@@ -100,6 +104,10 @@ export function DataTable<Row extends { id: number | string }>({
     const observer = new ResizeObserver(([entry]) => {
       width = entry.contentRect.width
       update()
+      const active = document.activeElement
+      if (active?.matches(`.${styles.rowAction}:focus-visible`) && active.closest('table') === row.closest('table')) {
+        active.scrollIntoView({block:'nearest'})
+      }
     })
     observer.observe(row)
     mobile.addEventListener('change', update)
@@ -169,11 +177,13 @@ export function DataTable<Row extends { id: number | string }>({
           {ready && rows.map(row => {
             const open = details?.openId === row.id
             const action = rowAction?.(row)
+            // 폭에 따라 마지막 열 이름이 바뀌어도 포커스된 행 동작은 같은 DOM에 둔다.
+            const actionCell = action ? cells.length - 1 : -1
             return (
               <Fragment key={row.id}>
                 <tr className={cards ? styles.card : undefined} data-state={open ? 'selected' : rowState?.(row)}>
                   {cells.map(({ header, style, cell }, index) => (
-                    <td key={header} style={style}>
+                    <td key={index === actionCell ? 'action' : `cell-${header}`} style={style}>
                       {details && index === 0 ? (
                         <button className={styles.disclosure} type="button" aria-label={details.label?.(row)} aria-expanded={open}
                           aria-controls={open ? detailId : undefined}
@@ -184,10 +194,10 @@ export function DataTable<Row extends { id: number | string }>({
                       ) : (
                         <>
                           {cards && <span aria-hidden="true">{header}</span>}
-                          <div>{cell(row)}</div>
+                          <div key={header}>{cell(row)}</div>
                         </>
                       )}
-                      {action && index === cells.length - 1 && <RowChevron {...action} />}
+                      {action && index === actionCell && <RowChevron {...action} />}
                     </td>
                   ))}
                 </tr>
