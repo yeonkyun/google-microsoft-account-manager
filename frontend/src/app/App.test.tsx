@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { createDemo } from '../demo/server'
@@ -25,7 +25,7 @@ test.each(['/session','/platforms'])('%s 응답 전에는 자리만 유지하고
   expect(status.getAttribute('role')).toBe('status')
   expect(document.querySelector('[aria-busy=true]')).toBeTruthy()
   expect(document.querySelector('a,button,input,select')).toBeNull()
-  expect(calls).toEqual(path === '/session' ? ['/session'] : ['/session','/platforms'])
+  await waitFor(() => expect(calls).toEqual(path === '/session' ? ['/session'] : ['/session','/platforms']))
 })
 
 test.each([
