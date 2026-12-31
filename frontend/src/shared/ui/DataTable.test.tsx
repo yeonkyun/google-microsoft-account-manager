@@ -40,6 +40,33 @@ test('불러오는 중과 오류에서는 이전 결과를 숨기고 재시도 �
   expect(screen.getByRole('status').textContent).toBe('조건에 맞는 계정이 없습니다.')
 })
 
+test('조회 중에는 필터와 열 너비를 유지하고 임시 행을 실제 데이터로 읽거나 선택하지 않는다', () => {
+  const cell = vi.fn(() => '저장한 이름')
+  const table = (loading:boolean) => <DataTable {...props} loading={loading}
+    filters={<input type="search" aria-label="계정 검색" />} description={loading ? '0건':'1건'}
+    columns={[{...props.columns[0],cell},props.columns[1]]} />
+  const view = render(table(true))
+  const input = screen.getByRole('searchbox')
+  fireEvent.change(input,{target:{value:'예시'}})
+  const grid = screen.getByRole('table',{name:'배정 후보'})
+  expect(grid.getAttribute('aria-busy')).toBe('true')
+  expect(cell).not.toHaveBeenCalled()
+  expect(screen.queryByText('0건')).toBeNull()
+  expect(screen.getAllByRole('row')).toHaveLength(1)
+  const rows = grid.querySelectorAll<HTMLTableRowElement>('tbody tr')
+  expect(rows.length).toBeGreaterThan(1)
+  for (const row of rows) {
+    expect([...row.cells].map(c => c.style.cssText)).toEqual([...grid.querySelectorAll('th')].map(c => c.style.cssText))
+    expect(row.querySelector('button,input,a')).toBeNull()
+  }
+  view.rerender(table(false))
+  expect(grid.getAttribute('aria-busy')).not.toBe('true')
+  expect(screen.getByRole('searchbox')).toBe(input)
+  expect(screen.getByDisplayValue('예시')).toBe(input)
+  expect(grid.querySelectorAll('tbody tr')).toHaveLength(1)
+  expect(screen.getByText('저장한 이름')).toBeTruthy()
+})
+
 test('선택 가능한 항목에만 변경을 알리고 단일 선택과 다중 선택을 구분한다', () => {
   const select = vi.fn()
   render(<>

@@ -111,6 +111,36 @@ async function enterRecords(page:Page) {
   await page.reload()
   await expect(page.getByRole('heading',{name:email})).toBeVisible()
 
+  // 서버에서 조회한 결과를 잠시 보류해 응답 전후의 실제 표 위치를 대조한다.
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/v1/accounts/search',async route => {
+    const response = await route.fetch()
+    await pending
+    await route.fulfill({response})
+  },{times:1})
+  await page.goto('/accounts')
+  const list = page.getByRole('table',{name:'계정 관리'})
+  const columns = () => list.locator('thead th').evaluateAll(headers =>
+    headers.map(h => {
+      const {x,y,width} = h.getBoundingClientRect()
+      return [x,y,width]
+    }))
+  const placeholder = list.locator('tbody tr').first()
+  let before: number[][]
+  try {
+    await expect(list).toHaveAttribute('aria-busy','true')
+    await expect(page.getByRole('searchbox',{name:'계정 검색'})).toBeVisible()
+    await expect(placeholder).toBeVisible()
+    await expect(list.getByRole('checkbox')).toHaveCount(0)
+    await page.evaluate(() => document.fonts.ready)
+    before = await columns()
+  } finally {
+    release()
+  }
+  await expect(list.getByRole('checkbox',{name:email})).toBeVisible()
+  expect(await columns()).toEqual(before)
+
   await page.goto('/plans/new')
   await page.getByLabel(/^요금제 이름/).fill(product)
   await page.getByLabel(/^공급사 결제 통화/).selectOption('KRW')

@@ -43,6 +43,34 @@ test('도구 모음에서 선택한 다섯 가지 화면 크기를 실제 미리
   }
 })
 
+test('계정 로딩 행이 열 제목에 맞고 카드를 오가며 검색값을 유지한다',async ({page}) => {
+  await story(page,'accounts--loading')
+  const table = page.getByRole('table',{name:'계정 관리'})
+  const search = page.getByRole('searchbox',{name:'계정 검색'})
+  await search.fill('회계')
+  for (const width of [1920,820,390,320,1280]) {
+    await page.setViewportSize({width,height:844})
+    await expect(table).toHaveAttribute('aria-busy','true')
+    await expect(search).toHaveValue('회계')
+    await expect(table.getByRole('row')).toHaveCount(1)
+    await expect(table.locator('tbody tr').first()).toBeVisible()
+    const row = table.locator('tbody tr').first()
+    if (width >= 768) {
+      await expect.poll(() => table.evaluate(t => {
+        const header = t.querySelectorAll('th')
+        return Array.from(t.querySelectorAll('tbody tr:first-child td')).every((c,i) => {
+          const h = header[i].getBoundingClientRect()
+          const r = c.getBoundingClientRect()
+          return h.height > 0 && Math.abs(h.x-r.x)<1 && Math.abs(h.width-r.width)<1
+        })
+      })).toBe(true)
+    } else {
+      await expect(row.locator('td')).toHaveCount(3)
+    }
+    await checkLayout(page)
+  }
+})
+
 test('사이드바의 하위 메뉴를 들여쓰고 화면에 맞는 빠른 이동을 제공한다',async ({page}) => {
   await page.setViewportSize({width:1920,height:945})
   await story(page,'accounts--list')

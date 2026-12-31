@@ -13,6 +13,20 @@ import { Session } from './Session'
 
 afterEach(cleanup)
 
+test.each([
+  ['/subscriptions','계정별 구독','전체 구독'],
+  ['/buyers/expiring','만료 예정 구매자','알림 설정'],
+  ['/quotes','관리 계정 선택','예상 이용료'],
+  ['/settings/reminders','운영 계정의 구독 알림','구매자 만료 알림'],
+  ['/tasks','오늘 할 일','조치 필요'],
+])('%s 조회 중에 제목과 표를 남기고 0건이나 빈 결과를 먼저 표시하지 않는다',async (path,title,label) => {
+  render(<Demo path={path} loading />)
+  const table = await screen.findByRole('table',{name:title})
+  expect(table.getAttribute('aria-busy')).toBe('true')
+  expect(screen.getByText(label)).toBeTruthy()
+  expect(document.querySelector('main')?.textContent).not.toMatch(/0건|배정 가능한 상품과 날짜를 확인하세요/)
+})
+
 test('월말까지 예정이 없어도 결제일이 지난 구독은 정산 화면과 같은 건수로 표시한다',async () => {
   const api = createDemo()
   const [sub] = await api('/subscriptions?platformId=google') as Subscription[]

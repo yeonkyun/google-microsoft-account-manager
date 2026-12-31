@@ -1,0 +1,17 @@
+.bar {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  border-radius: 4px;
+  background: var(--orbit-line);
+  opacity: .75;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar { animation: breathe 1.8s ease-in-out infinite; }
+}
+@keyframes breathe {
+  50% { opacity: .5; }
+}
+@media (forced-colors: active) {
+  .bar { background: GrayText; forced-color-adjust: none; animation: none; opacity: 1; }
+}

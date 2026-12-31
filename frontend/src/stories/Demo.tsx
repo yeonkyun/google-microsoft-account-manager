@@ -5,12 +5,13 @@ import { Session } from '../app/Session'
 import { createDemo } from '../demo/server'
 import { ApiError, type Transport } from '../shared/http/request'
 
-export function Demo({ path = '/', team, failure }: { path?: string; team?:'send'|'accept'; failure?:401|403|409|503|'lost' }) {
+export function Demo({ path = '/', team, failure, loading }: { path?: string; loading?: boolean; team?:'send'|'accept'; failure?:401|403|409|503|'lost' }) {
   const [send] = useState(():Transport => {
     const api = createDemo(team)
-    if (!failure) return api
+    if (!failure && !loading) return api
     let failed = false
     return async (url,...args) => {
+      if (loading && url !== '/session' && url !== '/platforms') return new Promise(() => {})
       if (!failed && failure === 409 && url === '/accounts/3' && args[1] === 'PATCH') {
         failed = true
         await api(url,{version:0,country:'대한민국',allowNew:false,accountStatus:'suspended'},'PATCH')

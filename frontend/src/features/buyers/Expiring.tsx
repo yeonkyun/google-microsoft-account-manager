@@ -17,9 +17,9 @@ import type {Buyer} from './model'
 import {Renew} from './Renew'
 import {type Expiration,expirations,people} from './usage'
 
-export function ExpiryTable({rows,groups,days,preview,filters,paging}:{
+export function ExpiryTable({rows,groups,days,preview,filters,paging,loading}:{
   rows:Expiration[];groups:Group[];days:number;preview?:'overview'|'period';filters?:React.ReactNode
-  paging?:{page:number;change:(n:number)=>void}
+  loading?:boolean; paging?:{page:number;change:(n:number)=>void}
 }) {
   const [selected,select] = useState<Expiration>()
   const compact = !!preview
@@ -52,7 +52,7 @@ export function ExpiryTable({rows,groups,days,preview,filters,paging}:{
     <DataTable title="만료 예정 구매자" heading={compact ? 'h2':'h1'} summary={compact}
       description={`${people(rows)}명 · 구독 ${rows.length}건${compact ? '':` · ${today} ~ ${shiftDay(today,days)}`}`}
       actions={compact ? <Link to="/buyers/expiring?show=all">전체 보기 ›</Link>:<Link className={s.secondary} to="/settings/reminders">알림 설정</Link>}
-      filters={filters} rows={visible} columns={columns}
+      filters={filters} rows={visible} columns={columns} loading={loading} loadingRows={compact ? 4 : undefined}
       emptyText="선택한 기간에 만료 예정인 구매자가 없습니다."
       footer={paging && <TablePagination page={page} size={10} totalElements={rows.length} onPageChange={paging.change} />} />
     {selected && <Renew buyer={selected.b} initialId={selected.id} groups={groups} close={() => select(undefined)} />}
@@ -68,20 +68,20 @@ export function Expiring() {
   const set = (v:typeof view) => update({...v,page:1})
   const failed = [buyers,groups,reminders].find(q => q.error)
   if (failed) return <div role="alert">만료 내역을 불러오지 못했습니다. <Button onClick={() => failed.refetch()}>다시 시도</Button></div>
-  if (!buyers.data || !groups.data || !reminders.data) return <p role="status">이용 기간을 확인하고 있습니다.</p>
-  const days = reminders.data.find(r => r.kind === 'buyer')?.days ?? 0
-  const all = expirations(buyers.data,groups.data,days)
+  const loading = buyers.isPending || groups.isPending || reminders.isPending
+  const days = reminders.data?.find(r => r.kind === 'buyer')?.days ?? 0
+  const all = loading ? [] : expirations(buyers.data || [],groups.data || [],days)
   const date = days === 0 ? '':view.date
   const name = all.some(r => r.t.name === view.name) ? view.name:''
   const rows = all.filter(({t}) => (!name || t.name === name) && (!date || t.end === shiftDay(day(),Number(date))))
   if (view.order === 'desc') rows.reverse()
   return <div className={s.page}>
-    <ExpiryTable rows={rows} groups={groups.data} days={days} paging={{page:view.page,change:page => update({...view,page})}} filters={<>
-      <SelectField compact label="조회 기간" value={date} onChange={e => set({...view,date:e.target.value})}>
-        <option value="">{days ? `${days}일 이내`:'오늘'}</option>
+    <ExpiryTable loading={loading} rows={rows} groups={groups.data || []} days={days} paging={{page:view.page,change:page => update({...view,page})}} filters={<>
+      <SelectField compact label="조회 기간" disabled={loading} value={date} onChange={e => set({...view,date:e.target.value})}>
+        <option value="">{loading ? '조회 기간' : days ? `${days}일 이내`:'오늘'}</option>
         {days > 0 && <><option value="0">오늘</option><option value="1">내일</option></>}
       </SelectField>
-      <SelectField compact label="요금제" value={name} onChange={e => set({...view,name:e.target.value})}>
+      <SelectField compact label="요금제" disabled={loading} value={name} onChange={e => set({...view,name:e.target.value})}>
         <option value="">모든 요금제</option>
         {[...new Set(all.map(r => r.t.name))].map(n => <option key={n}>{n}</option>)}
       </SelectField>
