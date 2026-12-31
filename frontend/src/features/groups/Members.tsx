@@ -1,3 +1,4 @@
+import { LoadingStatus, Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { Link } from '../../app/links'
 import { useSave } from '../../app/useSave'
@@ -18,7 +19,7 @@ function AddressCheck({buyerId,address}:{buyerId:string;address:string}) {
   const groups = useCollection<Group>('/groups')
   if (error) return <Button variant="secondary" onClick={() => refetch()}>구매자 다시 확인</Button>
   if (groups.error) return <Button variant="secondary" onClick={() => groups.refetch()}>그룹 다시 확인</Button>
-  if (!data || !groups.data) return <p role="status">기존 초대 이메일 확인 중</p>
+  if (!data || !groups.data) return <><LoadingStatus>기존 초대 이메일 확인 중</LoadingStatus><Skeleton width="65%" /></>
   const matches = data.filter(b => b.id !== buyerId && b.seats.some(m => usedAddress(m,address)))
   const manual = unlinkedGroups(groups.data,address)
   if (!matches.length && !manual.length) return null
@@ -94,23 +95,23 @@ export function MemberDialog({ group, member, close, initial }: {
   </Dialog>
 }
 
-export function Members({group}:{group:Group}) {
+export function Members({group}:{group:Group | undefined}) {
   const [selected,select] = useState<Member|'new'>()
   const [history,view] = useState(false)
-  const rows = history ? group.members.filter(m => m.status === 'released') : occupied(group)
+  const rows = !group ? [] : history ? group.members.filter(m => m.status === 'released') : occupied(group)
   return <>
-    {selected && <MemberDialog group={group} member={selected === 'new' ? undefined:selected} close={() => select(undefined)} />}
-    <DataTable title={history ? '반환한 자리':'구성원과 배정'} rows={rows}
+    {group && selected && <MemberDialog group={group} member={selected === 'new' ? undefined:selected} close={() => select(undefined)} />}
+    <DataTable title={history ? '반환한 자리':'구성원과 배정'} rows={rows} loading={!group}
       actions={<div className={s.actions}>
-        <Button variant="secondary" onClick={() => view(!history)}>{history ? '현재 명단':'반환 이력'}</Button>
-        {!history && <Button disabled={group.archived} onClick={() => select('new')}>구성원 기록</Button>}
+        <Button variant="secondary" disabled={!group} onClick={() => view(!history)}>{history ? '현재 명단':'반환 이력'}</Button>
+        {!history && <Button disabled={!group || group.archived} onClick={() => select('new')}>구성원 기록</Button>}
       </div>}
       columns={[
         {header:'자리',min:54,max:94,cell:m => m.slot},
         {header:'구성원',min:100,max:280,cell:m => m.buyerId ? <Link to={`/buyers/${m.buyerId}`}>{m.label}</Link>:m.label},
         {header:'초대 이메일',min:200,max:440,cell:m => m.email || '미등록'},
         {header:'가입 상태',min:134,max:225,cell:m => <StatusBadge tone={m.status === 'joined' ? 'success' : 'neutral'}>{invitations[m.status]}</StatusBadge>},
-        {header:'공유 확인',min:122,max:210,cell:m => group.subscriptions.filter(sub => sub.sharing)
+        {header:'공유 확인',min:122,max:210,cell:m => group?.subscriptions.filter(sub => sub.sharing)
           .map(sub => sub.plan.mode === 'member' ? shares[m.access[sub.id] || 'unknown']:'그룹 전체').join(', ') || '—'},
         {header:'동작',min:84,max:116,cell:m => <Button aria-label={`${m.label} 관리`} variant="secondary" onClick={() => select(m)}>{history ? '이력':'관리'}</Button>},
       ]} footer="초대 만료와 이용 종료는 별도로 기록합니다. 반환을 확인한 자리만 다시 배정합니다." />

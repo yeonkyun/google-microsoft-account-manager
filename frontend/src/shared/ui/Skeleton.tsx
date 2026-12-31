@@ -1,8 +1,33 @@
+import type { ReactNode } from 'react'
+import { Button } from './Button'
 import s from './Page.module.css'
 import styles from './Skeleton.module.css'
 
 export function Skeleton({ width = '100%', height = 12 }: { width?: number | string; height?: number }) {
   return <span className={styles.bar} aria-hidden="true" style={{ width, height }} />
+}
+
+export function LoadingHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions: string[] }) {
+  return <div className={s.heading} aria-busy="true">
+    <div><h1>{title}</h1>{subtitle && <p className={s.muted}>{subtitle}</p>}</div>
+    <LoadingStatus>{`${title} 정보를 불러오는 중입니다.`}</LoadingStatus>
+    <div className={s.actions} aria-hidden="true">
+      {actions.map(action => <Button variant="secondary" key={action} disabled>{action}</Button>)}
+    </div>
+  </div>
+}
+
+export function LoadingField({ label }: { label: string }) {
+  return <div className={styles.field} aria-busy="true">{label}<Skeleton height={42} /></div>
+}
+
+export function LoadingPanel({title, labels}: {title: string; labels?: string[]}) {
+  return <section className={s.panel} aria-busy="true">
+    <h2>{title}</h2>
+    {labels ? <dl className={s.values}>{labels.map(label =>
+      <div key={label}><dt>{label}</dt><dd><Skeleton width={146} /></dd></div>
+    )}</dl> : <><Skeleton width="72%" /><Skeleton width="53%" /></>}
+  </section>
 }
 
 export function LoadingStatus({ children }: { children: string }) {

@@ -1,3 +1,4 @@
+import { LoadingField, LoadingHeader, LoadingPanel } from '../../shared/ui/Skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useLocation, useParams } from 'react-router'
@@ -16,6 +17,8 @@ import s from '../../shared/ui/Page.module.css'
 import { ArchiveButton } from './Archive'
 import { type Account, type AccountDetail, fields, needsAttention, statuses } from './model'
 
+const formHint = '구독과 브라우저 프로필은 나중에 연결할 수 있습니다.'
+
 export function AccountPage({ edit = false }: { edit?: boolean }) {
   const { id } = useParams()
   const { search } = useLocation()
@@ -24,7 +27,19 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
   const { data: account, error, isPending, isFetching, refetch } = useQuery({
     queryKey: ['account', id], queryFn: () => request<AccountDetail>(`/accounts/${id}`),
   })
-  if (isPending) return <p role="status">계정을 불러오는 중입니다.</p>
+  if (isPending) return <div className={s.page}>
+    <LoadingHeader title={edit ? '계정 수정':'계정 상세'} subtitle={edit ? formHint : platform.name}
+      actions={edit ? ['취소','변경 저장']:['목록으로','보관함으로 이동','계정 수정']} />
+    {edit ? <div className={s.split}>
+      <section className={s.panel}><h2>기본 정보</h2><LoadingField label="플랫폼" />
+        <div className={s.fields}>{fields.map(([key,label]) => <LoadingField key={key} label={label} />)}</div>
+      </section>
+      <LoadingPanel title="신규 배정 허용" />
+    </div> : <div className={s.split}>
+      <LoadingPanel title="계정 정보" labels={[...fields.map(([,label]) => label),'신규 배정','상태 확인']} />
+      <div className={s.page}><LoadingPanel title="브라우저 프로필" /><LoadingPanel title="구독" /></div>
+    </div>}
+  </div>
   const unavailable = error instanceof ApiError && [401,403,404].includes(error.status)
   if (!account || account.platformId !== platform.id || (error && (!edit || unavailable))) return (
     <section className={s.panel}>
@@ -140,7 +155,7 @@ export function AccountForm({ account, refresh, refreshing }: { account?: Accoun
       onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
       <div className={s.heading}>
         <div><h1>{account ? '계정 수정' : '계정 등록'}</h1>
-          <p className={s.muted}>구독과 브라우저 프로필은 나중에 연결할 수 있습니다.</p>
+          <p className={s.muted}>{formHint}</p>
         </div>
         <div className={s.actions}>
           <Link className={s.secondary} to={account ? `/accounts/${account.id}${search}` : `/accounts${search}`}>취소</Link>

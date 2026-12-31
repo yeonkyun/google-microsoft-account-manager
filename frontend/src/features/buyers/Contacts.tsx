@@ -1,3 +1,4 @@
+import { LoadingField } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSave } from '../../app/useSave'
@@ -15,7 +16,7 @@ export function ContactFields() {
   const [adding,set] = useState(false)
   const current = data?.find(c => c.id === selected) || data?.[0]
   if (error) return <Button variant="secondary" onClick={() => refetch()}>채널 다시 불러오기</Button>
-  if (!data) return <p role="status">연락 채널을 불러오는 중입니다.</p>
+  if (!data) return <><LoadingField label="연락 채널" /><LoadingField label="연락처" /></>
   return <>
     <SelectField label="연락 채널" name="channelId" value={current?.id} onChange={e => select(e.target.value)}>
       {data.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}

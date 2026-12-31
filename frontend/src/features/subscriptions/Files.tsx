@@ -1,3 +1,4 @@
+import { Skeleton, LoadingStatus } from '../../shared/ui/Skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useSave } from '../../app/useSave'
@@ -89,7 +90,10 @@ export function Files({ id }: { id:string }) {
     </div>
     {demo && <p className={s.muted}>가상 자료만 사용하세요. 체험용 파일은 새로고침하면 사라집니다.</p>}
     {error && <Button onClick={() => refetch()}>목록 다시 불러오기</Button>}
-    {isPending && <p role="status">파일 목록을 확인합니다.</p>}
+    {isPending && <>
+      <LoadingStatus>파일 목록을 확인합니다.</LoadingStatus>
+      <div className={s.heading}><Skeleton width="45%" /><Skeleton width={132} height={40} /></div>
+    </>}
     {!!data?.length && <TextField label="파일명 검색" type="search" value={search} onChange={e => filter(e.target.value)} />}
     {data && !rows.length && <p className={s.muted}>{search ? '검색 결과가 없습니다.':'첨부한 파일이 없습니다.'}</p>}
     {rows.map(item => <div className={s.heading} key={item.id}>

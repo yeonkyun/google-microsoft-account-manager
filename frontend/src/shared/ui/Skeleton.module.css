@@ -6,6 +6,7 @@
   background: var(--orbit-line);
   opacity: .75;
 }
+.field { display: grid; gap: 8px; color: var(--orbit-body); font-weight: 500; }
 @media (prefers-reduced-motion: no-preference) {
   .bar { animation: breathe 1.8s ease-in-out infinite; }
 }

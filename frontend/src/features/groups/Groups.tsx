@@ -1,4 +1,4 @@
-import { Skeleton } from '../../shared/ui/Skeleton'
+import { LoadingField, LoadingHeader, Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { Link, useNavigate } from '../../app/links'
@@ -38,7 +38,11 @@ function GroupDialog({ group:initial,close }: { group?:Group; close:() => void }
   }
   return <Dialog title={group ? '그룹 수정':'그룹 추가'} close={close} busy={busy}>
     {accounts.error || subs.error ? <Button onClick={() => { void accounts.refetch(); void subs.refetch() }}>다시 시도</Button> :
-      <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
+      accounts.isPending || subs.isPending ? <div className={s.page}>
+        <LoadingField label="관리 계정" /><LoadingField label="그룹 이름" />
+        <div className={s.fields}><LoadingField label="관리자 제외 정원" /><LoadingField label="외부 점유 수" /></div>
+        <h2>연결할 구독</h2><Skeleton width="76%" />
+      </div> : <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
         <SelectField label="관리 계정" required value={owner} disabled={!!group} onChange={e => pick(e.target.value)}>
           <option value="">계정 선택</option>
           {group?.archived && <option value={owner}>{group.email}</option>}
@@ -73,7 +77,12 @@ export function Groups() {
   const all = data || []
   const items = matchingGroups(all,view)
   if (error) return <Button onClick={() => refetch()}>그룹 다시 불러오기</Button>
-  if (id && isPending) return <p role="status">그룹을 불러오는 중입니다.</p>
+  if (id && isPending) return <div className={s.page}>
+    <LoadingHeader title="가족 그룹 상세" subtitle={<Skeleton width={176} />} actions={['그룹 목록','계정 상세','그룹 수정']} />
+    <div className={s.tiles}>{['자리 사용','외부 점유'].map(label =>
+      <div key={label}>{label}<strong><Skeleton width={56} height={20} /></strong></div>)}</div>
+    <Members group={undefined} />
+  </div>
   if (id && !group) return <Link to="/groups">그룹 목록으로 돌아가기</Link>
   return <div className={s.page}>
     {editing && <GroupDialog group={group} close={() => open(false)} />}

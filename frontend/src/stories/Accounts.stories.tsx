@@ -56,6 +56,8 @@ export const Preview = meta.story({
   },
 })
 export const Create = meta.story({ name: '계정 등록', render: () => <Demo path="/accounts/new" /> })
+export const DetailLoading = meta.story({name:'계정 상세 불러오는 중',render:() => <Demo path="/accounts/1" loading />})
+export const ProfilesLoading = meta.story({name:'프로필과 계정 불러오는 중',render:() => <Demo path="/profiles" loading />})
 export const Detail = meta.story({ name: '프로필이 두 개인 계정', render: () => <Demo path="/accounts/1" /> })
 export const Impact = meta.story({ name: '인증 필요 계정의 구독과 구성원', render: () => <Demo path="/accounts/3" /> })
 export const Recheck = meta.story({

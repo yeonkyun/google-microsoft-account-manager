@@ -1,3 +1,4 @@
+import { LoadingField, LoadingHeader, LoadingPanel } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { Link, useNavigate } from '../../app/links'
@@ -17,7 +18,10 @@ type Owner = { id:string; email:string }
 type Draft = Contract & { plan:Plan }
 const tier = (name:string):SeatTier => ({ id:crypto.randomUUID(), name, count:1, cost:'0' })
 
+const formHint = (name:string) => `${name}에 이미 등록한 구독과 결제 일정을 기록합니다.`
+
 export function SubscriptionEditor() {
+  const { platform } = usePlatform()
   const { id } = useParams()
   const accounts = useCollection<Owner>('/account-options')
   const plans = useCollection<Plan>('/plans')
@@ -25,7 +29,21 @@ export function SubscriptionEditor() {
   const items = useCollection<Subscription>('/subscriptions')
   const queries = [accounts,plans,rules,items]
   if (queries.some(q => q.error)) return <Button onClick={() => queries.forEach(q => { void q.refetch() })}>다시 시도</Button>
-  if (!accounts.data || !plans.data || !rules.data || !items.data) return <p role="status">등록 정보를 확인하고 있습니다.</p>
+  if (!accounts.data || !plans.data || !rules.data || !items.data) return <div className={s.page}>
+    <LoadingHeader title={id ? '구독 수정':'구독 추가'} subtitle={formHint(platform.name)} actions={['취소',id ? '변경 저장':'구독 저장']} />
+    <div className={s.split}>
+      <div className={s.page}>
+        <section className={s.panel}><div className={s.fields}>
+          <LoadingField label="관리 계정" /><LoadingField label="요금제" />
+        </div></section>
+        <section className={s.panel}><h2>결제와 혜택 일정</h2>
+          <div className={s.fields}>{['결제 주기','실제 구독료','구독 시작일','확보한 마지막 이용일','다음 결제일','유지 계획 종료일'].map(label =>
+            <LoadingField key={label} label={label} />)}</div>
+        </section>
+      </div>
+      <LoadingPanel title="오늘 할 일 표시" />
+    </div>
+  </div>
   const current = items.data.find(r => r.id === id)
   if (current?.deleted) return <Link to={`/subscriptions/${current.id}`}>삭제된 계정의 구독 이력 보기</Link>
   if (id && !current) return <Link to="/subscriptions">구독 목록으로 돌아가기</Link>
@@ -78,7 +96,7 @@ function Editor({ accounts,plans,rules,current }: {
 
   return <form className={s.page} onSubmit={e => { e.preventDefault(); void submit() }}>
     <div className={s.heading}>
-      <div><h1>구독 {current ? '수정':'추가'}</h1><p className={s.muted}>{platform.name}에 이미 등록한 구독과 결제 일정을 기록합니다.</p></div>
+      <div><h1>구독 {current ? '수정':'추가'}</h1><p className={s.muted}>{formHint(platform.name)}</p></div>
       <div className={s.actions}>
         <Link className={s.secondary} to={current ? `/subscriptions/${current.id}`:'/subscriptions'}>취소</Link>
         <Button type="submit" loading={busy} disabled={!valid}>{current ? '변경 저장':'구독 저장'}</Button>

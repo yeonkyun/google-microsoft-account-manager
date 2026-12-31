@@ -1,3 +1,4 @@
+import { LoadingField, Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Link, useNavigate } from '../../app/links'
@@ -34,7 +35,7 @@ export function Assign({ ids, close }: { ids: Set<string>; close: () => void }) 
 
   return <Dialog title="프로필에 배치" close={close} busy={busy}>
     {error ? <Button onClick={() => refetch()}>다시 시도</Button>
-      : !data ? <p role="status">프로필을 불러오는 중입니다.</p>
+      : !data ? <LoadingField label="대상 프로필" />
       : !profile ? <Link className={s.link} to="/profiles">먼저 프로필을 추가하세요</Link>
       : <>
         <SelectField label="대상 프로필" value={profile.id} onChange={e => setId(e.target.value)} disabled={busy}>
@@ -48,19 +49,22 @@ export function Assign({ ids, close }: { ids: Set<string>; close: () => void }) 
   </Dialog>
 }
 
-function Members({ profile, draft, edit }: { profile: Profile; draft?: Profile; edit: (value?:Profile) => void }) {
+function Members({ profile, draft, edit }: { profile: Profile | undefined; draft?: Profile; edit: (value?:Profile) => void }) {
   const { busy, save, error, clear } = useSave()
   const [saved, show] = useState(false)
-  const { members, id, version } = draft || profile
+  const current = draft || profile
+  const members = current?.members || []
   function change(index: number, step: number) {
+    if (!current) return
     const next = members.slice()
     const [item] = next.splice(index, 1)
     if (step) next.splice(index + step, 0, item)
-    edit({ ...(draft || profile), members:next })
+    edit({ ...current, members:next })
     show(false)
   }
   async function submit() {
-    if (await save(`/profiles/${id}`, { version, ids:members.map(m => m.id) }, 'PUT')) {
+    if (!current) return
+    if (await save(`/profiles/${current.id}`, { version:current.version, ids:members.map(m => m.id) }, 'PUT')) {
       edit(undefined)
       show(true)
     }
@@ -80,13 +84,14 @@ function Members({ profile, draft, edit }: { profile: Profile; draft?: Profile; 
           <Button variant="soft" aria-label={`${m.email} 배치 해제`} disabled={busy} onClick={() => change(i,0)}>해제</Button>
         </div>
       } })
-  return <DataTable title={profile.name} description={`${kinds[profile.kind]} · 계정 ${members.length}개`}
+  return <DataTable title={profile?.name || '프로필 계정'} loading={!profile}
+    description={profile ? `${kinds[profile.kind]} · 계정 ${members.length}개` : ''}
     columns={columns} rows={members} emptyText="배치한 계정이 없습니다."
     actions={<div className={s.actions}>{draft ? <>
       <Button disabled={busy} variant="secondary" onClick={() => { edit(); clear() }}>취소</Button>
       <Button loading={busy} onClick={submit}>순서 저장</Button></> : <>
       <Button disabled={!members.length} variant="secondary" onClick={() => edit(profile)}>순서 편집</Button>
-      <Link className={s.primary} to={`/accounts?platform=${profile.platformId}&target=${id}`}>계정 배치</Link>
+      {profile && <Link className={s.primary} to={`/accounts?platform=${profile.platformId}&target=${profile.id}`}>계정 배치</Link>}
     </>}</div>}
     filters={error ? <p role="alert" className={s.error}>{error.message}</p>
       : draft ? <p>저장하면 변경한 순서와 배치 해제를 적용합니다.</p> : saved && <p role="status">저장했습니다.</p>} />
@@ -126,14 +131,16 @@ export function Profiles() {
           {['','server','local'].map((key,i) => <Button key={key} aria-pressed={kind === key} variant={kind === key ? 'primary':'secondary'}
             disabled={!!draft} onClick={() => filter(key)}>{['전체','서버','로컬'][i]}</Button>)}
         </div>
-        {error ? <Button onClick={() => refetch()}>다시 시도</Button> : !data ? <p role="status">불러오는 중입니다.</p>
+        {error ? <Button onClick={() => refetch()}>다시 시도</Button> : !data ? <div className={s.pickList} aria-busy="true">
+          {[1,2,3,4].map(id => <Skeleton key={id} width={160} height={44} />)}
+        </div>
           : <div className={s.pickList}>
             {profiles?.map(p => <button key={p.id} type="button" aria-pressed={p === current} disabled={!!draft}
               onClick={() => select(p.id)}><span>{p.name}</span><small>{kinds[p.kind]} · {p.members.length}개</small></button>)}
           </div>}
         <Link className={s.link} to="/accounts">전체 계정 보기</Link>
       </section>
-      {current ? <Members profile={current} key={current.id} draft={draft} edit={edit} /> :
+      {current || (!error && !data) ? <Members profile={current} key={current?.id} draft={draft} edit={edit} /> :
         !error && data && <p className={s.panel}>이 구분에 등록한 프로필이 없습니다.</p>}
     </div>
   </div>

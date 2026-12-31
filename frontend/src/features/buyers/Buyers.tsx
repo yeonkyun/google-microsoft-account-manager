@@ -23,15 +23,15 @@ const initial = { search:'', channel:'', filter:'', sort:'number', page:1, expan
 const closest = (b:Buyer) => currentTerms(b)[0]?.end || ''
 const activeSeat = (b:Buyer) => b.seats.find(m => m.status !== 'released')
 
-export function Summary({buyer:b}:{buyer:Buyer}) {
-  const due = unpaid(b)
-  const billed = b.terms.reduce((n,t) => t.canceled ? n:n+t.amount,0)
-  const paid = b.payments.reduce((n,p) => n+p.amount,0)
-  const returned = b.payments.reduce((n,p) => n+p.amount-balance(p),0)
-  const email = (id:string) => b.seats.find(m => m.id === id)?.email || '미등록'
+export function Summary({buyer:b}:{buyer:Buyer | undefined}) {
+  const due = b ? unpaid(b) : []
+  const billed = (b?.terms || []).reduce((n,t) => t.canceled ? n:n+t.amount,0)
+  const paid = (b?.payments || []).reduce((n,p) => n+p.amount,0)
+  const returned = (b?.payments || []).reduce((n,p) => n+p.amount-balance(p),0)
+  const email = (id:string) => b?.seats.find(m => m.id === id)?.email || '미등록'
   const status = (t:Term) => t.canceled ? '신청 취소':due.includes(t) ? '입금 대기'
     :t.declined ? '연장 안 함':!t.amount ? '무료':t.end < day() ? '만료':'입금 완료'
-  return <DataTable title={`입금자 ${b.payer}`} rows={b.terms} summary
+  return <DataTable title={b ? `입금자 ${b.payer}` : '입금자'} loading={!b} loadingRows={1} rows={b?.terms || []} summary
     cardColumns={[
       {header:'구독 · 초대 이메일 · 이용 기간',cell:t => <>
         <strong title={t.name}>{t.name}</strong>
