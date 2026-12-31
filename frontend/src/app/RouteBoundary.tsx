@@ -1,3 +1,4 @@
+import { PageTitle } from '../shared/ui/PageTitle'
 import {Component,type PropsWithChildren} from 'react'
 import { useLocation } from 'react-router'
 import { Link } from './links'
@@ -19,7 +20,7 @@ class Boundary extends Component<PropsWithChildren> {
   render() {
     if (!this.state.failed) return this.props.children
     return <section className={styles.sheet}>
-      <h1>화면을 열지 못했습니다</h1>
+      <PageTitle>화면을 열지 못했습니다</PageTitle>
       <Alert>연결을 확인한 뒤 새로고침하세요. 체험용 데이터와 저장하지 않은 입력은 초기화됩니다.</Alert>
       <div className={styles.recovery}>
         <Button onClick={() => window.location.reload()}>새로고침</Button>

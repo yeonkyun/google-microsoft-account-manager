@@ -1,3 +1,4 @@
+import { PageNotice, PageTitle } from '../../shared/ui/PageTitle'
 import {useMemo,useState} from 'react'
 import { useSearchParams } from 'react-router'
 import { Link } from '../../app/links'
@@ -41,7 +42,7 @@ export function Cash() {
   const data = useMemo(() => monthly(month,buyers.data || [],subs.data || [],charges.data || [],rates.data || [],today),
     [month,buyers.data,subs.data,charges.data,rates.data,today])
   const failed = [buyers,subs,charges,rates].find(q => q.error)
-  if (failed) return <Retry message="정산 자료를 불러오지 못했습니다." onClick={() => failed.refetch()}>다시 시도</Retry>
+  if (failed) return <PageNotice><Retry message="정산 자료를 불러오지 못했습니다." onClick={() => failed.refetch()}>다시 시도</Retry></PageNotice>
   const loading = buyers.isPending || subs.isPending || charges.isPending || rates.isPending
   const all = subs.data || []
   const {rows,income,refund,expense,net,upcoming,overdue,forecast,unknown,pending} = data
@@ -60,7 +61,7 @@ export function Cash() {
   const show = (type:string) => set({...view,type,search:'',page:1})
   return <div className={`${s.page} ${s.wide}`}>
     <div className={s.heading}>
-      <div><h1>월별 정산</h1></div>
+      <div><PageTitle>월별 정산</PageTitle></div>
       <div className={s.actions}>
         <SelectField compact label="정산 월" value={month} onChange={e => set({...view,month:e.target.value,page:1})}>
           {[...months].sort().reverse().map(m => <option value={m} key={m}>{m.slice(0,4)}년 {Number(m.slice(-2))}월</option>)}

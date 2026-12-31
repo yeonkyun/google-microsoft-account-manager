@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { PageTitle } from './PageTitle'
 import styles from './Help.module.css'
 import s from './Page.module.css'
 
@@ -57,6 +58,7 @@ export function Help({label,children}:{label:string;children:string}) {
   </span>
 }
 
-export function HelpHeading({title,children,level:Heading='h2'}:{title:string;children:string;level?:'h1'|'h2'}) {
+export function HelpHeading({title,children,level}:{title:string;children:string;level?:'h1'|'h2'}) {
+  const Heading = level==='h1' ? PageTitle : 'h2'
   return <div className={s.withHelp}><Heading>{title}</Heading><Help label={title}>{children}</Help></div>
 }

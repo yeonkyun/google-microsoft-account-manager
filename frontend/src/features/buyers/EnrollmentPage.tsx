@@ -1,5 +1,6 @@
+import { PageNotice, PageTitle } from '../../shared/ui/PageTitle'
 import { Alert, Retry } from '../../shared/ui/Alert'
-import { LoadingField, LoadingHeader, LoadingPanel } from '../../shared/ui/Skeleton'
+import { LoadingField, LoadingPanel, LoadingStatus } from '../../shared/ui/Skeleton'
 import { useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { Link, useNavigate } from '../../app/links'
@@ -104,8 +105,18 @@ export function EnrollmentPage() {
     if (saved) showBuyer(saved)
   }
   const unresolved = recovery(showBuyer)
-  if (buyers.isPending || groups.isPending || plans.isPending) return <div className={`${s.page} ${s.wide}`}>
-    <LoadingHeader title="구매자 등록" actions={mobile ? ['취소']:['취소','금액 확인']} />
+  const loading = buyers.isPending || groups.isPending || plans.isPending
+  const header = <div className={s.heading} aria-busy={loading}>
+    <PageTitle ref={heading} tabIndex={-1}>구매자 등록</PageTitle>
+    {loading && <LoadingStatus>구매자 등록 정보를 불러오는 중입니다.</LoadingStatus>}
+    <div className={s.actions}>
+      {mobile && <strong className={styles.position} aria-live="polite">{step} / 3</strong>}
+      <Link className={s.secondary} to="/buyers">취소</Link>
+      {!mobile && <Button type="submit" form="enroll" disabled={loading || invalid}>금액 확인</Button>}
+    </div>
+  </div>
+  if (loading) return <div className={`${s.page} ${s.wide}`}>
+    {header}
     {mobile && <div className={styles.progress} aria-hidden="true"><span data-complete="true" /><span /><span /></div>}
     <div className={`${s.split} ${styles.form}`}>
       <div className={s.page}>
@@ -122,18 +133,11 @@ export function EnrollmentPage() {
       {!mobile && <LoadingPanel title="청구 내역" />}
     </div>
   </div>
-  if (buyers.error || groups.error || plans.error) return <Retry message="구매자 등록 정보를 불러오지 못했습니다." onClick={() => {
+  if (buyers.error || groups.error || plans.error) return <PageNotice><Retry message="구매자 등록 정보를 불러오지 못했습니다." onClick={() => {
     void buyers.refetch(); void groups.refetch(); void plans.refetch()
-  }}>등록 정보 다시 불러오기</Retry>
+  }}>등록 정보 다시 불러오기</Retry></PageNotice>
   return <div className={`${s.page} ${s.wide}`}>
-    <div className={s.heading}>
-      <h1 ref={heading} tabIndex={-1}>구매자 등록</h1>
-      <div className={s.actions}>
-        {mobile && <strong className={styles.position} aria-live="polite">{step} / 3</strong>}
-        <Link className={s.secondary} to="/buyers">취소</Link>
-        {!mobile && <Button type="submit" form="enroll" disabled={invalid}>금액 확인</Button>}
-      </div>
-    </div>
+    {header}
     {mobile && <div className={styles.progress} aria-hidden="true">
       {[1,2,3].map(n => <span key={n} data-complete={step >= n} />)}
     </div>}

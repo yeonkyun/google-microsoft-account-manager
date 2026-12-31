@@ -1,3 +1,4 @@
+import { PageNotice, PageTitle } from '../../shared/ui/PageTitle'
 import { LoadingHeader, LoadingPanel, Skeleton } from '../../shared/ui/Skeleton'
 import { useParams } from 'react-router'
 import { Link } from '../../app/links'
@@ -54,7 +55,7 @@ export function Subscriptions() {
   function filter(change:Partial<typeof view>) { set({ ...view, ...change, page:1 }) }
   return <div className={s.page}>
     <div className={s.heading}>
-      <div><h1>구독 관리</h1></div>
+      <div><PageTitle>구독 관리</PageTitle></div>
       <div className={s.actions}>
         <ExportButton kind="subscriptions" rows={items.map(s => ({id:s.id,label:`${s.email} ${planName(s.plan)}`}))} />
         <Link className={s.secondary} to="/plans">요금제 목록</Link>
@@ -128,14 +129,14 @@ export function SubscriptionDetail() {
       <LoadingPanel title="구독 일정" />
     </div>
   </div>
-  if (error) return <Retry message="구독 정보를 불러오지 못했습니다." onClick={() => void refetch()}>다시 시도</Retry>
+  if (error) return <PageNotice><Retry message="구독 정보를 불러오지 못했습니다." onClick={() => void refetch()}>다시 시도</Retry></PageNotice>
   const row = data?.find(r => r.id === id)
-  if (!row) return <Link to="/subscriptions">구독 목록으로 돌아가기</Link>
+  if (!row) return <PageNotice><Link to="/subscriptions">구독 목록으로 돌아가기</Link></PageNotice>
   const { plan } = row
   const dates = reminderDates(row,rules.data || [])
   return <div className={s.page}>
     <div className={s.heading}>
-      <div><h1>{planName(plan)}</h1></div>
+      <div><PageTitle>{planName(plan)}</PageTitle></div>
       <div className={s.actions}>
         <Link className={s.secondary} to="/subscriptions">구독 목록</Link>
         <Link className={s.secondary} to={`/plans/${row.planId}/edit`}>요금제 보기</Link>

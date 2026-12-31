@@ -1,3 +1,4 @@
+import { PageNotice, PageTitle } from '../../shared/ui/PageTitle'
 import { Alert, Retry } from '../../shared/ui/Alert'
 import { LoadingHeader, LoadingPanel, LoadingField, Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
@@ -132,9 +133,9 @@ export function PlanEditor() {
       <div className={s.page}><LoadingPanel title="선택 미리보기" /><LoadingPanel title="연결할 알림" /></div>
     </div>
   </div>
-  if (error) return <Retry message="요금제 정보를 불러오지 못했습니다." onClick={() => void refetch()}>다시 시도</Retry>
+  if (error) return <PageNotice><Retry message="요금제 정보를 불러오지 못했습니다." onClick={() => void refetch()}>다시 시도</Retry></PageNotice>
   const item = data?.find(p => p.id === id)
-  if (id && !item) return <Link to="/plans">요금제 목록으로 돌아가기</Link>
+  if (id && !item) return <PageNotice><Link to="/plans">요금제 목록으로 돌아가기</Link></PageNotice>
   return <PlanForm key={id || 'new'} item={item} />
 }
 
@@ -163,7 +164,7 @@ function PlanForm({ item }: { item?:Plan }) {
   }
   return <form className={s.page} onSubmit={e => { e.preventDefault(); void submit() }}>
     <div className={s.heading}>
-      <div><h1>요금제 {item ? '수정' : '등록'}</h1></div>
+      <div><PageTitle>요금제 {item ? '수정' : '등록'}</PageTitle></div>
       <div className={s.actions}><Link className={s.secondary} to="/plans">취소</Link>
         <Button loading={busy} disabled={!perSeat && !valid} type="submit">{item ? '변경 저장':'요금제 저장'}</Button></div>
     </div>

@@ -1,3 +1,4 @@
+import { PageNotice, PageTitle } from '../../shared/ui/PageTitle'
 import { Alert, Retry } from '../../shared/ui/Alert'
 import { LoadingField, LoadingHeader, Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
@@ -78,7 +79,7 @@ export function Groups() {
   const plans = (g:Group) => g.subscriptions.filter(r => r.sharing).map(s => planName(s.plan)).join(', ') || '없음'
   const badge = ({vacancy:v}:typeof items[number]) =>
     <StatusBadge tone={v.count ? 'success':'neutral'}>{v.count ? `후보 ${v.count}석` : v.reason}</StatusBadge>
-  if (error) return <Retry message="그룹 목록을 불러오지 못했습니다." onClick={() => refetch()}>그룹 다시 불러오기</Retry>
+  if (error) return <PageNotice><Retry message="그룹 목록을 불러오지 못했습니다." onClick={() => refetch()}>그룹 다시 불러오기</Retry></PageNotice>
   if (id && isPending) return <div className={s.page}>
     <LoadingHeader title="가족 그룹 상세" actions={['그룹 목록','계정 상세','그룹 수정']} />
     <MetricGroup label="그룹 자리와 공유" loading>
@@ -86,12 +87,12 @@ export function Groups() {
     </MetricGroup>
     <Members group={undefined} />
   </div>
-  if (id && !group) return <Link to="/groups">그룹 목록으로 돌아가기</Link>
+  if (id && !group) return <PageNotice><Link to="/groups">그룹 목록으로 돌아가기</Link></PageNotice>
   return <div className={s.page}>
     {editing && <GroupDialog group={group} close={() => open(false)} />}
     {group ? <>
       <div className={s.heading}>
-        <div><h1>{group.name}</h1></div>
+        <div><PageTitle>{group.name}</PageTitle></div>
         <div className={s.actions}>
           <Link className={s.secondary} to="/groups">그룹 목록</Link>
           {!group.archived && <Link className={s.secondary} to={`/accounts/${group.accountId}`}>계정 상세</Link>}

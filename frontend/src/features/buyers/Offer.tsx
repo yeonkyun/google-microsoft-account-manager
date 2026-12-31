@@ -1,3 +1,4 @@
+import { PageTitle } from '../../shared/ui/PageTitle'
 import { Alert } from '../../shared/ui/Alert'
 import { Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
@@ -97,7 +98,7 @@ export function Offer() {
   const q = selected && quote(selected.sub,date,months,basis)
   function update(next:Partial<typeof view>) { set({...view,plan:planId,id:'',basis:'',...next}) }
   return <div className={s.page}>
-    <div className={s.heading}><h1>배정 후보 및 금액 확인</h1><Link to="/buyers" className={s.secondary}>구매자 목록</Link></div>
+    <div className={s.heading}><PageTitle>배정 후보 및 금액 확인</PageTitle><Link to="/buyers" className={s.secondary}>구매자 목록</Link></div>
     <div className={s.split}>
       <div className={s.page}>
         <section className={s.panel}><div className={s.criteria}>

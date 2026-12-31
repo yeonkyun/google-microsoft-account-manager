@@ -1,3 +1,4 @@
+import { PageNotice, PageTitle } from '../../shared/ui/PageTitle'
 import {useQuery} from '@tanstack/react-query'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import { useLocation } from 'react-router'
@@ -87,9 +88,9 @@ function ResultsTable({query}:{query:string}) {
       views.set('resultsScroll',window.scrollY)
     }
   },[views,isPending,accounts.isPending,restore])
-  if (error || accounts.error) return <Retry message="검색에 실패했습니다." onClick={() => {
+  if (error || accounts.error) return <PageNotice><Retry message="검색에 실패했습니다." onClick={() => {
     void refetch(); void accounts.refetch()
-  }}>다시 검색</Retry>
+  }}>다시 검색</Retry></PageNotice>
   const buyers = (data || []).filter(b => matches(b,query))
   const total = accounts.data?.totalElements ?? 0
   const current = Math.max(1,Math.min(page,Math.ceil(buyers.length/8)))
@@ -98,7 +99,7 @@ function ResultsTable({query}:{query:string}) {
   }
   return <div className={s.page}>
     <div className={s.heading}>
-      <div><h1>‘{query}’ 검색 결과</h1></div>
+      <div><PageTitle>‘{query}’ 검색 결과</PageTitle></div>
       <Link to="/" className={s.secondary}>대시보드</Link>
     </div>
     <DataTable title="구매자" description={<span role="status">구매자 {buyers.length}명</span>} loading={isPending} columns={tablet ? tabletBuyers : columns} cardColumns={buyerCards} rows={buyers.slice((current-1)*8,current*8)}
@@ -129,5 +130,5 @@ function ResultsTable({query}:{query:string}) {
 
 export function Search({query}:{query:string}) {
   return query ? <ResultsTable key={query} query={query} />:
-    <div className={s.page}><h1>통합 검색</h1><p className={s.panel}>검색어를 입력하세요.</p></div>
+    <div className={s.page}><PageTitle>통합 검색</PageTitle><p className={s.panel}>검색어를 입력하세요.</p></div>
 }

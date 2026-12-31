@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { PageTitle, PageTrail } from './PageTitle'
 import { Button } from './Button'
 import s from './Page.module.css'
 import styles from './Skeleton.module.css'
@@ -8,7 +10,7 @@ export function Skeleton({ width = '100%', height = 12 }: { width?: number | str
 
 export function LoadingHeader({ title, actions }: { title: string; actions: string[] }) {
   return <div className={s.heading} aria-busy="true">
-    <div><h1>{title}</h1></div>
+    <div><PageTitle>{title}</PageTitle></div>
     <LoadingStatus>{`${title} 정보를 불러오는 중입니다.`}</LoadingStatus>
     <div className={s.actions} aria-hidden="true">
       {actions.map(action => <Button variant="secondary" key={action} disabled>{action}</Button>)}
@@ -33,10 +35,11 @@ export function LoadingPanel({title, labels, action}: {title: string; labels?: s
 }
 
 export function LoadingContent({ children }: { children: string }) {
+  const trail = useContext(PageTrail)
   return <div className={s.page}>
     <LoadingStatus>{children}</LoadingStatus>
     <div className={s.heading} aria-busy="true">
-      <Skeleton width={148} height={28} /><Skeleton width={88} height={40} />
+      {trail ? <PageTitle /> : <Skeleton width={148} height={28} />}<Skeleton width={88} height={40} />
     </div>
     <div className={s.panel} aria-hidden="true">
       <Skeleton width="44%" height={40} />

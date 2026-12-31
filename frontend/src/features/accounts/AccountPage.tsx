@@ -1,3 +1,4 @@
+import { PageTitle } from '../../shared/ui/PageTitle'
 import { Alert } from '../../shared/ui/Alert'
 import { LoadingField, LoadingHeader, LoadingPanel } from '../../shared/ui/Skeleton'
 import { useQuery } from '@tanstack/react-query'
@@ -45,15 +46,16 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
   const unavailable = error instanceof ApiError && [401,403,404].includes(error.status)
   if (!account || account.platformId !== platform.id || (error && (!edit || unavailable))) return (
     <section className={s.panel}>
-      <h1>계정을 열 수 없습니다</h1>
+      <PageTitle>계정을 열 수 없습니다</PageTitle>
       <Alert>선택한 플랫폼과 계정 상태를 확인하세요.</Alert>
       <Link to="/accounts">목록으로</Link>
     </section>
   )
-  if (account.archivedAt) return <div className={s.panel}><h1>보관 중인 계정입니다</h1>
+  if (account.archivedAt) return <div className={s.panel}><PageTitle>보관 중인 계정입니다</PageTitle>
     <Link to="/accounts/archive">보관함 보기</Link></div>
   if (edit) return <AccountForm key={account.id} account={account} refreshing={isFetching} refresh={() => void refetch()} />
   const {family,workspaces,checkedAt,checkedIn} = account
+  const domain = account.email.indexOf('@') + 1
   const issue = needsAttention(account.accountStatus)
   const status = (state:keyof typeof invitations) => <StatusBadge tone={state === 'joined' ? 'success' : 'neutral'}>
     {invitations[state]}
@@ -61,7 +63,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
   return (
     <div className={s.page}>
       <div className={s.heading}>
-        <div><h1>{account.email}</h1></div>
+        <div><PageTitle>{account.email.slice(0,domain)}<wbr />{account.email.slice(domain)}</PageTitle></div>
         <div className={s.actions}>
           <Link className={s.secondary} to={`/accounts${search}`}>목록으로</Link>
           <ArchiveButton account={account} />
@@ -163,7 +165,7 @@ export function AccountForm({ account, refresh, refreshing }: { account?: Accoun
     <form className={s.page} onChange={() => { if (error && error.code !== 'VERSION_CONFLICT') clear() }}
       onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
       <div className={s.heading}>
-        <div><h1>{account ? '계정 수정' : '계정 등록'}</h1></div>
+        <div><PageTitle>{account ? '계정 수정' : '계정 등록'}</PageTitle></div>
         <div className={s.actions}>
           <Link className={s.secondary} to={account ? `/accounts/${account.id}${search}` : `/accounts${search}`}>취소</Link>
           <Button type="submit" disabled={conflict} loading={busy}>{account ? '변경 저장' : '계정 저장'}</Button>

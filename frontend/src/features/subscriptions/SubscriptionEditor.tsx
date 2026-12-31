@@ -1,3 +1,4 @@
+import { PageNotice } from '../../shared/ui/PageTitle'
 import { Alert, Retry } from '../../shared/ui/Alert'
 import { LoadingField, LoadingHeader, LoadingPanel, Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
@@ -28,7 +29,7 @@ export function SubscriptionEditor() {
   const rules = useCollection<Reminder>('/reminders')
   const items = useCollection<Subscription>('/subscriptions')
   const queries = [accounts,plans,rules,items]
-  if (queries.some(q => q.error)) return <Retry message="구독 등록 정보를 불러오지 못했습니다." onClick={() => queries.forEach(q => { void q.refetch() })}>다시 시도</Retry>
+  if (queries.some(q => q.error)) return <PageNotice><Retry message="구독 등록 정보를 불러오지 못했습니다." onClick={() => queries.forEach(q => { void q.refetch() })}>다시 시도</Retry></PageNotice>
   if (!accounts.data || !plans.data || !rules.data || !items.data) return <div className={s.page}>
     <LoadingHeader title={id ? '구독 수정':'구독 추가'} actions={['취소',id ? '변경 저장':'구독 저장']} />
     <div className={s.split}>
@@ -50,10 +51,10 @@ export function SubscriptionEditor() {
     </div>
   </div>
   const current = items.data.find(r => r.id === id)
-  if (current?.deleted) return <Link to={`/subscriptions/${current.id}`}>삭제된 계정의 구독 이력 보기</Link>
-  if (id && !current) return <Link to="/subscriptions">구독 목록으로 돌아가기</Link>
-  if (!accounts.data.length && !current) return <Link to="/accounts/new">먼저 관리 계정을 등록하세요</Link>
-  if (!plans.data.length) return <Link to="/plans/new">먼저 요금제를 등록하세요</Link>
+  if (current?.deleted) return <PageNotice><Link to={`/subscriptions/${current.id}`}>삭제된 계정의 구독 이력 보기</Link></PageNotice>
+  if (id && !current) return <PageNotice><Link to="/subscriptions">구독 목록으로 돌아가기</Link></PageNotice>
+  if (!accounts.data.length && !current) return <PageNotice><Link to="/accounts/new">먼저 관리 계정을 등록하세요</Link></PageNotice>
+  if (!plans.data.length) return <PageNotice><Link to="/plans/new">먼저 요금제를 등록하세요</Link></PageNotice>
   return <Editor key={id || 'new'} accounts={accounts.data} plans={plans.data} rules={rules.data} current={current} />
 }
 

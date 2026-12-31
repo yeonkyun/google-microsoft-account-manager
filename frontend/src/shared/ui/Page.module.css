@@ -5,6 +5,9 @@
 }
 .heading, .actions, .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .heading { justify-content: space-between; gap: 16px; }
+.heading:has(nav h1) { gap: 8px 12px; }
+.heading > :where(div:has(nav h1)) { min-width: 0; max-width: 100%; }
+.heading:has(nav h1) > :where(.actions,button,a) { margin-inline-start: auto; }
 :where(form.panel > .actions) > button { flex: 1; }
 :is(.heading,header) > .actions:not(:has(> :nth-child(3 of a,button))) > :is(a,button),
 :where(.dialog .heading) > button { min-width: 80px; }
@@ -21,7 +24,7 @@
   margin: 0;
 }
 .listSummary:has(button) { padding-block: var(--space-4); }
-.settingsHeading { composes: heading; min-height: 44px; }
+.settingsHeading { composes: heading; }
 .caption { display: flex; gap: 4px; font-size: 12px; color: var(--orbit-muted); }
 .caption > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .caption:has(> time) { flex-wrap: wrap; row-gap: 0; }
@@ -198,7 +201,12 @@ object.viewer { height: 60dvh; }
 @media (max-width: 767px) {
   .fields { grid-template-columns: minmax(0, 1fr); }
   .period { display: block; }
-  .heading:has(> :is(a,button)) > div:has(> h1) { flex: 1; min-width: 0; }
+  .heading:has(nav h1) { column-gap: 8px; }
+  /* 한 줄에선 경로가 여백을 채우고, 다음 줄로 넘어간 단독 버튼은 한 줄을 다 쓴다. */
+  .heading:has(nav h1) > :first-child { flex-grow: 100; }
+  .heading:has(nav h1) > :where(.actions,button,a),
+  .heading:has(nav h1) > .actions > :is(button,a):only-child { flex-grow: 1; }
+  .heading:has(nav h1) > .actions { justify-content: space-between; }
   .heading:has(h1) > .actions:has(> [data-field]) {
     width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto;
   }
