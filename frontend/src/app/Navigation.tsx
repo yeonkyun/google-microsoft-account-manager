@@ -84,8 +84,10 @@ export function Navigation({ items, children, selector, tools, operator }: {
         <div className={styles.compact}>{operator}</div>
       </header>
       <main id="content" className={styles.content} onFocus={({target}) => {
-        if (target.matches(':focus-visible') && !target.closest('dialog')) {
-          target.scrollIntoView?.({block:'nearest'})
+        // 날짜 선택 버튼에 키보드로 진입해도 입력란에 :focus-visible이 적용되지 않을 수 있다.
+        if (target.matches(':focus-visible, input[type="date"]') && !target.closest('dialog')) {
+          const field = target.closest('[data-field]') ?? target
+          field.scrollIntoView?.({block:'nearest'})
         }
       }}>{children}</main>
       {viewport === 'mobile' && <nav className={styles.dock} aria-label="빠른 이동">

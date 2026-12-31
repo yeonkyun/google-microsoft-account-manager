@@ -30,7 +30,7 @@ function Field({ label, hint, error, compact, ...control }: FieldProps & (
   }
 
   return (
-    <div className={styles.field} data-compact={compact || undefined}>
+    <div className={styles.field} data-field data-compact={compact || undefined}>
       <label htmlFor={id}>
         {label}{props.required && <span aria-hidden="true"> *</span>}
       </label>
