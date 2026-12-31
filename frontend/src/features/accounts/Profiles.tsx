@@ -14,12 +14,14 @@ import { SelectField, TextField } from '../../shared/ui/Field'
 import { HelpHeading } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
 import type { Profile } from './profileModel'
+import { ProfileGrip } from './ProfileGrip'
+import d from './Profiles.module.css'
 
 const kinds = { server:'서버', local:'로컬' }
 const tabs = Object.entries({ all:'전체', ...kinds })
 
 function revealSelected(button: HTMLButtonElement | null) {
-  button?.scrollIntoView({block:'nearest'})
+  button?.scrollIntoView?.({block:'nearest'})
 }
 
 export function Assign({ ids, close }: { ids: Set<string>; close: () => void }) {
@@ -56,73 +58,80 @@ export function Assign({ ids, close }: { ids: Set<string>; close: () => void }) 
   </Dialog>
 }
 
-function Members({ profile, draft, edit }: { profile: Profile | undefined; draft?: Profile; edit: (value?:Profile) => void }) {
-  const { busy, save, error, clear } = useSave()
-  const [saved, show] = useState(false)
-  const current = draft || profile
-  const members = current?.members || []
-  function change(index: number, step: number) {
-    if (!current) return
+function Members({profile,draft,edit,refresh}:{
+  profile?:Profile; draft?:Profile; edit:(value?:Profile)=>void; refresh:()=>Promise<unknown>
+}) {
+  const {busy,save,error} = useSave()
+  const [saved,show] = useState('')
+  const [selection,select] = useState<{from:number;to:number;version:number}>()
+  const members = (draft || profile)?.members || []
+  const locked = busy || !!draft
+
+  async function move(from:number,to:number) {
+    if (!profile || locked || from === to) return
     const next = members.slice()
-    const [item] = next.splice(index, 1)
-    if (step) next.splice(index + step, 0, item)
-    edit({ ...current, members:next })
-    show(false)
-  }
-  async function submit() {
-    if (!current) return
-    if (await save(`/profiles/${current.id}`, { version:current.version, ids:members.map(m => m.id) }, 'PUT')) {
-      edit(undefined)
-      show(true)
+    const [member] = next.splice(from,1)
+    if (to >= 0) next.splice(to,0,member)
+    show('')
+    edit({...profile,members:next})
+    const result = await save(`/profiles/${profile.id}`,{version:profile.version,ids:next.map(m => m.id)},'PUT')
+    if (result) show(to >= 0 ? '순서 저장됨':'배치 해제됨')
+    else {
+      edit(profile)
+      await refresh()
     }
+    edit()
   }
+
   type Member = Profile['members'][number]
   const subscriptions = (m:Member) => m.plans.map(p => p.name).join(', ') || '구독 없음'
-  const columns: TableColumn<Member>[] = [
-      { header:'순서', min:52, max:64, align:'center', cell:m => members.indexOf(m)+1 },
-      { header:'계정 이메일', min:190, max:461, cell:m => m.email },
-      { header:'구독', min:draft ? 138 : 298, max:670, cell:m => {
-        const plans = subscriptions(m)
-        return <span title={plans}>{plans}</span>
-      } },
-      { header:'상태', min:94, max:108, align:'center', cell:m => <AccountStatus status={m.accountStatus} /> },
-  ]
-  const controls = (m:Member) => {
-    const i = members.indexOf(m)
-    return <div className={s.actions}>
-      <Button size="small" variant="secondary" aria-label={`${m.email} 위로`} disabled={busy || !i} onClick={() => change(i,-1)}>↑</Button>
-      <Button size="small" variant="secondary" aria-label={`${m.email} 아래로`} disabled={busy || i === members.length-1} onClick={() => change(i,1)}>↓</Button>
-      <Button size="small" variant="soft" aria-label={`${m.email} 배치 해제`} disabled={busy} onClick={() => change(i,0)}>해제</Button>
-    </div>
+  function handle(member:Member) {
+    const index = members.indexOf(member)
+    return <ProfileGrip email={member.email} index={index} count={members.length} locked={locked}
+      move={to => void move(index,to)} open={() => profile && select({from:index,to:index,version:profile.version})} />
   }
-  if (draft) columns.push({ header:'순서 변경 및 해제', min:172, max:192, cell:controls })
-  return <DataTable title={profile?.name || '프로필 계정'} loading={!profile} loadingRows={10}
-    description={profile ? `${kinds[profile.kind]} 프로필 (계정 ${members.length}개)` : ''}
-    hint={draft ? '저장 후 적용됩니다.' : saved && <span role="status">저장했습니다.</span>}
-    rowAction={draft ? undefined : m => ({to:`/accounts/${m.id}`,label:`${m.email} 상세`,title:`${m.email}\n${subscriptions(m)}`})}
-    columns={columns} rows={members} emptyText="배치한 계정이 없습니다."
-    cardColumns={draft ? [
-      {header:'계정 순서 편집',cell:m => <>
-        <span className={s.caption}><span><strong>{m.email}</strong></span><AccountStatus status={m.accountStatus} /></span>
-        <span className={s.caption}><span>{subscriptions(m)}</span></span>
-        <div className={s.heading}><strong>{members.indexOf(m)+1}번</strong>{controls(m)}</div>
-      </>},
-    ] : [
-      {header:'계정과 구독',cell:m => <div className={s.rowLink}>
-        <strong>{m.email}</strong><small>{subscriptions(m)}</small>
-      </div>},
-      {header:'상태와 순서',cell:m => <div className={s.rowMeta}>
-        <AccountStatus status={m.accountStatus} /><small>{members.indexOf(m)+1}번</small>
-      </div>},
-    ]}
-    actions={<div className={s.actions}>{draft ? <>
-      <Button disabled={busy} variant="secondary" onClick={() => { edit(); clear() }}>취소</Button>
-      <Button loading={busy} onClick={submit}>순서 저장</Button></> : <>
-      <Button disabled={!members.length} variant="secondary" onClick={() => edit(profile)}>순서 편집</Button>
-      {profile ? <Link className={s.primary} to={`/accounts?platform=${profile.platformId}&target=${profile.id}`}>계정 배치</Link>
+  const columns: TableColumn<Member>[] = [
+    {header:'순서',min:72,max:80,align:'center',cell:m => <span className={d.order}>{handle(m)}<span>{members.indexOf(m)+1}</span></span>},
+    {header:'계정 이메일',min:190,max:461,cell:m => m.email},
+    {header:'구독',min:266,max:670,cell:m => {
+      const plans = subscriptions(m)
+      return <span title={plans}>{plans}</span>
+    }},
+    {header:'상태',min:94,max:108,align:'center',cell:m => <AccountStatus status={m.accountStatus} />},
+  ]
+  return <>
+    <DataTable title={profile?.name || '프로필 계정'} loading={!profile} loadingRows={10}
+      description={profile ? `${kinds[profile.kind]} (계정 ${members.length}개)` : ''}
+      hint={<span role="status" className={saved ? s.success:undefined}>{locked && !error ? '저장 중':saved}</span>}
+      rowAction={m => ({to:`/accounts/${m.id}`,label:`${m.email} 상세`,title:`${m.email}\n${subscriptions(m)}`})}
+      columns={columns} rows={members} emptyText="배치한 계정이 없습니다."
+      cardColumns={[
+        {header:'계정과 구독',cell:m => <div className={d.card}>
+          {handle(m)}
+          <div className={s.rowLink}><strong title={m.email}>{m.email}</strong><small>{subscriptions(m)}</small></div>
+        </div>},
+        {header:'상태와 순서',cell:m => <div className={s.rowMeta}>
+          <AccountStatus status={m.accountStatus} /><small>{members.indexOf(m)+1}번</small>
+        </div>},
+      ]}
+      actions={profile && !locked ? <Link className={s.primary} to={`/accounts?platform=${profile.platformId}&target=${profile.id}`}>계정 배치</Link>
         : <Button disabled>계정 배치</Button>}
-    </>}</div>}
-    filters={error && <p role="alert" className={s.error}>{error.message}</p>} />
+      filters={error && <p role="alert" className={s.error}>{error.message}</p>} />
+    {selection && <Dialog title="계정 위치" close={() => select(undefined)}>
+      {selection.version !== profile?.version ? <p role="alert">배치가 바뀌었습니다. 최신 순서를 확인하세요.</p> : <>
+        <p>{members[selection.from].email}</p>
+        <SelectField label="배치 위치" value={selection.to} onChange={e => select({...selection,to:Number(e.target.value)})}>
+          {members.map((member,i) => <option key={member.id} value={i}>{i+1}번{i === selection.from ? ' (현재)':''}</option>)}
+          <option value={-1}>이 프로필에서 배치 해제</option>
+        </SelectField>
+        {selection.to === -1 && <p>다른 프로필의 배치와 계정 정보는 유지됩니다.</p>}
+        <Button variant={selection.to === -1 ? 'danger':'primary'} disabled={selection.from === selection.to} onClick={() => {
+          select(undefined)
+          void move(selection.from,selection.to)
+        }}>{selection.to === -1 ? '배치 해제':'이동'}</Button>
+      </>}
+    </Dialog>}
+  </>
 }
 
 export function Profiles() {
@@ -162,7 +171,7 @@ export function Profiles() {
   }
   return <div className={`${s.page} ${s.wide}`}>
     <div className={s.heading}>
-      <HelpHeading level="h1" title="브라우저 프로필">계정의 배치와 순서만 관리합니다. 한 계정을 여러 프로필에 담을 수 있습니다.</HelpHeading>
+      <HelpHeading level="h1" title="브라우저 프로필">한 계정을 여러 프로필에 담을 수 있습니다. 왼쪽 손잡이를 끌거나 위아래 방향키로 이동하면 자동으로 저장됩니다. 손잡이를 누르면 위치를 선택하거나 배치를 해제할 수 있습니다.</HelpHeading>
       <div className={s.actions}>
         <Link className={s.secondary} to="/accounts">전체 계정 보기</Link>
         <Button disabled={!!draft} onClick={() => { clear(); open(true) }}>프로필 추가</Button>
@@ -194,7 +203,7 @@ export function Profiles() {
           {choices()}
         </div>
       </section>
-      {(current || (!error && !data)) && <Members profile={current} key={current?.id} draft={draft} edit={edit} />}
+      {(current || (!error && !data)) && <Members profile={current} key={current?.id} draft={draft} edit={edit} refresh={refetch} />}
     </div>
   </div>
 }

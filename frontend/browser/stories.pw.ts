@@ -109,7 +109,7 @@ test('접속 상태를 기다리는 동안 로그인 카드 위치가 유지되�
   }
 })
 
-test('프로필 탭은 키보드로 이동하고 순서를 편집하는 동안 현재 목록을 유지한다',async ({page}) => {
+test('프로필 탭은 키보드로 이동하고 위치 선택 중 화면 크기가 바뀌어도 현재 목록을 유지한다',async ({page}) => {
   await page.setViewportSize({width:1920,height:945})
   await story(page,'accounts--profiles')
   const tabs = page.getByRole('tablist',{name:'프로필 구분'})
@@ -127,14 +127,14 @@ test('프로필 탭은 키보드로 이동하고 순서를 편집하는 동안 �
   await expect(server).toBeFocused()
   await expect(panel.getByRole('button',{name:/로컬 01/})).toHaveCount(0)
   await server.press('End')
-  await page.getByRole('button',{name:'순서 편집'}).click()
   await expect(local).toHaveAttribute('aria-selected','true')
-  await expect(server).toBeDisabled()
+  await expect(page.getByRole('button',{name:'순서 편집'})).toHaveCount(0)
+  await page.getByRole('button',{name:/orbit.001.*순서 이동/}).click()
   await page.setViewportSize({width:320,height:760})
   const choice = panel.getByRole('combobox',{name:'프로필 선택'})
-  await expect(choice).toBeDisabled()
   await expect(choice).toHaveValue('local')
-  await page.getByRole('button',{name:'취소'}).click()
+  await expect(page.getByRole('dialog').getByLabel('배치 위치')).toHaveValue('0')
+  await page.keyboard.press('Escape')
   await expect(choice).toBeEnabled()
   await page.getByRole('button',{name:'프로필 추가'}).click()
   await expect(page.getByRole('dialog').getByLabel('구분')).toHaveValue('local')
@@ -183,11 +183,15 @@ test('나란히 놓인 프로필 패널은 계정 10행에 맞추고 낮은 창�
   await page.setViewportSize({width:1280,height:945})
   const plans = await rows.nth(2).locator('td').nth(2).innerText()
   expect(await rows.nth(2).getByRole('link').getAttribute('title')).toContain(plans)
-  for (const name of ['순서 편집','순서 저장']) {
-    await page.getByRole('button',{name,exact:true}).click()
-    if (name === '순서 저장') await expect(page.getByText('저장했습니다.',{exact:true})).toBeVisible()
-    await expect.poll(() => table.evaluate(el => el.scrollHeight-el.clientHeight)).toBe(0)
-  }
+  const grip = page.getByRole('button',{name:/orbit.001.*순서 이동/})
+  await grip.press('ArrowDown')
+  await expect(page.getByText('순서 저장됨')).toBeVisible()
+  await expect(rows.nth(1)).toContainText('orbit.001')
+  await expect(grip).toBeFocused()
+  await grip.press('Home')
+  await expect(rows.first()).toContainText('orbit.001')
+  await expect(grip).toHaveAttribute('aria-disabled','false')
+  await expect.poll(() => table.evaluate(el => el.scrollHeight-el.clientHeight)).toBe(0)
   for (const [width,height] of [[1440,958],[1920,1080],[1920,945],[1366,768],[1280,633]]) {
     await page.setViewportSize({width,height})
     await expect.poll(() => table.evaluate(el => {
@@ -1087,21 +1091,45 @@ test('모바일 만료 목록에서 구매자 링크와 연장 대화상자를 �
   await expect(page.getByRole('dialog')).toBeVisible()
 })
 
-test('작은 화면에서 프로필 계정은 순서와 구독을 유지하고 편집을 취소하면 다시 상세를 연다',async ({page}) => {
+test('프로필 손잡이를 끌어 놓으면 자동 저장하고 Escape로 취소하면 기존 배치를 유지한다',async ({page}) => {
+  await page.setViewportSize({width:1440,height:945})
+  await story(page,'accounts--profiles')
+  const rows = page.getByRole('table').locator('tbody tr')
+  const grip = page.getByRole('button',{name:/orbit.001.*순서 이동/})
+  await expect(grip).toBeVisible()
+  const point = await grip.evaluate(el => {
+    const rect = el.getBoundingClientRect()
+    return {x:rect.left+12,y:rect.top+22}
+  })
+  for (const cancel of [true,false]) {
+    await page.mouse.move(point.x,point.y)
+    await page.mouse.down()
+    await page.mouse.move(point.x,point.y+156,{steps:6})
+    if (cancel) await page.keyboard.press('Escape')
+    await page.mouse.up()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(rows.nth(cancel ? 0:3)).toContainText('orbit.001')
+    await expect(page.getByText('순서 저장됨')).toHaveCount(cancel ? 0:1)
+  }
+  await page.getByRole('tab',{name:/로컬/}).click()
+  await page.getByRole('tab',{name:/서버/}).click()
+  await expect(rows.nth(3)).toContainText('orbit.001')
+})
+
+test('작은 화면에서 손잡이로 위치를 고르고 계정과 구독을 유지한 채 상세를 연다',async ({page}) => {
   await page.setViewportSize({width:320,height:760})
   await story(page,'accounts--profiles')
-  const row = page.locator('main tbody tr:has(a[href*="/accounts/"])').first()
+  const row = page.locator('main tbody tr').filter({hasText:'orbit.001'})
   await expect(row.locator('td')).toHaveCount(2)
-  const email = await row.locator('strong').innerText()
   await expect(row).toContainText('1번')
   await expect(row).toContainText('Google AI Pro 5TB')
-  await page.getByRole('button',{name:'순서 편집'}).click()
-  const down = page.getByRole('button',{name:email+' 아래로'})
-  await expect(down).toBeEnabled()
-  expect(await down.evaluate(el => el.closest('tr')?.getBoundingClientRect().height)).toBeLessThanOrEqual(135)
-  await down.click()
-  await expect(page.getByRole('button',{name:email+' 위로'})).toBeEnabled()
-  await page.getByRole('button',{name:'취소'}).click()
+  const grip = row.getByRole('button',{name:/순서 이동/})
+  expect(await grip.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44)
+  await grip.click()
+  await page.getByLabel('배치 위치').selectOption('1')
+  await page.getByRole('button',{name:'이동',exact:true}).click()
+  await expect(page.getByText('순서 저장됨')).toBeVisible()
+  await expect(row).toContainText('2번')
   await row.getByRole('link').click()
   await expect(page.getByRole('link',{name:'계정 수정'})).toBeVisible()
 })

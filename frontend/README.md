@@ -43,7 +43,7 @@ npm run test:browser
 
 [Button → 크기 비교](http://127.0.0.1:6006/?path=/story/orbit-button--sizes)에서 문구와 스타일을 바꾸면 세 크기에 함께 적용된다. 개별 예시에서는 Controls의 `size`로 선택한다. PC에서 `size`를 지정하면 미리보기 너비와 관계없이 `small` 32px, `medium` 40px, `large` 48px의 최소 높이를 유지한다. [터치 기기](previews/button-sizes-mobile.png)에서는 작은 버튼과 기본 버튼을 최소 44px로 표시한다. `size`를 생략하면 기존 반응형 규칙을 적용해 PC 40px, 1279px 이하 또는 터치 기기 44px로 표시한다.
 
-[목록 안의 순서 편집](previews/button-row.png)과 페이지 이동에는 작은 버튼을 쓴다. 검색, 등록, 취소, 저장은 기본 크기로 맞춘다. [로그인과 인증 화면](previews/button-submit.png)의 주 제출 버튼은 크게 표시한다. 업무 화면에서는 좁은 창이나 터치 환경에서 작은 버튼도 44px 이상을 확보한다.
+[프로필 순서 변경](previews/button-row.png)은 행 왼쪽 손잡이를 끌거나 위아래 방향키로 이동하면 [바로 저장된다](previews/profile-order.png). 손잡이를 눌러 위치를 선택하거나 배치를 해제할 수도 있다. 페이지 이동에는 작은 버튼을 쓴다. 검색, 등록, 취소, 저장은 기본 크기로 맞춘다. [로그인과 인증 화면](previews/button-submit.png)의 주 제출 버튼은 크게 표시한다. 업무 화면에서는 좁은 창이나 터치 환경에서 작은 버튼도 44px 이상을 확보한다.
 
 ![작게, 기본, 크게 세 가지 버튼 크기 비교](previews/button-sizes.png)
 

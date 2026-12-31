@@ -1,0 +1,20 @@
+.grip {
+  display: inline-flex; justify-content: center; align-items: center;
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  cursor: grab; color: var(--orbit-muted); background: transparent; font: inherit;
+}
+.order { display: flex; align-items: center; justify-content: center; }
+.order span { min-width: 16px; font-variant-numeric: tabular-nums; color: var(--orbit-ink); }
+.grip:focus-visible { outline: 2px solid var(--orbit-main); outline-offset: -2px; }
+.grip:is(:hover,:focus-visible,[data-dragging]) { color: var(--orbit-dark); background: var(--orbit-lav); }
+.grip[data-dragging] { cursor: grabbing; }
+.grip[aria-disabled="true"] { cursor: progress; }
+tr:has(.grip) { transform: translateY(var(--shift,0)); }
+tr:has(.grip[data-dragging]) {
+  z-index: 1; box-shadow: 0 4px 14px rgb(25 27 48 / 16%), inset 3px 0 var(--orbit-main);
+}
+@media (prefers-reduced-motion:no-preference) {
+  tbody:has(.grip[data-dragging]) tr:has(.grip:not([data-dragging])) { transition: transform .16s ease-out; }
+}
+.card { display: grid; grid-template-columns: 44px minmax(0,1fr); align-items: center; gap: 4px; }
