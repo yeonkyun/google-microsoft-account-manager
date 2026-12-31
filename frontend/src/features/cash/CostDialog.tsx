@@ -83,9 +83,9 @@ export function Costs({row}:{row:Subscription}) {
   const rates = useCollection<Rate>('/rates')
   const [edit,setEdit] = useState<{row:Subscription;charge?:Charge}>()
   const records = data?.filter(c => c.subscriptionId === row.id).sort((a,b) => b.date.localeCompare(a.date))
-  return <section className={s.panel}>
+  return <section className={s.scrollPanel}>
     <div className={s.heading}><h2>구독비 내역</h2>
-      {!row.deleted && <Button size="small" variant="secondary" disabled={row.plan.currency !== 'KRW' && rates.isPending} onClick={() => setEdit({row})}>구독비 기록</Button>}</div>
+      {!row.deleted && <Button variant="secondary" disabled={row.plan.currency !== 'KRW' && rates.isPending} onClick={() => setEdit({row})}>구독비 기록</Button>}</div>
     {error ? <Button onClick={() => refetch()}>다시 불러오기</Button> :
       !records ? <><LoadingStatus>결제 내역을 불러오는 중입니다.</LoadingStatus>
         <div className={s.heading}><Skeleton width="42%" /><Skeleton width="22%" /></div></> :

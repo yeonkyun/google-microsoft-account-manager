@@ -128,7 +128,7 @@ export function Cash() {
         <p className={s.muted}>메모로 남긴 반환이나 미확정 구독비가 있으면 실제 잔액과 다를 수 있습니다.</p>
       </div>
       <div className={s.page}>
-        {!loading && pending.length > 0 && <section className={s.panel}>
+        {!loading && pending.length > 0 && <section className={s.scrollPanel}>
           <h2>카드 청구 미확정 {pending.length}건</h2>
           {pending.map(c => {
             const row = all.find(s => s.id === c.subscriptionId)
@@ -138,7 +138,7 @@ export function Cash() {
             </div>
           })}
         </section>}
-        {month >= now && <section className={s.panel} aria-busy={loading}>
+        {month >= now && <section className={s.scrollPanel} aria-busy={loading}>
           <h2>{month === now ? '월말까지':'선택한 달'} 결제 예정</h2>
           {loading ? <><Skeleton width={130} height={18} /><Skeleton width="80%" /><Skeleton width="55%" /></> : <strong>{unknown === upcoming.length && unknown ? '환율 확인 필요':`약 ${won(forecast)}`} ({upcoming.length}건)</strong>}
           {!loading && unknown > 0 && <p className={s.note}>환율 미확인 {unknown}건은 합계에서 제외했습니다.</p>}
@@ -152,7 +152,7 @@ export function Cash() {
             {current(c) ? `${current(c)?.unit} ${c}당 ${current(c)?.rate}원 변경`:`${c} 환율 입력`}
           </Button>)}
         </section>}
-        {!loading && month === now && overdue.length > 0 && <section className={s.panel}><h2>기한 지난 결제 {overdue.length}건</h2>
+        {!loading && month === now && overdue.length > 0 && <section className={s.scrollPanel}><h2>기한 지난 결제 {overdue.length}건</h2>
           {overdue.map(row => <div className={s.heading} key={row.id}>
             <div>{row.email}<p className={s.muted}>{row.nextBill} {row.plan.name}</p></div>
             <Button variant="secondary" size="small" onClick={() => setEdit({row})}>결제 확인</Button>
