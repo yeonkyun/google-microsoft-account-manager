@@ -1,9 +1,9 @@
 import { Route, Routes } from 'react-router'
 import { Link, Navigate } from './links'
-import {lazy,Suspense,useState} from 'react'
+import {lazy,Suspense} from 'react'
 import { LoadingContent } from '../shared/ui/Skeleton'
 import {RouteBoundary} from './RouteBoundary'
-import {Search,SearchBox} from '../features/dashboard/Search'
+import {Search,SearchBox,useSearchQuery} from '../features/dashboard/Search'
 import logout from '../shared/ui/icons/logout.svg'
 import { useSession } from './Session'
 import { PlatformScope, PlatformSelect } from './Platform'
@@ -77,11 +77,11 @@ export function App() {
 }
 
 function Workspace() {
-  const [query,setQuery] = useState('')
+  const {query,submit} = useSearchQuery()
   const session = useSession()
   return (
     <Navigation items={items} selector={<PlatformSelect />}
-      tools={<>{session.demo && <span className={styles.demo}>체험용</span>}<SearchBox submit={setQuery} /><Bell /></>}
+      tools={<>{session.demo && <span className={styles.demo}>체험용</span>}<SearchBox query={query} submit={submit} /><Bell /></>}
       operator={<div className={styles.operator}>
         <strong>{session.name}</strong>
         <button type="button" onClick={session.logout} aria-label="로그아웃"><img src={logout} alt="" /></button>

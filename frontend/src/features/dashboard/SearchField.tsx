@@ -25,9 +25,9 @@ function suggestions(query:string,buyers:Buyer[],accounts:{email:string}[]) {
   return [...matches.values()].sort((a,b) => a.start-b.start).slice(0,4)
 }
 
-export function SearchField({box,submit}:{box:RefObject<HTMLInputElement|null>;submit:(text:string)=>void}) {
+export function SearchField({box,initial,submit}:{box:RefObject<HTMLInputElement|null>;initial:string;submit:(text:string)=>void}) {
   const id = useId()
-  const [text,setText] = useState('')
+  const [text,setText] = useState(initial)
   const [editing,setEditing] = useState(false)
   const [composing,setComposing] = useState(false)
   const [active,highlight] = useState('')
@@ -42,7 +42,14 @@ export function SearchField({box,submit}:{box:RefObject<HTMLInputElement|null>;s
   const index = items.findIndex(item => item.value === active)
   const target = index < 0 ? undefined : `${id}-${index}`
   useLayoutEffect(() => {
-    if (target) document.getElementById(target)?.scrollIntoView?.({block:'nearest'})
+    const item = target && document.getElementById(target)
+    if (!item) return
+    const reveal = () => item.scrollIntoView?.({block:'nearest'})
+    reveal()
+    if (!item.parentElement || !window.ResizeObserver) return
+    const resize = new ResizeObserver(reveal)
+    resize.observe(item.parentElement)
+    return () => resize.disconnect()
   },[target])
 
   function close() {
