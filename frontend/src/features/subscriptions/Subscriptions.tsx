@@ -41,6 +41,12 @@ export function Subscriptions() {
     (!deal || deal === row.deal) && [row.email, row.plan.name,row.workspaceName].some(v => v.toLowerCase().includes(search.trim().toLowerCase())))
   const key = order === 'benefitEnd' ? 'benefitEnd' : 'nextBill'
   items.sort((a,b) => (a[key] || 'z').localeCompare(b[key] || 'z') || a.id.localeCompare(b.id))
+  const shared = (r:Subscription) => {
+    const label = shareLabel(r,today)
+    return <StatusBadge tone={label === '공유 중' ? 'success':'neutral'}>{label}</StatusBadge>
+  }
+  const cycle = (r:Subscription) => r.cycle === 12 ? '매년':'매월'
+  const benefit = (r:Subscription) => r.benefitEnd || (r.deal === 'regular' ? '—':'미확인')
   const size = 10
   const page = Math.max(1, Math.min(view.page,Math.ceil(items.length/size)))
   function filter(change:Partial<typeof view>) { set({ ...view, ...change, page:1 }) }
@@ -62,7 +68,7 @@ export function Subscriptions() {
       loading={isPending} error={error ? {message:'구독을 불러오지 못했습니다.',retry:() => void refetch()}:undefined}
       emptyText={all.length ? '일치하는 구독이 없습니다.':'등록한 구독이 없습니다.'}
       filters={<>
-        <TextField label="구독 검색" type="search" compact value={search} placeholder="계정, 요금제, 워크스페이스 검색" onChange={e => filter({search:e.target.value})} />
+        <TextField label="구독 검색" type="search" compact value={search} placeholder="계정·요금제·팀명" onChange={e => filter({search:e.target.value})} />
         <SelectField label="요금제" compact value={plan} onChange={e => filter({plan:e.target.value})}>
           <option value="">전체 요금제</option>
           {Array.from(new Map(all.map(r => [r.planId,planName(r.plan)])),([id,label]) => <option key={id} value={id}>{label}</option>)}
@@ -76,18 +82,28 @@ export function Subscriptions() {
           {Object.entries(deals).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
         </SelectField>
         <SelectField label="정렬" compact value={order} onChange={e => filter({order:e.target.value})}>
-          <option value="nextBill">가까운 결제순</option><option value="benefitEnd">혜택 종료순</option>
+          <option value="nextBill">결제일순</option><option value="benefitEnd">혜택 종료순</option>
         </SelectField>
-        <Button variant="secondary" onClick={() => set(initial)}>초기화</Button>
+        {(search || plan || share || deal || focus || order!==initial.order || page>1) &&
+          <Button variant="secondary" onClick={() => set(initial)}>초기화</Button>}
       </>}
+      cardColumns={[
+        {header:'구독과 비용',cell:r => <Link className={s.rowLink} to={`/subscriptions/${r.id}`}>
+          <strong>{planName(r.plan)}</strong><small>{r.email}</small>
+          <small>{cycle(r)} {money(r.cost,r.plan.currency)}</small>
+        </Link>},
+        {header:'공유와 일정',cell:r => <div className={s.rowMeta}>
+          {shared(r)}<small>결제 {r.nextBill || '—'}</small><small>혜택 종료 {benefit(r)}</small>
+        </div>},
+      ]}
       columns={[
         { header:'관리 계정',min:199,max:325,cell:r => r.email },
         { header:'요금제',min:167,max:289,cell:r => <strong title={planName(r.plan)}>{planName(r.plan)}</strong> },
-        { header:'결제 주기',min:95,max:160,cell:r => r.cycle === 12 ? '매년':'매월' },
+        { header:'결제 주기',min:95,max:160,cell:cycle },
         { header:'공급사 비용',min:116,max:187,align:'right',cell:r => money(r.cost,r.plan.currency) },
-        { header:'공유',min:120,max:169,cell:r => <StatusBadge tone={shareLabel(r,today) === '공유 중' ? 'success':'neutral'}>{shareLabel(r,today)}</StatusBadge> },
+        { header:'공유',min:120,max:169,cell:shared },
         { header:'다음 결제일',min:110,max:211,cell:r => r.nextBill || '—' },
-        { header:'혜택 종료일',min:110,max:188,cell:r => r.benefitEnd || (r.deal === 'regular' ? '—':'미확인') },
+        { header:'혜택 종료일',min:110,max:188,cell:benefit },
         { header:'동작',min:60,max:72,cell:r => <Link className={s.link} to={`/subscriptions/${r.id}`}>상세</Link> },
       ]}
       footer={<TablePagination page={page} size={size} totalElements={items.length} onPageChange={next => set({ ...view,page:next })} />} />

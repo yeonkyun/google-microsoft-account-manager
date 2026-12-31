@@ -20,7 +20,7 @@ export function Identify({buyers,groups,selected,select,choice,choose}:{
   return <section className={s.panel}>
     <h2>구매자 정보</h2>
     <TextField label="기존 구매자 검색" type="search" value={query} onChange={e => search(e.target.value)}
-      placeholder="구매자 번호, 연락처, 입금자명" />
+      placeholder="번호·연락처·입금자" />
     {known.length > 0 && <p className={s.note}>일치하는 초대 이메일이 있습니다. 이전 기록과 연락처를 대조하세요.</p>}
     {manual.length > 0 && <p className={s.note}>같은 주소를 직접 등록한 그룹 · {manual.join(', ')}</p>}
     {found.slice(0,6).map(b => <div className={s.heading} key={b.id}>

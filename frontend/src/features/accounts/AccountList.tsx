@@ -108,7 +108,7 @@ export function AccountList() {
         <Link className={s.primary} to={`/accounts/new?${params}`}>계정 등록</Link>
       </>}
       filters={<>
-        <TextField type="search" compact label="계정 검색" placeholder="이메일, 계정 이름, 메모 검색"
+        <TextField type="search" compact label="계정 검색" placeholder="이메일·이름·메모"
           value={filters.query} onChange={e => filter({ query: e.currentTarget.value })} />
         <SelectField compact label="상태" value={filters.status} onChange={e => filter({ status: e.currentTarget.value })}>
           <option value="">전체 상태</option>

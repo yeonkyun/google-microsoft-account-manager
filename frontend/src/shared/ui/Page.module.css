@@ -73,6 +73,13 @@
 .panel h2 { font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -0.45px; }
 .note { padding: 16px; border-radius: 10px; color: var(--orbit-gold); background: #fff3dc; overflow-wrap: anywhere; }
 .page .tiers > * { flex-basis: min(260px,100%); }
+tr:has(a.rowLink) { position: relative; cursor: pointer; }
+a.rowLink::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+tr:has(.rowLink:focus-visible) { outline: 2px solid var(--orbit-main); outline-offset: -2px; }
+.rowMeta { display: grid; gap: 4px; justify-items: end; }
+[data-condensed] .rowLink { display: grid; gap: 4px; min-width: 0; color: var(--orbit-ink); }
+[data-condensed] .rowLink strong { overflow: hidden; text-overflow: ellipsis; }
+.rowMeta small, div.rowLink > small { color: var(--orbit-muted); font-size: 12px; line-height: 18px; }
 .period { display: inline-block; }
 .page meter { width: 64px; height: 14px; margin-right: 4px; accent-color: var(--orbit-main); }
 .page meter::-webkit-meter-optimum-value { background: var(--orbit-main); }
