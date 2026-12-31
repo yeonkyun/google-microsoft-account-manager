@@ -74,6 +74,51 @@ test('프로필 탭은 키보드로 이동하고 순서를 편집하는 동안 �
   await checkLayout(page)
 })
 
+test('나란히 놓인 프로필 패널은 계정 10행에 맞추고 낮은 창에서 목록만 스크롤한다',async ({page}) => {
+  await page.setViewportSize({width:1440,height:958})
+  await story(page,'accounts--profiles')
+  const profiles = page.getByRole('tabpanel')
+  const table = page.getByRole('table')
+  const rows = table.locator('tbody tr')
+  await expect(rows).toHaveCount(10)
+  await page.evaluate(() => document.fonts.ready)
+  await page.setViewportSize({width:1280,height:945})
+  for (const name of ['순서 편집','순서 저장']) {
+    await page.getByRole('button',{name,exact:true}).click()
+    if (name === '순서 저장') await expect(page.getByText('저장했습니다.',{exact:true})).toBeVisible()
+    await expect.poll(() => table.evaluate(el => el.scrollHeight-el.clientHeight)).toBe(0)
+  }
+  for (const [width,height] of [[1440,958],[1920,1080],[1920,945],[1366,768],[1280,633]]) {
+    await page.setViewportSize({width,height})
+    await expect.poll(() => table.evaluate(el => {
+      const panel = document.querySelector('[role="tabpanel"]')?.parentElement?.getBoundingClientRect()
+      const bounds = el.parentElement?.getBoundingClientRect()
+      return !!panel && !!bounds && panel.top === bounds.top && panel.bottom === bounds.bottom
+        && bounds.bottom <= innerHeight && (innerHeight < 900 ? el.scrollHeight > el.clientHeight
+          : Math.abs(el.getBoundingClientRect().bottom - bounds.bottom) < 1 && el.scrollHeight === el.clientHeight)
+    }),{message:`프로필 ${width}×${height}`}).toBe(true)
+  }
+  const tail = profiles.getByRole('button').last()
+  await tail.focus()
+  await expect(tail).toBeInViewport({ratio:1})
+  await expect(page.getByRole('tablist')).toBeInViewport({ratio:1})
+  const last = rows.last().getByRole('link')
+  await last.focus()
+  await expect(last).toBeInViewport({ratio:1})
+  await expect(table.locator('thead')).toBeInViewport({ratio:1})
+  await tail.click()
+  await page.getByRole('tab',{name:/로컬/}).click()
+  await page.getByRole('tab',{name:/전체/}).click()
+  await expect(tail).toHaveAttribute('aria-pressed','true')
+  await expect(tail).toBeInViewport({ratio:1})
+  const bottom = (el:Element) => el.getBoundingClientRect().bottom
+  const before = await table.locator('..').evaluate(bottom)
+  await page.getByRole('tab',{name:/로컬/}).click()
+  await expect(rows).toHaveCount(1)
+  expect(await table.locator('..').evaluate(bottom)).toBe(before)
+  expect(await profiles.locator('..').evaluate(bottom)).toBe(before)
+})
+
 test('모바일에서 취소는 손가락으로 누르기 충분하고 저장과 같은 행에 있다',async ({page}) => {
   for (const id of ['buyers--enroll','plans--editor']) {
     await story(page,id)

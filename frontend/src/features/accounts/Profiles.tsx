@@ -17,6 +17,10 @@ import type { Profile } from './profileModel'
 const kinds = { server:'서버', local:'로컬' }
 const tabs = Object.entries({ all:'전체', ...kinds })
 
+function revealSelected(button: HTMLButtonElement | null) {
+  button?.scrollIntoView({block:'nearest'})
+}
+
 export function Assign({ ids, close }: { ids: Set<string>; close: () => void }) {
   const [params] = useSearchParams()
   const [id, setId] = useState(params.get('target'))
@@ -74,11 +78,14 @@ function Members({ profile, draft, edit }: { profile: Profile | undefined; draft
   type Member = Profile['members'][number]
   const subscriptions = (m:Member) => m.plans.map(p => p.name).join(', ') || '구독 없음'
   const columns: TableColumn<Member>[] = [
-      { header:'순서', min:52, max:84, cell:m => members.indexOf(m)+1 },
-      { header:'계정 이메일', min:206, max:461, cell:m =>
+      { header:'순서', min:52, max:64, cell:m => members.indexOf(m)+1 },
+      { header:'계정 이메일', min:190, max:461, cell:m =>
         draft ? m.email : <Link to={`/accounts/${m.id}`}>{m.email}</Link> },
-      { header:'구독', min:138, max:322, cell:subscriptions },
-      { header:'상태', min:94, max:206, cell:m => <AccountStatus status={m.accountStatus} /> },
+      { header:'구독', min:draft ? 138 : 316, max:670, cell:m => {
+        const plans = subscriptions(m)
+        return <span title={plans}>{plans}</span>
+      } },
+      { header:'상태', min:94, max:108, cell:m => <AccountStatus status={m.accountStatus} /> },
   ]
   const controls = (m:Member) => {
     const i = members.indexOf(m)
@@ -88,9 +95,10 @@ function Members({ profile, draft, edit }: { profile: Profile | undefined; draft
       <Button variant="soft" aria-label={`${m.email} 배치 해제`} disabled={busy} onClick={() => change(i,0)}>해제</Button>
     </div>
   }
-  if (draft) columns.push({ header:'순서 변경 · 해제', min:203, max:216, cell:controls })
-  return <DataTable title={profile?.name || '프로필 계정'} loading={!profile}
+  if (draft) columns.push({ header:'순서 변경 · 해제', min:172, max:192, cell:controls })
+  return <DataTable title={profile?.name || '프로필 계정'} loading={!profile} loadingRows={10}
     description={profile ? `${kinds[profile.kind]} · 계정 ${members.length}개` : ''}
+    hint={draft ? '· 변경 사항은 저장 후 적용됩니다.' : saved && <>· <span role="status">저장했습니다.</span></>}
     columns={columns} rows={members} emptyText="배치한 계정이 없습니다."
     cardColumns={draft ? [
       {header:'계정 순서 편집',cell:m => <>
@@ -113,8 +121,7 @@ function Members({ profile, draft, edit }: { profile: Profile | undefined; draft
       {profile ? <Link className={s.primary} to={`/accounts?platform=${profile.platformId}&target=${profile.id}`}>계정 배치</Link>
         : <Button disabled>계정 배치</Button>}
     </>}</div>}
-    filters={error ? <p role="alert" className={s.error}>{error.message}</p>
-      : draft ? <p>저장하면 변경한 순서와 배치 해제를 적용합니다.</p> : saved && <p role="status">저장했습니다.</p>} />
+    filters={error && <p role="alert" className={s.error}>{error.message}</p>} />
 }
 
 export function Profiles() {
@@ -148,6 +155,7 @@ export function Profiles() {
     </SelectField>
     return <div className={s.pickList}>
       {profiles.map(p => <button key={p.id} type="button" aria-pressed={p === current} disabled={!!draft}
+        ref={p === current ? revealSelected : undefined}
         onClick={() => select(p.id)}><span title={p.name}>{p.name}</span><small>{kinds[p.kind]} · {p.members.length}개</small></button>)}
     </div>
   }
