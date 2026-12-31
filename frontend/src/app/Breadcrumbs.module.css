@@ -1,0 +1,57 @@
+.trail {
+  max-width: var(--route-width,1480px);
+  margin: -4px auto var(--space-8);
+  color: var(--orbit-muted);
+  font: 500 13px/19px var(--orbit-font);
+}
+.trail ol, .trail li, .trail :is(a,button) { display: flex; align-items: center; }
+.trail ol { list-style: none; gap: 4px; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
+.trail li { white-space: nowrap; gap: 4px; }
+.trail li + li::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin: 0 3px;
+  border-top: 1.5px solid;
+  border-right: 1.5px solid;
+  transform: rotate(45deg);
+}
+.trail :is(a,button) {
+  flex: none;
+  justify-content: center;
+  min-width: 30px;
+  min-height: 30px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  font: inherit;
+  cursor: pointer;
+}
+.trail button { font-weight: 700; font-size: 16px; }
+.trail :is(a,button):hover { background: var(--orbit-lav); color: var(--orbit-dark); }
+.trail :is(a,button):focus-visible { outline: 2px solid var(--orbit-main); outline-offset: -2px; }
+.trail span { margin-left: 6px; color: var(--orbit-body); font-weight: 600; }
+.reveal { overflow: hidden; animation: unfold .5s cubic-bezier(.3,1.45,.5,1); transform-origin: left center; }
+@keyframes unfold {
+  from { opacity: 0; transform: translateX(-10px) scale(.9); max-width: 0; }
+  to { opacity: 1; transform: none; max-width: 110px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal { animation: none; }
+}
+@media (pointer: coarse), (max-width: 767px) {
+  .trail { margin-block: -8px 4px; }
+  .trail :is(a,button) { min-height: 44px; min-width: 44px; }
+  .trail ol, .trail li { gap: 0; }
+}
+:global([data-theme="dark"]) .trail {
+  --orbit-muted: #b1b6ca;
+  --orbit-body: #f3f4ff;
+  --orbit-lav: #312951;
+  --orbit-dark: #c7bcff;
+  --orbit-main: #b7a4ff;
+}
