@@ -32,6 +32,13 @@ function Entry({ item, compactIcon, end }: { item: Destination; compactIcon?:str
   )
 }
 
+function revealFocus(target:Element) {
+  // 날짜 선택 버튼에 키보드로 진입해도 입력란에 :focus-visible이 적용되지 않을 수 있다.
+  if (target.closest('dialog') || !target.matches(':focus-visible, input[type="date"]')) return
+  const field = target.closest('[data-field]') ?? target
+  field.scrollIntoView?.({block:'nearest'})
+}
+
 export function Navigation({ items, children, selector, tools, operator }: {
   items: Destination[]
   children: ReactNode
@@ -53,6 +60,14 @@ export function Navigation({ items, children, selector, tools, operator }: {
     const current = items.find(item => item.path === pathname)
     document.title = current ? `${current.title} · Orbit` : 'Orbit'
   }, [items, pathname])
+  useEffect(() => {
+    const resize = () => {
+      const target = document.activeElement
+      if (target?.closest('#content')) revealFocus(target)
+    }
+    window.addEventListener('resize',resize)
+    return () => window.removeEventListener('resize',resize)
+  }, [])
   return (
     <div className={styles.shell}>
       <a className={styles.skip} href="#content">본문 바로가기</a>
@@ -83,13 +98,7 @@ export function Navigation({ items, children, selector, tools, operator }: {
         </Link>
         <div className={styles.compact}>{operator}</div>
       </header>
-      <main id="content" className={styles.content} onFocus={({target}) => {
-        // 날짜 선택 버튼에 키보드로 진입해도 입력란에 :focus-visible이 적용되지 않을 수 있다.
-        if (target.matches(':focus-visible, input[type="date"]') && !target.closest('dialog')) {
-          const field = target.closest('[data-field]') ?? target
-          field.scrollIntoView?.({block:'nearest'})
-        }
-      }}>{children}</main>
+      <main id="content" className={styles.content} onFocus={({target}) => revealFocus(target)}>{children}</main>
       {viewport === 'mobile' && <nav className={styles.dock} aria-label="빠른 이동">
         {shortcuts(['/', '/buyers', '/buyers/new', '/accounts', '/cash'])}
       </nav>}

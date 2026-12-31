@@ -167,6 +167,15 @@ async function enterRecords(page:Page) {
   await expect(page.getByText(/입금 합계 14,400원/).first()).toBeVisible()
   const buyer = new URL(page.url()).pathname
 
+  const refund = page.getByRole('button',{name:'환불 접수'})
+  await page.getByRole('button',{name:'미배정 입금 등록'}).press('Tab')
+  await expect(refund).toBeFocused()
+  await page.setViewportSize({width:320,height:640})
+  await expect(refund).toBeFocused()
+  const dock = page.getByRole('navigation',{name:'빠른 이동'})
+  const limit = await dock.evaluate(el => el.getBoundingClientRect().top)
+  await expect.poll(() => refund.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(limit)
+
   await page.setViewportSize({width:1920,height:945})
   await click('이용 연장')
   await dialog.getByRole('combobox',{name:'이용 기간'}).selectOption('3')
