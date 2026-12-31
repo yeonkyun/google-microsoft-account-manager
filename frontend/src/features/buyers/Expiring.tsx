@@ -1,3 +1,4 @@
+import { PageNotice } from '../../shared/ui/PageTitle'
 import {useState} from 'react'
 import {useSearchParams} from 'react-router'
 import { Link } from '../../app/links'
@@ -86,7 +87,7 @@ export function Expiring() {
   const [view,update] = useView('expiring',{date:'',name:'',order:'asc',page:1},params.get('show') === 'all' ? {}:undefined)
   const set = (v:typeof view) => update({...v,page:1})
   const failed = [buyers,groups,reminders].find(q => q.error)
-  if (failed) return <Retry message="만료 내역을 불러오지 못했습니다." onClick={() => failed.refetch()}>다시 시도</Retry>
+  if (failed) return <PageNotice><Retry message="만료 내역을 불러오지 못했습니다." onClick={() => failed.refetch()}>다시 시도</Retry></PageNotice>
   const loading = buyers.isPending || groups.isPending || reminders.isPending
   const days = reminders.data?.find(r => r.kind === 'buyer')?.days ?? 0
   const all = loading ? [] : expirations(buyers.data || [],groups.data || [],days)

@@ -1,5 +1,5 @@
 // Lucian UX/UI Prompt #415 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#415
-import { useState } from 'react'
+import { type ComponentProps, useState } from 'react'
 import { matchPath } from 'react-router'
 import { Link } from './links'
 import type { Destination } from './Navigation'
@@ -28,22 +28,22 @@ const pages = [
 
 export function breadcrumbs(pathname:string,items:Destination[]) {
   const paths = pathname.split('/').filter(Boolean)
+  const current = `/${paths.join('/')}`
   const steps = paths.map((_,i) => {
     const path = `/${paths.slice(0,i+1).join('/')}`
-    const title = items.find(item => item.path === path)?.title ?? pages.find(([key]) => matchPath(key,path))?.[1]
+    const title = items.find(item => item.path === path.toLowerCase())?.title ?? pages.find(([key]) => matchPath(key,path))?.[1]
     return {path,title}
   }).filter(step => step.title)
-  if (pathname === '/activity') steps.unshift({path:'/settings',title:'설정'})
-  return steps.at(-1)?.path === pathname ? steps : []
+  if (current.toLowerCase() === '/activity') steps.unshift({path:'/settings',title:'설정'})
+  return steps.at(-1)?.path === current ? steps : []
 }
 
 function focusStep(item:HTMLLIElement|null) {
   item?.querySelector('a')?.focus({preventScroll:true})
 }
 
-export function Breadcrumbs({steps}:{steps:ReturnType<typeof breadcrumbs>}) {
+export function Breadcrumbs({steps,children,...props}:ComponentProps<'h1'> & {steps:ReturnType<typeof breadcrumbs>}) {
   const [expanded,expand] = useState(false)
-  if (!steps.length) return null
   const collapsed = steps.length > 2 && !expanded
   return <nav className={s.trail} aria-label="이동 경로">
     <ol>
@@ -57,7 +57,7 @@ export function Breadcrumbs({steps}:{steps:ReturnType<typeof breadcrumbs>}) {
         const middle = i < steps.length-2
         if (collapsed && middle) return null
         return <li key={path} ref={expanded && i===0 ? focusStep:undefined} className={middle ? s.reveal:undefined}>
-          {i === steps.length-1 ? <span aria-current="page">{title}</span> :
+          {i === steps.length-1 ? <h1 {...props} aria-current="page">{children ?? title}</h1> :
             <Link to={path}>{title}</Link>}
         </li>
       })}

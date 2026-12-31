@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from 'react'
 import { useLocation, useMatch } from 'react-router'
 import { Breadcrumbs, breadcrumbs } from './Breadcrumbs'
+import { PageTrail } from '../shared/ui/PageTitle'
 import { Link, NavLink } from './links'
 import mark from '../shared/ui/icons/orbit.svg'
 import compactPlus from '../shared/ui/icons/compact-plus.svg'
@@ -100,8 +101,7 @@ export function Navigation({ items, children, selector, tools, operator }: {
         <div className={styles.compact}>{operator}</div>
       </header>
       <main id="content" className={styles.content} onFocus={({target}) => revealFocus(target)}>
-        <Breadcrumbs key={pathname} steps={steps} />
-        {children}
+        <PageTrail value={steps.length ? props => <Breadcrumbs steps={steps} {...props} /> : null}>{children}</PageTrail>
       </main>
       {viewport === 'mobile' && <nav className={styles.dock} aria-label="빠른 이동">
         {shortcuts(['/', '/buyers', '/buyers/new', '/accounts', '/cash'])}

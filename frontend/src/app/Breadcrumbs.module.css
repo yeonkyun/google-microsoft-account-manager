@@ -1,12 +1,17 @@
 .trail {
-  max-width: var(--route-width,1480px);
-  margin: -4px auto var(--space-8);
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
   color: var(--orbit-muted);
-  font: 500 13px/19px var(--orbit-font);
+  font: 500 14px/21px var(--orbit-font);
 }
 .trail ol, .trail li, .trail :is(a,button) { display: flex; align-items: center; }
-.trail ol { list-style: none; gap: 4px; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
+.trail ol { min-width: 0; list-style: none; gap: 4px; margin: 0; padding: 0; }
 .trail li { white-space: nowrap; gap: 4px; }
+.trail li:not(:last-child) { flex: none; }
+.trail li:last-child { min-width: 0; white-space: normal; }
 .trail li + li::before {
   content: '';
   flex: none;
@@ -20,8 +25,8 @@
 .trail :is(a,button) {
   flex: none;
   justify-content: center;
-  min-width: 30px;
-  min-height: 30px;
+  min-width: 32px;
+  min-height: 32px;
   box-sizing: border-box;
   padding: 0 6px;
   color: inherit;
@@ -33,8 +38,16 @@
 }
 .trail button { font-weight: 700; font-size: 16px; }
 .trail :is(a,button):hover { background: var(--orbit-lav); color: var(--orbit-dark); }
-.trail :is(a,button):focus-visible { outline: 2px solid var(--orbit-main); outline-offset: -2px; }
-.trail span { margin-left: 6px; color: var(--orbit-body); font-weight: 600; }
+.trail li :is(a,button):focus-visible { outline: 2px solid var(--orbit-main); outline-offset: -2px; }
+.trail li h1 {
+  min-width: 0;
+  margin: 0 0 0 6px;
+  color: var(--orbit-ink);
+  font: 700 18px/26px var(--orbit-font);
+  letter-spacing: -.45px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
 .reveal { overflow: hidden; animation: unfold .5s cubic-bezier(.3,1.45,.5,1); transform-origin: left center; }
 @keyframes unfold {
   from { opacity: 0; transform: translateX(-10px) scale(.9); max-width: 0; }
@@ -43,14 +56,23 @@
 @media (prefers-reduced-motion: reduce) {
   .reveal { animation: none; }
 }
-@media (pointer: coarse), (max-width: 767px) {
-  .trail { margin-block: -8px 4px; }
+@media (pointer: coarse), (max-width: 1279px) {
+  .trail { min-height: 44px; }
   .trail :is(a,button) { min-height: 44px; min-width: 44px; }
+}
+@media (max-width: 767px) {
+  .trail { font-size: 13px; }
+  .trail li h1 { font-size: 16px; line-height: 24px; }
   .trail ol, .trail li { gap: 0; }
+}
+@media (max-width: 379px) {
+  .trail li + li::before { margin-inline: 1px; }
+  .trail li a { padding-inline: 2px; }
+  .trail li h1 { margin-inline-start: 4px; }
 }
 :global([data-theme="dark"]) .trail {
   --orbit-muted: #b1b6ca;
-  --orbit-body: #f3f4ff;
+  --orbit-ink: #f3f4ff;
   --orbit-lav: #312951;
   --orbit-dark: #c7bcff;
   --orbit-main: #b7a4ff;

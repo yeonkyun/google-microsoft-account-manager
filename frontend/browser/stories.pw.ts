@@ -490,11 +490,12 @@ test('오늘 할 일은 한 가지 링크로 행의 빈 곳과 키보드에서 �
   }
 })
 
-test('독립 목록의 페이지 제목은 표 패널 위에 놓고 왼쪽을 맞춘다',async ({page}) => {
+test('독립 목록의 이동 경로와 제목은 표 패널 위에 놓고 경로의 왼쪽을 맞춘다',async ({page}) => {
   for (const id of ['accounts--list','buyers--list','accounts--archive','plans--catalog','buyers--tasks','buyers--expiring','accounts--loading','buyers--list-loading','plans--catalog-loading','buyers--expiring-loading']) {
     await story(page,id)
     const main = page.getByRole('main')
-    const title = main.getByRole('heading',{level:1})
+    const trail = main.getByRole('navigation',{name:'이동 경로'})
+    const title = trail.getByRole('heading',{level:1})
     await expect(title).toBeVisible()
     await expect(main.locator('header:has(h1) p')).toHaveCount(0)
     const table = main.getByRole('table',{name:await title.innerText(),exact:true})
@@ -506,7 +507,8 @@ test('독립 목록의 페이지 제목은 표 패널 위에 놓고 왼쪽을 �
         const panel = await table.locator('..').evaluate(el => el.getBoundingClientRect())
         const heading = await title.evaluate(el => el.getBoundingClientRect())
         const lineHeight = await title.evaluate(el => parseFloat(getComputedStyle(el).lineHeight))
-        return heading.left === panel.left && heading.bottom < panel.top && heading.height <= lineHeight + 1
+        const origin = await trail.evaluate(el=>el.getBoundingClientRect())
+        return origin.left === panel.left && heading.bottom < panel.top && heading.height <= lineHeight + 1
       },{message:`${id} ${width}`}).toBe(true)
       if (id === 'plans--catalog' && width < 768) {
         const action = await main.getByRole('link',{name:'요금제 등록'}).evaluate(el => el.getBoundingClientRect())
@@ -752,7 +754,7 @@ test('구매자 상세 작업은 작은 화면에서 두 개씩 정렬하고 초
   await expect(register).toBeEnabled()
   await expect(register).toHaveAttribute('data-variant','primary')
   await expect(page.getByRole('button',{name:'이용 연장'})).toHaveAttribute('data-variant','secondary')
-  const actions = page.getByRole('heading',{level:1}).locator('..').locator('a,button')
+  const actions = page.getByRole('link',{name:'추가 신청',exact:true}).locator('..').locator('a,button')
   for (const width of [390,320,428,520,767]) {
     await page.setViewportSize({width,height:844})
     const rects = await actions.evaluateAll(items => items.map(a => a.getBoundingClientRect().toJSON()))

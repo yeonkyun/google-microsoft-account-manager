@@ -1,3 +1,4 @@
+import { PageTitle } from '../shared/ui/PageTitle'
 import { Link } from './links'
 import { useSession } from './Session'
 import s from '../shared/ui/Page.module.css'
@@ -21,7 +22,7 @@ export function Guide() {
   const {demo} = useSession()
   return <div className={s.page}>
     <div className={s.heading}>
-      <h1>이용 안내</h1>
+      <PageTitle>이용 안내</PageTitle>
       <Link className={s.secondary} to="/tasks">오늘 할 일 보기</Link>
     </div>
     {demo && <p className={s.note}><strong>체험용 데이터</strong>에는 가상 정보만 입력하세요. 새로고침하면 변경 내용이 사라집니다. 실제 초대나 송금은 이루어지지 않습니다.</p>}

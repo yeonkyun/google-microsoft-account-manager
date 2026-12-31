@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Alert } from './Alert'
+import { PageTitle } from './PageTitle'
 import { Link } from '../../app/links'
 import { Button } from './Button'
 import { Help } from './Help'
@@ -122,7 +123,8 @@ export function DataTable<Row extends { id: number | string }>({
   const ready = !loading && !error && rows.length > 0
   const isPage = Heading === 'h1'
   const info = help && <Help label={title}>{help}</Help>
-  const label = Heading !== 'hidden' && <div className={s.withHelp}><Heading id={heading}>{title}</Heading>{!isPage && info}</div>
+  const Title = isPage ? PageTitle : 'h2'
+  const label = Heading !== 'hidden' && <div className={s.withHelp}><Title id={heading}>{title}</Title>{!isPage && info}</div>
   const detailsText = (caption || hint) && <span>{caption} {hint}</span>
   const titleBar = label && (
     <header className={isPage ? s.heading : undefined}>

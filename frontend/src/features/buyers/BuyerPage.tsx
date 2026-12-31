@@ -1,3 +1,4 @@
+import { PageNotice, PageTitle } from '../../shared/ui/PageTitle'
 import { useState } from 'react'
 import { useLocation, useParams } from 'react-router'
 import { Link } from '../../app/links'
@@ -34,7 +35,7 @@ export function BuyerPage() {
   const invite = target?.member
   const {save,error:failure,busy} = useSave()
   const buyer = data?.find(row => row.id === id)
-  if (error) return <Retry message="구매자 정보를 불러오지 못했습니다." onClick={() => refetch()}>구매자 다시 불러오기</Retry>
+  if (error) return <PageNotice><Retry message="구매자 정보를 불러오지 못했습니다." onClick={() => refetch()}>구매자 다시 불러오기</Retry></PageNotice>
   if (isPending) return <div className={s.page}>
     <LoadingHeader title="구매자 상세" actions={['구매자 목록','추가 신청','기간 관리','이용 연장']} />
     <Summary buyer={undefined} />
@@ -58,7 +59,7 @@ export function BuyerPage() {
     </div>
   </div>
   const back = <Link to={state?.activeBuyers ? '/buyers?show=active':'/buyers'} className={s.secondary}>구매자 목록</Link>
-  if (!buyer) return <p>구매자를 찾을 수 없습니다. {back}</p>
+  if (!buyer) return <PageNotice><p>구매자를 찾을 수 없습니다. {back}</p></PageNotice>
   const seats = buyer.seats.map(seat => {
     const group = groups.data?.find(g => g.id === seat.groupId)
     const member = group?.members.find(m => m.id === seat.id && m.buyerId === buyer.id)
@@ -86,7 +87,7 @@ export function BuyerPage() {
     {correct && terms.length > 0 && <TermEditor buyer={b} close={() => manage(false)} />}
     {target && invite && <MemberDialog group={target.group} member={invite} close={() => select(undefined)}
       initial={withoutTerms(invite.id) ? 'released':invite.status === 'ready' && invite.email ? 'sent':invite.status} />}
-    <div className={s.heading}><h1>{b.contacts[0].value} ({b.number})</h1>
+    <div className={s.heading}><PageTitle>{b.contacts[0].value} ({b.number})</PageTitle>
       <div className={s.actions}>{back}<Link className={s.secondary} to="/buyers/new" state={{buyer:b.id}}>추가 신청</Link>
         {terms.length > 0 && <Button variant="secondary" onClick={() => manage(true)}>기간 관리</Button>}
         {terms.some(t => !t.declined && b.seats.some(m => m.id === t.memberId && m.status !== 'released')) &&

@@ -92,7 +92,7 @@ npm run test:browser
 
 ## 공통 표
 
-[계정 관리](previews/accounts.png)와 [구매자 관리](previews/buyers-mobile.png)처럼 표가 페이지의 중심이면 `heading="h1"`을 지정한다. 페이지 제목, 건수와 `actions`는 패널 위에, 검색 조건과 `tools`는 패널 안에 표시한다. [조회 중](http://127.0.0.1:6006/?path=/story/orbit-buyers--list-loading)에도 위치를 유지한다. 대시보드의 부분 목록은 기본값인 `h2`를 써서 패널 안에 제목을 둔다. 페이지나 탭에서 이미 설명한 표는 `heading="hidden"`을 사용한다. `title`은 스크린 리더가 읽는 표 이름으로 남는다.
+[계정 관리](previews/accounts.png)와 [구매자 관리](previews/buyers-mobile.png)처럼 표가 페이지의 중심이면 `heading="h1"`을 지정한다. 현재 페이지 제목은 [이동 경로](previews/breadcrumbs.png)의 마지막 요소로 표시한다. `actions`는 제목과 함께 패널 위에 둔다. 건수, 검색 조건과 `tools`는 패널 안에 표시한다. [조회 중](http://127.0.0.1:6006/?path=/story/orbit-buyers--list-loading)에도 위치를 유지한다. 대시보드의 부분 목록은 기본값인 `h2`를 써서 패널 안에 제목을 둔다. 페이지나 탭에서 이미 설명한 표는 `heading="hidden"`을 사용한다. `title`은 스크린 리더가 읽는 표 이름으로 남는다.
 
 행을 누르면 이동하는 목록에는 `rowAction`으로 `label`과 `to`를 전달한다. [연락 채널](previews/settings-channel-mobile.png)처럼 편집 창을 여는 행에는 `onClick`을 전달한다. 오른쪽 화살표와 행 전체가 하나의 조작 대상이다. 체크박스, 이메일 복사, 요약 펼치기는 따로 동작한다. 금액 확정이나 영구 삭제는 확인 창에서 처리한다.
 

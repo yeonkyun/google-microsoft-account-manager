@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { createDemo } from '../demo/server'
@@ -64,7 +64,7 @@ test.each([
 ])('%s 응답 전에도 상세나 등록 화면의 구조가 보인다',async (path,title,label) => {
   render(<Demo path={path} loading />)
   await screen.findByRole('heading',{name:title})
-  expect(screen.getByText(label)).toBeTruthy()
+  expect(await screen.findByText(label)).toBeTruthy()
   expect(document.querySelector('main [aria-busy=true]')).toBeTruthy()
   expect(document.querySelector('main button[type=submit]:enabled')).toBeNull()
   expect(document.querySelector('main')?.textContent).not.toMatch(/없습니다|찾을 수 없|0명|0원/)
@@ -130,7 +130,7 @@ test('월말까지 예정이 없어도 결제일이 지난 구독은 정산 화�
 test('이용 안내에 체험 데이터의 한계를 밝히고 선택한 플랫폼의 업무로 이동한다',async () => {
   render(<Demo path="/guide?platform=microsoft" />)
   await screen.findByRole('heading',{name:'이용 안내'})
-  expect(screen.getByText(/새로고침하면 변경 내용이 사라집니다/)).toBeTruthy()
+  expect(await screen.findByText(/새로고침하면 변경 내용이 사라집니다/)).toBeTruthy()
   const entry = screen.getByRole('link',{name:'시트 가져오기'})
   expect(entry.getAttribute('href')).toBe('/accounts/import?platform=microsoft')
   fireEvent.click(entry)
@@ -143,6 +143,13 @@ test('다른 플랫폼의 링크에는 해당 플랫폼만 유지하고 현재 �
   for (const link of screen.getAllByRole('link',{name:'계정 관리'})) {
     expect(link.getAttribute('href')).toBe('/accounts?platform=microsoft')
   }
+})
+
+test('경로 뒤에 슬래시가 있어도 설정의 제목과 상위 경로의 플랫폼을 유지한다', async () => {
+  render(<Demo path="/settings/channels/?platform=microsoft" />)
+  const trail = await screen.findByRole('navigation',{name:'이동 경로'})
+  expect(trail.querySelector('h1')?.textContent).toBe('연락 채널')
+  expect(within(trail).getByRole('link',{name:'설정'}).getAttribute('href')).toBe('/settings?platform=microsoft')
 })
 
 test('없는 플랫폼 주소에서는 다른 계정을 노출하지 않고 기본 화면으로 복귀한다', async () => {

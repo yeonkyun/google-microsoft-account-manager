@@ -1,3 +1,4 @@
+import { PageTitle } from '../../shared/ui/PageTitle'
 import type { ReactNode } from 'react'
 import { NavLink } from '../../app/links'
 import s from '../../shared/ui/Page.module.css'
@@ -5,7 +6,7 @@ import s from '../../shared/ui/Page.module.css'
 export function SettingsTabs({action}:{action?:ReactNode}) {
   return <>
     <div className={s.settingsHeading}>
-      <h1>설정</h1>
+      <PageTitle />
       {action}
     </div>
     <nav className={s.tabs} aria-label="설정">
