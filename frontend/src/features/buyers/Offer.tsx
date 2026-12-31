@@ -12,6 +12,7 @@ import { Button } from '../../shared/ui/Button'
 import { DataTable, RowChoice } from '../../shared/ui/DataTable'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
+import styles from './EnrollmentPage.module.css'
 import type { Group } from '../groups/model'
 import { through } from '../subscriptions/calendar'
 import { type Plan, planName } from '../subscriptions/model'
@@ -101,12 +102,12 @@ export function Offer() {
     <div className={s.heading}><PageTitle>배정 후보 및 금액 확인</PageTitle><Link to="/buyers" className={s.secondary}>구매자 목록</Link></div>
     <div className={s.split}>
       <div className={s.page}>
-        <section className={s.panel}><div className={s.criteria}>
+        <section className={s.panel}><div className={styles.options}>
           <SelectField label="요금제" disabled={plans.isPending} value={planId} onChange={e => update({plan:e.target.value})}>
             {available.map(p => <option key={p.id} value={p.id}>{planName(p)}</option>)}
           </SelectField>
-          <Duration months={months} onChange={months => update({months})} />
           <TextField label="초대 예정일" type="date" required value={date} onChange={e => update({date:e.target.value})} />
+          <Duration months={months} onChange={months => update({months})} />
         </div></section>
         <DataTable title="관리 계정 선택" rows={rows} description={`배정 후보 ${rows.reduce((n,r) => n+r.count,0)}석 (기본 차감 기준)`}
           loading={loading} error={plans.error || groups.error

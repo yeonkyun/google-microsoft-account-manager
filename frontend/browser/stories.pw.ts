@@ -1526,6 +1526,27 @@ test('통합 검색에서는 구매자 요약을 계속 열고 닫을 수 있다
   await expect(selected).toHaveAttribute('aria-expanded','false')
 })
 
+test('배정 금액을 확인할 때 요금제 통화가 보이고 직접 입력 칸이 이용 기간 옆에 남는다',async ({page}) => {
+  await story(page,'buyers--quote')
+  const duration = page.getByRole('combobox',{name:'이용 기간'})
+  const plan = page.getByRole('combobox',{name:'요금제',exact:true})
+  await duration.selectOption('custom')
+  const months = page.getByRole('spinbutton',{name:/개월 수/})
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [1280,820,390,320]) {
+    await page.setViewportSize({width,height:844})
+    await expect.poll(() => plan.evaluate((el:HTMLSelectElement) => {
+      const style = getComputedStyle(el)
+      const canvas = document.createElement('canvas').getContext('2d')!
+      canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+      return canvas.measureText(el.selectedOptions[0].text).width + parseFloat(style.paddingInlineStart) +
+        parseFloat(style.paddingInlineEnd) <= el.clientWidth
+    })).toBe(true)
+    if (width > 320) await expect.poll(async () => (await duration.boundingBox())?.y === (await months.boundingBox())?.y).toBe(true)
+    await checkLayout(page)
+  }
+})
+
 test('구매자 등록의 채널 추가 버튼과 입력 높이가 같고 도움말은 라벨 곁에 표시한다',async ({page}) => {
   await page.setViewportSize({width:1920,height:945})
   await story(page,'buyers--enroll')

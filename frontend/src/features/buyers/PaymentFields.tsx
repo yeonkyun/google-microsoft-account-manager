@@ -16,12 +16,12 @@ export function ReceiptFields({b,total,id,set,expectedPayer}:{b:Buyer;total?:num
   const saved = options.find(p => p.id === id)
   return <>
     {total !== undefined && options.length > 0 && <SelectField label="입금 선택" name="paymentId" required value={id} onChange={e => set(e.target.value)}>
-      <option value="" disabled>미배정 입금이 있습니다. 거래를 선택하세요</option>
-      {options.map(p => <option key={p.id} value={p.id}>{p.date} 입금 {won(p.amount)} ({p.payer})</option>)}
+      <option value="" disabled>미배정 입금 또는 새 입금 선택</option>
+      {options.map(p => <option key={p.id} value={p.id}>{p.date} {won(p.amount)} {p.payer}</option>)}
       <option value="new">새로 입금한 금액</option>
     </SelectField>}
     {saved && total !== undefined ? <div className={s.page} key={id+total}>
-      <p>차액은 {won(saved.amount-total)}입니다. 기존 입금액은 한 번만 집계됩니다.</p>
+      <p>입금자 {saved.payer} / 차액 {won(saved.amount-total)}<br />기존 입금액은 한 번만 집계됩니다.</p>
       <TextField label="연결 메모" maxLength={300} name="memo" required={saved.amount !== total} />
       <label className={s.check}>구매자와 대조하고 기존 입금 연결에 합의했습니다.<input type="checkbox" required name="agreed" /></label>
     </div> : (total === undefined || !options.length || id === 'new') && <>
