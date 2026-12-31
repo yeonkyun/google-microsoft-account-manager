@@ -21,9 +21,12 @@ export function LoadingField({ label }: { label: string }) {
   return <div className={styles.field} aria-busy="true">{label}<Skeleton height={42} /></div>
 }
 
-export function LoadingPanel({title, labels}: {title: string; labels?: string[]}) {
+export function LoadingPanel({title, labels, action}: {title: string; labels?: string[]; action?: string}) {
   return <section className={s.panel} aria-busy="true">
-    <h2>{title}</h2>
+    <div className={s.heading}>
+      <h2>{title}</h2>
+      {action && <Button variant="secondary" disabled aria-hidden="true">{action}</Button>}
+    </div>
     {labels ? <dl className={s.values}>{labels.map(label =>
       <div key={label}><dt>{label}</dt><dd><Skeleton width={146} /></dd></div>
     )}</dl> : <><Skeleton width="72%" /><Skeleton width="53%" /></>}

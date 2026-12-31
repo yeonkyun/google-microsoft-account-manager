@@ -4,7 +4,7 @@ import {useSession} from '../../app/Session'
 import {day} from '../../shared/dates'
 import {download} from '../../shared/download'
 import {ApiError} from '../../shared/http/request'
-import {type List,type Sheet,csv,lists,workbook} from '../../shared/spreadsheet'
+import {type List,type Sheet,csv,listNames,lists,workbook} from '../../shared/spreadsheet'
 import {Button} from './Button'
 import {Dialog} from './Dialog'
 import {SelectField} from './Field'
@@ -14,7 +14,6 @@ import e from './Export.module.css'
 
 type Row = {id:string;label?:string}
 type Options = {kind:List;month?:string;rows:Row[];selection?:string[]}
-const titles = {accounts:'계정',buyers:'구매자',subscriptions:'구독',cash:'거래 내역'}
 
 export function ExportButton(props:Options) {
   const [open,set] = useState(false)
@@ -55,7 +54,7 @@ function ExportDialog({kind,rows,month,selection,close}:Options & {close:()=>voi
       const rows = await request<Sheet>('/exports',{platformId:platform.id,kind,month,columns,ids})
       if (rows.length !== ids.length+1 || rows.some(r => r.length !== columns.length) ||
           columns.some((c,i) => c !== rows[0][i])) return fail('내보내기 대상이 변경됐습니다. 다시 확인하세요.')
-      const filename = `Orbit-${titles[kind]}-${month || day()}.${format}`
+      const filename = `Orbit-${listNames[kind]}-${month || day()}.${format}`
       let warning = ''
       if (format === 'xlsx') {
         download(await workbook(rows),filename)
@@ -71,7 +70,7 @@ function ExportDialog({kind,rows,month,selection,close}:Options & {close:()=>voi
       setBusy(false)
     }
   }
-  return <Dialog title={`${titles[kind]} 내보내기`} close={close} busy={busy}>
+  return <Dialog title={`${listNames[kind]} 내보내기`} close={close} busy={busy}>
     {notice ? <p role="status">{notice}</p>:<form className={s.page} onSubmit={ev => { ev.preventDefault();void save(ev.currentTarget) }}>
       <p>{platform.name} · {month} 필터 결과 {snapshot.length}건 중 <strong>{ids.length}행 · {columns.length}열</strong></p>
       <fieldset className={e.fieldset} disabled={busy}>

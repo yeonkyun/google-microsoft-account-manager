@@ -8,6 +8,7 @@ export const lists = {
   cash:['거래일','구분','대상','거래 금액','상태'],
 }
 export type List = keyof typeof lists
+export const listNames:Record<List,string> = {accounts:'계정',buyers:'구매자',subscriptions:'구독',cash:'거래 내역'}
 export type ExportRequest = {kind:List;platformId:string;ids:string[];columns:string[];month?:string}
 
 export function csv(rows:Sheet) {
