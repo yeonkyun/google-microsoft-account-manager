@@ -60,6 +60,7 @@ npm run test:browser
 
 | 예시 | 확인할 결과 |
 | --- | --- |
+| [관리 계정 검색](http://127.0.0.1:6006/?path=/story/orbit-plans--account-search) | 구독 추가와 그룹 추가에서 목록을 열거나 이메일 일부를 입력한다. 방향키와 Enter로 계정을 선택하고 Esc로 검색을 취소한다. |
 | [받아 둔 연장료 연결](http://127.0.0.1:6006/?path=/story/orbit-buyers--prepaid) | 구매자와 입금을 대조한 뒤 연장한다. 기존 입금이 한 번만 합산된다. |
 | [기존 자리에 구독 추가](http://127.0.0.1:6006/?path=/story/orbit-buyers--existing-seat) | 등록을 확정하면 같은 자리에 두 구독이 연결된다. |
 | [저장 후 응답 유실](http://127.0.0.1:6006/?path=/story/orbit-buyers--lost-response) | ‘같은 요청 재시도’를 누르면 한 건의 구매와 입금을 확인할 수 있다. |

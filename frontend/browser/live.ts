@@ -151,7 +151,8 @@ async function enterRecords(page:Page) {
   await page.waitForURL(url=>url.pathname==='/plans')
 
   await page.goto('/subscriptions/new')
-  await page.getByLabel(/^관리 계정/).selectOption({label:email})
+  await page.getByRole('combobox',{name:'관리 계정'}).fill(email)
+  await page.getByRole('option',{name:email,exact:true}).click()
   await page.getByLabel(/^구독 시작일/).fill(recordedOn)
   await page.getByLabel('가족 공유 사용').check()
   await page.getByLabel('유료 제공 권한과 상품 조건을 확인함').check()
@@ -168,7 +169,8 @@ async function enterRecords(page:Page) {
 
   await page.goto('/groups')
   await click('그룹 추가')
-  await dialog.getByLabel(/^관리 계정/).selectOption({label:email})
+  await dialog.getByRole('combobox',{name:'관리 계정'}).click()
+  await dialog.getByRole('option',{name:email,exact:true}).click()
   await dialog.getByLabel(/^그룹 이름/).fill('예시 그룹')
   await dialog.getByLabel('외부 점유 수').fill('0')
   await dialog.locator('input[name=subscriptions]').check()

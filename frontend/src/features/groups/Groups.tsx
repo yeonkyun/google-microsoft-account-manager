@@ -12,6 +12,7 @@ import { SelectField, TextField } from '../../shared/ui/Field'
 import {Metric,MetricGroup} from '../../shared/ui/MetricGroup'
 import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
+import { AccountPicker } from '../accounts/AccountPicker'
 import { planName, type Subscription } from '../subscriptions/model'
 import { type Group, matchingGroups, occupied, vacancies } from './model'
 import { Members } from './Members'
@@ -44,11 +45,7 @@ function GroupDialog({ group:initial,close }: { group?:Group; close:() => void }
         <div className={s.fields}><LoadingField label="관리자 제외 정원" /><LoadingField label="외부 점유 수" /></div>
         <h2>연결할 구독</h2><Skeleton width="76%" />
       </div> : <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
-        <SelectField label="관리 계정" required value={owner} disabled={!!group} onChange={e => pick(e.target.value)}>
-          <option value="">계정 선택</option>
-          {group?.archived && <option value={owner}>{group.email}</option>}
-          {accounts.data?.map(a => <option key={a.id} value={a.id}>{a.email}</option>)}
-        </SelectField>
+        <AccountPicker accounts={accounts.data} value={owner} lockedEmail={group?.email} onChange={pick} />
         <TextField label="그룹 이름" name="name" maxLength={80} required defaultValue={group?.name} />
         <div className={s.fields}>
           <TextField label="관리자 제외 정원" name="capacity" type="number" min={1} required defaultValue={group?.capacity ?? 5} />
