@@ -1,0 +1,27 @@
+.seat {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 8px 24px;
+}
+.seat + .seat { border-top: 1px solid var(--orbit-line); padding-top: 16px; }
+.seat > div { display: flex; gap: 8px; align-items: center; }
+.seat a { font-weight: 600; }
+.seat > button { grid-area: 1 / 2 / 3; }
+.seat dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px 16px; align-items: center; margin: 0; }
+.seat dt { font-size: 13px; color: var(--orbit-muted); }
+.seat dd { margin: 0; display: grid; justify-items: start; }
+.payment { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 4px 16px; }
+.payment strong { font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) {
+  .seat { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .seat > div { justify-content: space-between; }
+  .seat dd { text-align: right; justify-items: end; }
+  .seat > button { grid-area: auto; }
+  .payment { grid-template-columns: minmax(0,1fr) auto; margin-bottom: 4px; }
+  .payment button { grid-area: 1 / 2 / 3; }
+}
+@media (max-width: 379px) {
+  .seat dl:has(button) { grid-template-columns: minmax(0,1fr); gap: 4px; }
+  .seat dl:has(button) dd { justify-items: stretch; text-align: left; }
+}

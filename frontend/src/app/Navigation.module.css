@@ -1,6 +1,6 @@
 @import "../shared/styles/tokens.css";
 
-:global(body) { margin: 0; }
+:global(body) { margin: 0; min-width: 320px; }
 .shell {
   --rail: 221px;
   --top: 67px;
@@ -182,4 +182,9 @@
   .dock .entry[data-register] .icon { background: var(--orbit-main); color: white; }
   .dock .entry[data-register][aria-current] .icon { background: var(--orbit-dark); }
   .sheet { padding: 16px; }
+}
+@media (width < 320px) {
+  .shell { display: flex; flex-direction: column; padding-block: 0; }
+  .content { flex: 1; }
+  .top, .dock { position: sticky; inset-inline: auto; }
 }

@@ -43,6 +43,63 @@ test('도구 모음에서 선택한 다섯 가지 화면 크기를 실제 미리
   }
 })
 
+test('구매자 상세 작업은 작은 화면에서 두 개씩 정렬하고 초대 상태와 다음 동작을 분리한다',async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await story(page,'buyers--paid')
+  await page.getByRole('button',{name:'등록 확정'}).click()
+  const register = page.getByRole('button',{name:'이메일 등록'})
+  await expect(register).toBeEnabled()
+  const actions = page.getByRole('heading',{level:1}).locator('..').locator('a,button')
+  for (const width of [390,320,428,520,767]) {
+    await page.setViewportSize({width,height:844})
+    const rects = await actions.evaluateAll(items => items.map(a => a.getBoundingClientRect().toJSON()))
+    expect(rects).toHaveLength(4)
+    const [a,b,c,d] = rects
+    expect(a.y).toBe(b.y)
+    expect(c.y).toBe(d.y)
+    if (width < 440) {
+      expect(c.top).toBeGreaterThan(a.bottom)
+      expect([c.x,d.x]).toEqual([a.x,b.x])
+    } else expect(a.y).toBe(d.y)
+    for (const rect of rects) {
+      expect(rect.height).toBeGreaterThanOrEqual(44)
+      expect(Math.abs(rect.width-a.width)).toBeLessThan(1)
+    }
+    const button = await register.evaluate(el => el.getBoundingClientRect().toJSON())
+    const status = await page.getByText('발송 전',{exact:true}).first().evaluate(el => el.getBoundingClientRect().bottom)
+    expect(button.top).toBeGreaterThan(status)
+    expect(button.width).toBeGreaterThanOrEqual(width-66)
+    await checkLayout(page)
+  }
+  await page.setViewportSize({width:820,height:1180})
+  await expect.poll(() => actions.evaluateAll(items => items.map(el => el.getBoundingClientRect().height)))
+    .toEqual([44,44,44,44])
+  await register.click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+})
+
+test('320px에서 초대 이메일은 복사 버튼과 함께 한 줄에 배치된다',async ({page}) => {
+  await page.setViewportSize({width:320,height:720})
+  await story(page,'buyers--profile')
+  const email = page.getByRole('button',{name:'초대 이메일 복사'}).locator('..').locator('span').first()
+  await expect(email).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  expect(await email.evaluate(el => el.clientHeight <= Number.parseFloat(getComputedStyle(el).lineHeight)+1)).toBe(true)
+})
+
+test('320px 미만에서도 본문을 끝까지 이동하고 상단 메뉴를 열 수 있다',async ({page}) => {
+  await page.setViewportSize({width:280,height:640})
+  await story(page,'accounts--detail')
+  const save = page.getByRole('link',{name:'계정 수정'})
+  await expect(save).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await page.evaluate(() => window.scrollTo({left:40}))
+  const menu = page.getByRole('link',{name:'전체 메뉴'})
+  await expect(menu).toBeInViewport({ratio:1})
+  await menu.click()
+  await expect(page.getByRole('heading',{name:'전체 메뉴'})).toBeVisible()
+})
+
 test('계정 로딩 행이 열 제목에 맞고 카드를 오가며 검색값을 유지한다',async ({page}) => {
   await story(page,'accounts--loading')
   const table = page.getByRole('table',{name:'계정 관리'})

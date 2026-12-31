@@ -196,6 +196,12 @@ async function enterRecords(page:Page) {
   await click('같은 요청 재시도')
   await expect(page.getByText(/입금 합계 14,400원/).first()).toBeVisible()
   const buyer = new URL(page.url()).pathname
+  const register = page.getByRole('button',{name:'이메일 등록'})
+  await expect(register).toBeEnabled()
+  const invite = page.getByRole('heading',{name:'초대와 가입'}).locator('..')
+  await expect(invite.getByText('발송 전')).toBeVisible()
+  await expect(invite.getByText('미등록',{exact:true})).toBeVisible()
+  expect(await register.evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(324)
 
   const refund = page.getByRole('button',{name:'환불 접수'})
   await page.getByRole('button',{name:'미배정 입금 등록'}).press('Tab')
