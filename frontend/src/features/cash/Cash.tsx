@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useMemo,useState} from 'react'
 import { useSearchParams } from 'react-router'
 import { Link } from '../../app/links'
 import {usePlatform,useView} from '../../app/Platform'
@@ -16,6 +16,8 @@ import {StatusBadge} from '../../shared/ui/StatusBadge'
 import {TablePagination} from '../../shared/ui/TablePagination'
 import type {Buyer} from '../buyers/model'
 import type {Subscription} from '../subscriptions/model'
+import {CashChart} from './CashChart'
+import c from './CashChart.module.css'
 import {CostDialog,RateDialog,RateFields} from './CostDialog'
 import {type Rate,type Charge,initialRate,rateLabel} from './costs'
 import {monthly} from './monthly'
@@ -35,11 +37,12 @@ export function Cash() {
   const {month,search,type} = view
   const [rate,setRate] = useState<Rate>()
   const [edit,setEdit] = useState<{row:Subscription;charge?:Charge}>()
+  const data = useMemo(() => monthly(month,buyers.data || [],subs.data || [],charges.data || [],rates.data || [],today),
+    [month,buyers.data,subs.data,charges.data,rates.data,today])
   const failed = [buyers,subs,charges,rates].find(q => q.error)
   if (failed) return <div role="alert">정산 자료를 불러오지 못했습니다. <Button onClick={() => failed.refetch()}>다시 시도</Button></div>
   const loading = buyers.isPending || subs.isPending || charges.isPending || rates.isPending
   const all = subs.data || []
-  const data = monthly(month,buyers.data || [],all,charges.data || [],rates.data || [])
   const {rows,income,refund,expense,net,upcoming,overdue,forecast,unknown,pending} = data
   const amount = (r:typeof rows[number]) => <strong title={won(r.value)} className={r.value > 0 ? s.success:undefined}>{r.value > 0 && '+'}{won(r.value)}</strong>
   const results = loading ? [] : rows.filter(r => (!type || r.type === type) && r.target.toLowerCase().includes(search.trim().toLowerCase()))
@@ -78,8 +81,9 @@ export function Cash() {
         <Metric label="기록 기준 입출금 차액" value={won(net)} hint="입금 − 환불 − 구독비" loading={loading} />
       </button>
     </MetricGroup>
-    <div className={s.split}>
-      <div className={s.page}>
+    <div className={`${s.split} ${c.layout}`}>
+      <CashChart month={month} today={today} ledger={data.ledger} unconfirmed={data.unconfirmed} loading={loading} />
+      <div className={`${s.page} ${c.transactions}`}>
         <DataTable title="거래 내역" heading="hidden" summary loading={loading}
           description={`${platform.name} 거래 ${results.length}건 (거래일 기준)`}
           rowAction={r => r.path ? {to:r.path,label:`${r.target} ${r.date} ${r.type} 상세`,title:`${r.target}\n${won(r.value)}`} : undefined}

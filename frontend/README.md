@@ -58,6 +58,8 @@ npm run test:browser
 
 ## Storybook에서 확인하기
 
+[기간별 정산 그래프](http://127.0.0.1:6006/?path=/story/orbit-cash--trend)에서는 정산 월을 기준으로 주간, 월간, 연간 합계를 전환한다. [PC](previews/cash-chart.png)는 거래표 옆에, [모바일](previews/cash-chart-mobile.png)은 요약과 거래표 사이에 표시한다. 막대를 눌러 값을 고정하고 Esc로 해제한다. 표에 입력한 검색어는 그래프와 요약 금액에 영향을 주지 않는다.
+
 화면을 수정하기 전에 [디자인 가이드](DESIGN.md)를 읽는다. [PC 화면](previews/design-guide.png)과 [모바일 화면](previews/design-guide-mobile.png)에서 구성을 미리 볼 수 있다.
 
 별도 터미널에서 `frontend/`로 이동해 `npm run storybook -- --ci`를 실행하고 [업무별 둘러보기](http://127.0.0.1:6006/?path=/story/orbit-overview--workflows)를 연다. 각 사례는 독립된 가상 데이터로 시작한다.

@@ -5,6 +5,7 @@ import type {Buyer} from '../buyers/model'
 import type {Subscription} from '../subscriptions/model'
 import type {Charge} from './costs'
 import {monthly} from './monthly'
+import {trend} from './trend'
 
 test('선납 입금과 결제 확정은 한번씩만 세고 송금 완료일에 차액을 반영한다',async () => {
   const send = createDemo()
@@ -15,7 +16,15 @@ test('선납 입금과 결제 확정은 한번씩만 세고 송금 완료일에 
     {id:'r2',amount:600,status:'confirmed',due:'',memo:'',fee:0,reason:'excess',requestedAt:'',used:0},
   ]}]
   const charges = [{...c,date:'2026-06-01',won:63000},{...c,id:'2',date:'2026-06-02',won:null}]
-  expect(monthly('2026-06',[b],[],charges,[])).toMatchObject({income:144000,refund:0,expense:63000,net:81000})
+  const june = monthly('2026-06',[b],[],charges,[])
+  expect(june).toMatchObject({income:144000,refund:0,expense:63000,net:81000})
+  const chart = {...june,month:'2026-06',today:'2026-12-31'}
+  expect(trend(chart,'월','입금').total).toBe(june.income)
+  expect(trend(chart,'월','구독비')).toMatchObject({total:june.expense,pending:1})
+  const refunds = trend(chart,'년','환불')
+  expect(refunds.bars[5].value).toBe(june.refund)
+  expect(refunds.bars[6].value).toBe(4800)
+  expect(refunds.total).toBe(4800)
   expect(monthly('2026-07',[b],[],charges,[])).toMatchObject({income:0,refund:4800,net:-4800})
 })
 
