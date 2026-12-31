@@ -1,11 +1,11 @@
-.search { display: flex; align-items: center; width: min(39vw,520px); min-width: 0; gap: 4px; color: var(--orbit-muted); border: 1px solid var(--orbit-edge); background: var(--orbit-subtle); border-radius: 10px; }
+.search { position: relative; display: flex; align-items: center; width: min(39vw,520px); min-width: 0; gap: 4px; color: var(--orbit-muted); border: 1px solid var(--orbit-edge); background: var(--orbit-subtle); border-radius: 10px; }
 .search form { display: contents; }
-.search:focus-within { border-color: var(--orbit-main); box-shadow: 0 0 0 2px var(--orbit-lav); background: white; }
+.search:focus-within { border-color: var(--orbit-main); box-shadow: 0 0 0 2px var(--orbit-lav); background: var(--orbit-white); }
 .search input { box-sizing: border-box; width: 100%; min-width: 0; font: inherit; color: var(--orbit-ink); background: none; border: none; outline: none; height: 40px; }
 .search input::placeholder { opacity: 1; color: var(--orbit-muted); }
-.search button, .shortcut { display: grid; place-items: center; width: 44px; height: 40px; background: none; border: 0; cursor: pointer; flex: none; }
-.search button:focus-visible { outline: 2px solid var(--orbit-main); border-radius: 8px; }
-.search kbd { margin: 0 12px; padding: 2px 7px; background: white; border-radius: 5px; border: 1px solid var(--orbit-edge); font: 500 12px/16px var(--orbit-font); }
+.search form > button, .shortcut { display: grid; place-items: center; width: 44px; height: 40px; background: none; border: 0; cursor: pointer; flex: none; }
+.search form > button:focus-visible { outline: 2px solid var(--orbit-main); border-radius: 8px; }
+.search kbd { flex: none; margin: 0 12px; padding: 2px 7px; background: var(--orbit-white); border-radius: 5px; border: 1px solid var(--orbit-edge); font: 500 12px/16px var(--orbit-font); }
 .date { display: flex; gap: 8px; align-items: center; margin-left: auto; font-size: 13px; color: var(--orbit-body); }
 .date + a { margin-left: 0; }
 @media (min-width: 1280px) {
@@ -13,7 +13,7 @@
 }
 .shortcut { display: none; }
 @media (max-width: 1279px), (pointer: coarse) {
-  .search button, .shortcut { height: 44px; }
+  .search form > button, .shortcut { height: 44px; }
 }
 @media (max-width: 1279px) {
   .date, .search kbd { display: none; }
@@ -21,11 +21,65 @@
 }
 @media (max-width: 767px) {
   .search { display: none; }
-  .search[data-show="true"] { display: flex; position: absolute; top: 76px; left: 16px; right: 16px; width: auto; background: white; box-shadow: 0 0 0 12px var(--orbit-canvas); }
+  .search[data-show="true"] { display: flex; position: absolute; top: 76px; left: 16px; right: 16px; width: auto; background: var(--orbit-white); box-shadow: 0 0 0 12px var(--orbit-canvas); }
   .search input { height: 46px; font-size: 16px; }
   .shortcut { display: grid; }
   header:has(.search[data-show="true"]) + main {
     --top: 136px; /* 검색창 아래의 12px 배경까지 포함 */
     margin-top: 60px;
   }
+}
+
+.menu {
+  --row: 40px;
+  position: absolute; z-index: 2; inset: calc(100% + 8px) -1px auto;
+  background: var(--orbit-white); border: 1px solid var(--orbit-edge); border-radius: var(--radius-panel);
+  box-shadow: 0 16px 32px -12px rgb(25 27 48 / 22%); padding: 4px;
+  transform-origin: 50% 0;
+}
+.menu [role="listbox"] {
+  position: relative; overflow-y: auto; overscroll-behavior: contain;
+  /* 가로 모드에서도 상단 검색창과 하단 메뉴 사이에 선택한 행이 보이도록 한다. */
+  max-height: max(var(--row),calc(100dvh - var(--top) - var(--dock, 0px) - 88px));
+}
+.menu [role="listbox"]::before {
+  content: ''; position: absolute; inset: 0 0 auto; height: var(--row); opacity: 0;
+  transform: translateY(calc(100% * var(--slot))); background: var(--orbit-lav); border-radius: var(--radius-control);
+}
+.menu [role="listbox"]:has([aria-selected="true"])::before { opacity: 1; }
+.menu [role="option"] {
+  position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: var(--row);
+  padding: 0 12px; cursor: pointer; background: transparent; border: 0;
+  text-align: left; font: inherit; font-weight: 500; color: var(--orbit-body);
+}
+.menu [role="option"] span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu mark { font-weight: 700; color: var(--orbit-dark); background: transparent; }
+.menu small { flex: none; font-size: 12px; color: var(--orbit-muted); }
+.menu i { color: var(--orbit-dark); font-style: normal; transform: scale(.6); opacity: 0; }
+.menu [aria-selected="true"] i { transform: none; opacity: 1; }
+.menu p { font-size: 13px; padding: 12px; }
+.live { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.loading { display: grid; padding: 0 12px; grid-auto-rows: var(--row); align-items: center; }
+@media (max-width: 1279px), (pointer: coarse) {
+  .menu { --row: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu { animation: reveal .5s cubic-bezier(.3,1.4,.5,1); }
+  .menu [role="listbox"]::before { transition: transform .45s cubic-bezier(.3,1.5,.5,1), opacity .15s; }
+  .menu [role="option"] { animation: rise .45s cubic-bezier(.3,1.4,.5,1) backwards; }
+  .menu [role="option"]:nth-child(2) { animation-delay: 35ms; }
+  .menu [role="option"]:nth-child(3) { animation-delay: 70ms; }
+  .menu [role="option"]:nth-child(4) { animation-delay: 105ms; }
+  .menu i { transition: opacity .15s, transform .35s cubic-bezier(.34,1.7,.5,1); }
+}
+@keyframes reveal { from { opacity: 0; transform: translateY(-8px) scale(.96); } }
+@keyframes rise { from { opacity: 0; transform: translateY(-6px); } }
+:global([data-theme="dark"]) .search {
+  --orbit-white: #232538; --orbit-subtle: #1f2132; --orbit-ink: #faf9ff; --orbit-body: #f2f0fc;
+  --orbit-edge: #54586b; --orbit-dark: #d0c6ff; --orbit-lav: #38325a; --orbit-main: #ad9cff; --orbit-muted: #c2c6db;
+  color-scheme: dark;
+}
+:global([data-theme="dark"]) .search img { filter: brightness(2); }
+@media (forced-colors: active) {
+  .menu [aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
