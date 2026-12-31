@@ -98,7 +98,7 @@ export function AccountList() {
       ]}
       columns={tablet ? columns.filter(col => !['프로필 · 순서', '신규 배정'].includes(col.header)) : columns}
       description={`${platform.name} 계정 ${data?.totalAccounts ?? '…'}개 · 프로필 미배정 ${data?.unassigned ?? '…'}개`}
-      actions={<div className={s.actions}>
+      tools={<>
         {selected.size > 0 && <Button variant="secondary" onClick={() => setSelected(new Set())}>
           {selected.size}개 선택 해제</Button>}
         {!!selected.size && <Button variant="soft" onClick={() => assign(true)}>프로필에 배치</Button>}
@@ -106,7 +106,7 @@ export function AccountList() {
         <Link className={s.secondary} to={`/accounts/archive?${params}`}>보관함</Link>
         <Link className={s.secondary} to={`/accounts/import?${params}`}>가져오기</Link>
         <Link className={s.primary} to={`/accounts/new?${params}`}>계정 등록</Link>
-      </div>}
+      </>}
       filters={<>
         <TextField type="search" compact label="계정 검색" placeholder="이메일, 계정 이름, 메모 검색"
           value={filters.query} onChange={e => filter({ query: e.currentTarget.value })} />
@@ -127,7 +127,7 @@ export function AccountList() {
           {data?.profiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </SelectField>
         <SelectField compact label="정렬" value={`${sort}-${direction}`} onChange={e => move(1, e.currentTarget.value)}>
-          <option value="email-asc">이메일 오름차순</option><option value="email-desc">이메일 내림차순</option>
+          <option value="email-asc">이메일 A–Z</option><option value="email-desc">이메일 Z–A</option>
           <option value="accountStatus-asc">상태순</option>
         </SelectField>
         {Object.values(filters).some(Boolean) && <Button variant="secondary" onClick={() => filter(initial)}>초기화</Button>}

@@ -37,8 +37,9 @@ export function RowChoice({ label, description, radioGroup, ...input }: RowChoic
 type TableProps<Row extends { id: string | number }> = {
   title: string
   heading?: 'h1'|'h2'
-  description?: string
+  description?: ReactNode
   actions?: ReactNode
+  tools?: ReactNode
   filters?: ReactNode
   footer?: ReactNode
   columns: readonly TableColumn<Row>[]
@@ -58,7 +59,7 @@ type TableProps<Row extends { id: string | number }> = {
 }
 
 export function DataTable<Row extends { id: number | string }>({
-  title, heading:Heading = 'h2', description, actions, filters, footer, columns, cardColumns, rows, summary, rowState, details,
+  title, heading:Heading = 'h2', description, actions, tools, filters, footer, columns, cardColumns, rows, summary, rowState, details,
   loading, loadingRows, error, emptyText = '표시할 항목이 없습니다.',
 }: TableProps<Row>) {
   const heading = useId()
@@ -98,6 +99,7 @@ export function DataTable<Row extends { id: number | string }>({
     }))
   const rowCount = loadingRows ?? (cards ? condensed ? 6 : 3 : footer ? 10 : 5)
   const placeholders = loading ? Array.from({ length: rowCount }, (_, i) => i + 1) : []
+  const fields = filters && <div className={styles.filters}>{filters}</div>
   const ready = !loading && !error && rows.length > 0
   return (
     <section className={styles.list} data-cards={cards || undefined} data-condensed={condensed ? true : undefined}
@@ -109,7 +111,10 @@ export function DataTable<Row extends { id: number | string }>({
         </div>
         {actions}
       </header>
-      {filters && <div className={styles.filters}>{filters}</div>}
+      {tools ? <div className={styles.toolbar}>
+        {fields}
+        <div className={styles.tools}>{tools}</div>
+      </div> : fields}
       {loading && <LoadingStatus>{`${title} 목록을 불러오는 중입니다.`}</LoadingStatus>}
       <table aria-labelledby={heading} aria-busy={loading || undefined}>
         <thead>

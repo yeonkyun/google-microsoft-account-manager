@@ -5,6 +5,7 @@
 }
 .heading, .actions, .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .heading { justify-content: space-between; gap: 16px; }
+:where(form.panel > .actions) > button { flex: 1; }
 :is(.heading,header) > .actions:not(:has(> :nth-child(3 of a,button))) > :is(a,button),
 :where(.dialog .heading) > button { min-width: 80px; }
 .muted { color: var(--orbit-muted); font-size: 13px; }
@@ -86,6 +87,7 @@
   .tiles { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
   .tiles > * { padding: 12px; font-size: 13px; }
 }
+.period { display: inline-block; }
 .page meter { width: 64px; height: 14px; margin-right: 4px; accent-color: var(--orbit-main); }
 .page meter::-webkit-meter-optimum-value { background: var(--orbit-main); }
 .warning { color: var(--orbit-red); background: var(--orbit-rose); padding: 16px; border-radius: 8px; }
@@ -148,6 +150,10 @@ object.viewer { height: 60dvh; }
 }
 @media (max-width: 767px) {
   .fields { grid-template-columns: minmax(0, 1fr); }
+  .heading:has(> button) > div:has(> h1) { flex: 1; min-width: 0; }
+  .heading:has(h1) > .actions:has(> [data-field]) {
+    width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto;
+  }
   .heading:has(h1) > .actions:has(> :nth-child(3 of a,button)) {
     display: grid;
     width: 100%;

@@ -93,6 +93,133 @@ test('모바일에서 취소는 손가락으로 누르기 충분하고 저장과
   }
 })
 
+test('플랫폼 이름을 수정할 때 취소와 저장을 같은 줄에 놓고 취소 시 입력을 비운다',async ({page}) => {
+  await story(page,'settings--platforms')
+  await page.getByRole('button',{name:'Google 이름 수정'}).click()
+  const cancel = page.getByRole('button',{name:'취소',exact:true})
+  const actions = page.getByRole('button',{name:/^(취소|변경 저장)$/})
+  await expect(actions).toHaveText(['취소','변경 저장'])
+  await expect(page.getByText('이름을 바꿔도 연결된 계정과 구독은 유지됩니다.')).toBeVisible()
+  for (const width of [320,390,820,1920]) {
+    await page.setViewportSize({width,height:844})
+    await expect.poll(() => actions.evaluateAll(([cancel,save]) => {
+      const a = cancel.getBoundingClientRect(), b = save.getBoundingClientRect()
+      return a.top === b.top && a.right < b.left && a.width >= 80
+    })).toBe(true)
+  }
+  await cancel.click()
+  await expect(page.getByRole('textbox',{name:/플랫폼 이름/})).toHaveValue('')
+  await expect(page.getByRole('button',{name:'플랫폼 추가'})).toBeVisible()
+})
+
+test('오늘 할 일 카드에서는 확인할 내용을 끝까지 읽고 넓은 표에서는 한 줄로 본다',async ({page}) => {
+  await story(page,'buyers--tasks')
+  const table = page.getByRole('table',{name:'오늘 할 일'})
+  for (const width of [390,320,360,1920]) {
+    await page.setViewportSize({width,height:844})
+    const details = table.locator(width===1920 ? 'tbody td:nth-child(3) > div' : 'tbody a small')
+    await expect(details.first()).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    await expect.poll(() => details.evaluateAll((els,wide) => els.every(el =>
+      wide ? getComputedStyle(el).whiteSpace === 'nowrap' && el.clientHeight <= 24 : el.scrollWidth <= el.clientWidth + 1
+    ),width === 1920)).toBe(true)
+  }
+})
+
+test('설정은 탭을 옮겨도 같은 위치에서 돌아올 수 있다',async ({page}) => {
+  await story(page,'settings--platforms')
+  const tabs = page.getByRole('navigation',{name:'설정',exact:true})
+  for (const width of [320,390,820,1920]) {
+    await page.setViewportSize({width,height:844})
+    await expect(tabs).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const position = () => tabs.evaluate(el => { const {x,y,width} = el.getBoundingClientRect(); return [x,y+scrollY,width] })
+    const start = await position()
+    for (const name of ['연락 채널','알림','열람 기록','플랫폼']) {
+      await tabs.getByRole('link',{name,exact:true}).click()
+      await expect(tabs.locator('a[aria-current=page]')).toHaveText(name)
+      await expect.poll(position).toEqual(start)
+    }
+  }
+})
+
+test('계정과 구매자 목록 모두 표 안에서 페이지를 이동한다',async ({page}) => {
+  for (const id of ['accounts--list','buyers--list']) {
+    await story(page,id)
+    const table = page.getByRole('table').first().locator('..')
+    await expect(table.getByText(/개 중 [0-9]+–[0-9]+개/)).toBeVisible()
+  }
+})
+
+test('모바일 목록에서 검색은 한 줄을 쓰고 필터와 월 선택은 좌우 여백을 맞춘다',async ({page}) => {
+  for (const id of ['groups--list','plans--subscriptions','plans--catalog','buyers--tasks','cash--overview']) {
+    await story(page,id)
+    const table = page.getByRole('table').first()
+    await expect(table).toBeVisible()
+    const panel = table.locator('..')
+    for (const width of [320,360,390,430]) {
+      await page.setViewportSize({width,height:844})
+      await expect.poll(() => panel.evaluate(el => {
+        const fields = Array.from(el.querySelectorAll(':scope > div > [data-field],:scope > div > button'))
+        const span = el.clientWidth-32
+        return fields.length > 0 && fields.every(field => {
+          const w = field.getBoundingClientRect().width
+          return Math.abs(w-span) < 1 || (!field.querySelector('input[type=search]') && Math.abs(w*2+8-span)<1)
+        })
+      }),{message:`${id} ${width}`}).toBe(true)
+      if(id==='cash--overview') {
+        const select = page.getByRole('combobox',{name:'정산 월'})
+        const record = page.getByRole('link',{name:'구독비 기록'})
+        await expect.poll(async () => {
+          const a = await select.evaluate(el => el.getBoundingClientRect())
+          const b = await record.evaluate(el => el.getBoundingClientRect())
+          return a.top === b.top && Math.abs(b.right-width+16)<1
+        }).toBe(true)
+      }
+    }
+  }
+})
+
+test('오늘 할 일은 한 가지 링크로 행의 빈 곳과 키보드에서 모두 연다',async ({page}) => {
+  for(const [id,width] of [['buyers--tasks',1920],['buyers--tasks',390],['dashboard--default',390]] as const) {
+    await page.setViewportSize({width,height:844})
+    await story(page,id)
+    const table = page.getByRole('table',{name:'오늘 할 일'})
+    const row = table.locator('tbody tr').filter({hasText:'지우'}).first()
+    await expect(row).toBeVisible()
+    await expect(table.getByRole('columnheader',{name:'동작'})).toHaveCount(0)
+    const link = row.getByRole('link')
+    await expect(link).toHaveCount(1)
+    await expect(link).toHaveAttribute('href',/^\/buyers\//)
+    if(width === 1920) await link.press('Enter')
+    else {
+      await row.scrollIntoViewIfNeeded()
+      const box = await row.evaluate(el => el.getBoundingClientRect())
+      await page.mouse.click(box.right - 7,box.top + 10)
+    }
+    await expect(page.getByRole('heading',{level:1,name:/지우/})).toBeVisible()
+  }
+})
+
+test('관리 목록은 검색부터 등록까지 같은 작업 영역에서 폭을 나눠 쓴다',async ({page}) => {
+  for(const [id,name] of [['buyers--list','구매자'],['accounts--list','계정']]) {
+    await story(page,id)
+    const search = page.getByRole('searchbox',{name:`${name} 검색`,exact:true})
+    const add = page.getByRole('main').getByRole('link',{name:`${name} 등록`})
+    await expect(add).toBeVisible()
+    for(const width of [1920,1440,1280,820,767,430,390,360,320]) {
+      await page.setViewportSize({width,height:844})
+      await expect.poll(async () => {
+        const box = await search.evaluate(el => el.getBoundingClientRect())
+        const end = await add.evaluate(el => el.getBoundingClientRect())
+        const title = await page.locator('main h1').evaluate(el => el.getBoundingClientRect())
+        return box.x === title.x && (width >= 1440 ? box.y === end.y : box.y <= end.y) &&
+          (width >= 768 || Math.abs(box.right-end.right) < 1)
+      },{message:`${id} ${width}`}).toBe(true)
+    }
+  }
+})
+
 test('업무별 둘러보기의 모든 링크가 빌드에 포함된다',async ({page,request}) => {
   const {entries} = await (await request.get('/index.json')).json()
   await story(page,'overview--workflows')
@@ -645,7 +772,7 @@ test('환불 철회에서 돌아오면 입력값을 유지하고 철회 이력�
   await expect(detail).toContainText('2,800원')
 })
 
-test('연장 확정 버튼은 좁은 화면에서도 보이고 키보드 입력을 가리지 않는다',async ({page}) => {
+test('연장 확정 버튼은 좁은 화면에서도 보이고 키보드 입력을 가리지 않는다',async ({page,browserName}) => {
   await story(page,'buyers--renew')
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading',{name:'연장 합계 7,800원'})).toBeVisible()
@@ -662,7 +789,8 @@ test('연장 확정 버튼은 좁은 화면에서도 보이고 키보드 입력�
       const top = await confirm.evaluate(el => el.getBoundingClientRect().top)
       return memo.evaluate((el,y) => el.getBoundingClientRect().bottom <= y,top)
     }).toBe(true)
-    await memo.press('Tab')
+    // macOS WebKit의 기본 Tab 이동은 버튼을 건너뛴다.
+    await memo.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab')
     await expect(confirm).toBeFocused()
   }
   await checkLayout(page)

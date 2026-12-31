@@ -3,7 +3,7 @@ import {useSearchParams} from 'react-router'
 import {useView} from '../../app/Platform'
 import {useCollection} from '../../app/useCollection'
 import {day} from '../../shared/dates'
-import {DataTable,type TableColumn} from '../../shared/ui/DataTable'
+import {DataTable,type CardColumn,type TableColumn} from '../../shared/ui/DataTable'
 import {SelectField} from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import {StatusBadge} from '../../shared/ui/StatusBadge'
@@ -26,17 +26,28 @@ export function Bell() {
 const tone = (r:Task) => r.rank <= 1 ? 'danger':r.schedule ? 'info':r.rank <= 3 ? 'warning':'neutral'
 const date = (r:Task) => !r.date ? '—':r.date === day() ? '오늘':r.date
 
+const taskLink = (r:Task,detail=false) =>
+  <Link className={styles.taskLink} to={r.path} aria-label={detail ? undefined : `${r.target} · ${r.detail} · ${r.action}`} title={r.detail}>
+    <strong>{r.target}</strong>{detail && <small>{r.detail}</small>}
+  </Link>
+
 const compactColumns:TableColumn<Task>[] = [
   {header:'항목',min:113,max:155,cell:r => <StatusBadge tone={tone(r)}>{r.category}</StatusBadge>},
-  {header:'관련 대상',min:131,max:380,cell:r => <Link to={r.path} title={r.detail}><strong>{r.target}</strong><small>{r.detail}</small></Link>},
+  {header:'관련 대상',min:131,max:380,cell:r => taskLink(r,true)},
   {header:'기준일',align:'right',min:82,max:112,cell:r => r.date && date(r).slice(-5).replace('-','.')},
 ]
 const columns:TableColumn<Task>[] = [
-  {...compactColumns[0],min:147,max:207},
-  {header:'확인할 내용',min:280,max:470,cell:r => <span title={r.detail}>{r.detail}</span>},
-  {header:'관련 대상',min:202,max:322,cell:r => <Link title={r.target} to={r.path}>{r.target}</Link>},
-  {header:'기준일',min:108,max:184,cell:r => <span className={r.date && r.date < day() ? s.error:undefined}>{date(r)}</span>},
-  {header:'동작',min:119,max:150,align:'right',cell:r => <Link className={s.secondary} to={r.path}>{r.action}</Link>},
+  {...compactColumns[0],min:132,max:184},
+  {header:'관련 대상',min:186,max:400,cell:r => taskLink(r)},
+  {header:'확인할 내용',min:240,max:610,cell:r => <span title={r.detail}>{r.detail}</span>},
+  {header:'기준일',min:104,max:154,align:'right',cell:r => <span className={r.date && r.date < day() ? s.error:undefined}>{date(r)}</span>},
+]
+const cards:CardColumn<Task>[] = [
+  compactColumns[1],
+  {header:'항목과 기준일',cell:r => <div className={styles.meta}>
+    {compactColumns[0].cell(r)}
+    {r.date && <time dateTime={r.date} className={r.date < day() ? s.error:s.muted}>{date(r)}</time>}
+  </div>},
 ]
 
 export function TaskList({compact=false}:{compact?:boolean}) {
@@ -62,7 +73,7 @@ export function TaskList({compact=false}:{compact?:boolean}) {
           <option value="priority">우선순위순</option><option value="date">기준일순</option>
         </SelectField>
       </>}
-      columns={compact ? compactColumns:columns}
+      columns={compact ? compactColumns:columns} cardColumns={compact ? undefined:cards}
       rows={compact ? rows.slice(0,previewSize):rows.slice((page-1)*10,page*10)}
       emptyText="해당하는 할 일이 없습니다."
       footer={!compact && <TablePagination page={page} size={10} totalElements={rows.length} onPageChange={page => set({...view,page})} />} />
