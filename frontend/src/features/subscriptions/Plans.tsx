@@ -27,11 +27,10 @@ export function Plans() {
   const cost = (p:Plan) => p.perSeat ? '좌석별 과금' : money(p.cost,p.currency)
   const monthly = (p:Plan) => p.mode === 'none' || p.workspace ? '—' : won(p.monthlyWon)
   const sharing = (p:Plan) => p.workspace ? '워크스페이스' : modes[p.mode]
-  const reminders = (p:Plan) => {
-    const names = rules.data?.filter(r => p.reminderIds.includes(r.id)).map(r => r.name).join(', ')
-    return rules.isPending ? <Skeleton width="68%" /> : <span title={names}>{rules.error ? '확인 필요' : names || '—'}</span>
-  }
-  return <DataTable title="요금제" heading="h1" summary hint={`${platform.name} · 결제 통화가 다르면 같은 상품도 따로 등록할 수 있습니다.`}
+  const reminderNames = (p:Plan) => rules.data?.filter(r => p.reminderIds.includes(r.id)).map(r => r.name).join(', ')
+  const reminders = (p:Plan) => rules.isPending ? <Skeleton width="68%" /> : rules.error ? '확인 필요' : reminderNames(p) || '—'
+  return <DataTable title="요금제" heading="h1" summary hint={`${platform.name} 요금제는 결제 통화별로 등록할 수 있습니다.`}
+    rowAction={p => ({to:`/plans/${p.id}/edit`,label:`${planName(p)} 수정`,title:[planName(p),reminderNames(p)].filter(Boolean).join('\n')})}
     actions={<Link className={s.primary} to="/plans/new">요금제 등록</Link>}
     filters={<>
       <TextField type="search" label="요금제 검색" compact placeholder="요금제 이름 검색" value={values.search}
@@ -44,12 +43,12 @@ export function Plans() {
     loading={isPending} rows={rows} emptyText={data?.length ? '검색 조건에 맞는 요금제가 없습니다.' : '등록한 요금제가 없습니다.'}
     error={error ? { message:'요금제를 가져오지 못했습니다.', retry:() => void refetch() } : undefined}
     cardColumns={[
-      {header:'요금제와 공급사 요금',cell:p => <Link className={s.rowLink} to={`/plans/${p.id}/edit`} title={`${planName(p)} 수정`}>
+      {header:'요금제와 공급사 요금',cell:p => <div className={s.rowLink}>
         <span className={s.caption}><strong>{p.name}</strong> <strong>({p.currency})</strong></span>
         <span className={s.srOnly}>수정</span>
         <small>공급사 {cycle(p)} {cost(p)}</small>
         <small>알림 {reminders(p)}</small>
-      </Link>},
+      </div>},
       {header:'공유와 월 이용료',cell:p => <div className={s.rowMeta}>
         <StatusBadge>{sharing(p)}</StatusBadge>
         <small>월 이용료 {monthly(p)}</small><small>계정 {p.accountCount}개</small>
@@ -64,7 +63,6 @@ export function Plans() {
       { header:'공유 방식', min:108, max:186, cell:sharing },
       { header:'연결된 알림', min:150, max:290, cell:reminders },
       { header:'계정 수', min:72, max:124, align:'right', cell:p => `${p.accountCount}개` },
-      { header:'동작', min:83, max:102, cell:p => <Link className={s.secondary} to={`/plans/${p.id}/edit`}>수정</Link> },
     ]}
     footer="월 이용료 변경은 새 신청과 연장에 적용됩니다. 이미 확정한 금액과 기간은 유지합니다." />
 }
@@ -164,13 +162,13 @@ function PlanForm({ item }: { item?:Plan }) {
       </section>
       <section className={s.panel}>
         <h2>선택 미리보기</h2><strong>{plan.name ? planName(plan):'요금제 이름을 입력하세요.'}</strong>
-        <p>{modes[mode]} · {plan.cycle === 1 ? '매월':'매년'} {perSeat ? '좌석별 과금': valid && money(cost,currency)}</p>
-        {mode !== 'none' && !workspace && <p>구매자 월 이용료 · {won(plan.monthlyWon)}</p>}
+        <p>{modes[mode]}, {plan.cycle === 1 ? '매월':'매년'} {perSeat ? '좌석별 과금': valid && money(cost,currency)}</p>
+        {mode !== 'none' && !workspace && <p>구매자 월 이용료 {won(plan.monthlyWon)}</p>}
         <div className={s.heading}><h2>연결할 알림</h2><Link className={s.link} to="/settings/reminders">알림 설정</Link></div>
         {rules.isPending && <Skeleton width="72%" />}
         {rules.error && <Button variant="secondary" onClick={() => rules.refetch()}>알림 다시 불러오기</Button>}
         {rules.data?.filter(r => r.kind !== 'buyer').map(r => <label key={r.id} className={s.check}>
-          {r.name} · {r.active ? `${r.days}일 전`:'꺼짐'}
+          {r.name} ({r.active ? `${r.days}일 전`:'꺼짐'})
           <input type="checkbox" checked={plan.reminderIds.includes(r.id)}
             onChange={e => update({reminderIds:e.target.checked ? [...plan.reminderIds,r.id] : plan.reminderIds.filter(id => id !== r.id)})} />
         </label>)}

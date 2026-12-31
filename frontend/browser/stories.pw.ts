@@ -103,6 +103,8 @@ test('나란히 놓인 프로필 패널은 계정 10행에 맞추고 낮은 창�
   await expect(rows).toHaveCount(10)
   await page.evaluate(() => document.fonts.ready)
   await page.setViewportSize({width:1280,height:945})
+  const plans = await rows.nth(2).locator('td').nth(2).innerText()
+  expect(await rows.nth(2).getByRole('link').getAttribute('title')).toContain(plans)
   for (const name of ['순서 편집','순서 저장']) {
     await page.getByRole('button',{name,exact:true}).click()
     if (name === '순서 저장') await expect(page.getByText('저장했습니다.',{exact:true})).toBeVisible()
@@ -182,7 +184,7 @@ test('오늘 할 일 카드에서는 확인할 내용을 끝까지 읽고 넓은
   const table = page.getByRole('table',{name:'오늘 할 일'})
   for (const width of [390,320,360,1920]) {
     await page.setViewportSize({width,height:844})
-    const details = table.locator(width===1920 ? 'tbody td:nth-child(3) > div' : 'tbody a small')
+    const details = table.locator(width===1920 ? 'tbody td:nth-child(3) > div' : 'tbody td:nth-last-child(2) small')
     await expect(details.first()).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     await expect.poll(() => details.evaluateAll((els,wide) => els.every(el =>
@@ -225,13 +227,19 @@ test('모바일 목록에서 검색은 한 줄을 쓰고 필터와 월 선택은
     for (const width of [320,360,390,430]) {
       await page.setViewportSize({width,height:844})
       await expect.poll(() => panel.evaluate(el => {
-        const fields = Array.from(el.querySelectorAll(':scope > div > [data-field],:scope > div > button'))
+        const fields = Array.from(el.querySelectorAll(':scope > div [data-field], :scope > div:has([data-field]) button'))
         const span = el.clientWidth-32
         return fields.length > 0 && fields.every(field => {
           const w = field.getBoundingClientRect().width
           return Math.abs(w-span) < 1 || (!field.querySelector('input[type=search]') && Math.abs(w*2+8-span)<1)
         })
       }),{message:`${id} ${width}`}).toBe(true)
+      if(id==='cash--overview' || id==='plans--subscriptions') {
+        const adjacent = id==='cash--overview' ? page.getByRole('combobox',{name:'거래 구분'}) : page.getByRole('link',{name:'구독 추가',exact:true})
+        const exportButton = page.getByRole('button',{name:'내보내기',exact:true})
+        const y = await adjacent.evaluate(el => el.getBoundingClientRect().top)
+        await expect.poll(() => exportButton.evaluate(el => el.getBoundingClientRect().top)).toBe(y)
+      }
       if(id==='cash--overview') {
         const select = page.getByRole('combobox',{name:'정산 월'})
         const record = page.getByRole('link',{name:'구독비 기록'})
@@ -270,8 +278,8 @@ test('대시보드에서 할 일의 이메일과 설명이 한 줄씩 보이고 
   for (const width of [1440,1280,1536,1680,1920,820,768]) {
     await page.setViewportSize({width,height:width === 1920 ? 945 : 958})
     await expect.poll(async () => {
-      const fits = await row.locator('a').evaluate(a => a.scrollWidth <= a.clientWidth + 1)
-      const lines = await tasks.locator('tbody a small').evaluateAll(nodes =>
+      const fits = await row.locator('strong').evaluate(a => a.scrollWidth <= a.clientWidth + 1)
+      const lines = await tasks.locator('tbody td:nth-last-child(2) small').evaluateAll(nodes =>
         nodes.length === 5 && nodes.every(el => el.scrollWidth <= el.clientWidth + 1 && el.clientHeight <= 20))
       const edges = (el:Element) => el.getBoundingClientRect()
       const left = await (width >= 1280 ? supply : tasks.locator('..')).evaluate(edges)
@@ -292,7 +300,8 @@ test('할 일 행에서는 이메일 대신 행 전체를 강조하고 날짜 �
     await expect(text).toBeVisible()
     const color = await row.evaluate(el => getComputedStyle(el).color)
     const background = await row.evaluate(el => getComputedStyle(el).backgroundColor)
-    await text.hover()
+    const bounds = await text.evaluate(el => el.getBoundingClientRect())
+    await page.mouse.move(bounds.x + bounds.width/2,bounds.y + bounds.height/2)
     await expect(text).toHaveCSS('color',color)
     await expect(text).toHaveCSS('text-decoration-line','none')
     await expect(row).not.toHaveCSS('background-color',background)
@@ -323,10 +332,10 @@ test('긴 알림 이름이 좁은 할 일 행의 이메일과 날짜를 밀어�
   for (const width of [390,320]) {
     await page.setViewportSize({width,height:844})
     await expect.poll(() => row.evaluate(el => {
-      const link = el.querySelector('a')?.getBoundingClientRect()
+      const target = el.querySelector('td:first-child')?.getBoundingClientRect()
       const date = el.querySelector('time')?.getBoundingClientRect()
       const badge = el.querySelector('[data-tone]')?.getBoundingClientRect()
-      return !!link && !!date && !!badge && link.width >= 128 && link.right <= Math.min(date.left,badge.left)
+      return !!target && !!date && !!badge && target.width >= 128 && target.right <= Math.min(date.left,badge.left)
         && el.clientHeight <= 96
     })).toBe(true)
   }
@@ -405,9 +414,9 @@ test('모바일 홈과 전체 목록은 같은 할 일에 같은 순서로 대�
     const row = panel.locator('tbody tr').filter({hasText:'지우'}).first()
     await expect(row.getByRole('link')).toBeVisible()
     await expect(row.locator('time')).toBeVisible()
-    const link = await row.getByRole('link').evaluate(el => el.getBoundingClientRect())
+    const target = await row.locator('strong').evaluate(el => el.getBoundingClientRect())
     const date = await row.locator('time').evaluate(el => el.getBoundingClientRect())
-    expect(link.right).toBeLessThanOrEqual(date.left)
+    expect(target.right).toBeLessThanOrEqual(date.left)
     if (id==='dashboard--default') {
       const header = page.getByRole('table',{name:'만료 예정 구매자'}).locator('..').locator('header').first()
       await expect(header.getByRole('link')).toBeVisible()
@@ -479,16 +488,19 @@ test('구독과 그룹은 모바일에서 상태와 날짜 또는 자리 수를 
   for (const [id,table,heading] of [['plans--subscriptions','계정별 구독','구독 수정'],['groups--list','그룹별 자리 현황','그룹 수정']]) {
     await page.setViewportSize({width:1920,height:945})
     await story(page,id)
-    const row = page.getByRole('table',{name:table}).locator('tbody tr:not([data-state=loading])').first()
+    const list = page.getByRole('table',{name:table})
+    const row = list.locator('tbody tr:not([data-state=loading])').first()
     const link = row.getByRole('link')
     await expect(link).toHaveCount(1)
+    await expect(page.getByRole('heading',{name:table})).toHaveCount(0)
+    await expect(list.getByRole('columnheader',{name:/^(동작|관리)$/})).toHaveCount(0)
     const href = await link.getAttribute('href')
     const cells = await row.locator('td').allTextContents()
     for(const width of [320,360,390,430,767]) {
       await page.setViewportSize({width,height:844})
       await expect(row.locator('td')).toHaveCount(2)
       await expect(link).toHaveAttribute('href',href || 'missing')
-      for(const cell of cells.slice(0,-1)) if(cell!=='—') await expect(row).toContainText(cell)
+      for(const cell of cells) await expect(row).toContainText(cell)
       expect(await row.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(112)
     }
     await row.scrollIntoViewIfNeeded()
@@ -654,7 +666,7 @@ test('계정 로딩 행이 열 제목에 맞고 카드를 오가며 검색값을
         })
       })).toBe(true)
     } else {
-      await expect(row.locator('td')).toHaveCount(3)
+      await expect(row.locator('td')).toHaveCount(2)
     }
     await checkLayout(page)
   }
@@ -703,7 +715,7 @@ test('PC에서 목록과 두 영역을 같이 보는 화면의 폭을 구분한�
           const [client,actual] = await page.locator('main > :first-child').evaluate(el =>
             [document.documentElement.clientWidth,el.getBoundingClientRect().width])
           return actual - Math.min(maxWidth,client - sidebar - padding*2)
-        },{message:`${id} · ${width}px`}).toBe(0)
+        },{message:`${id} ${width}px`}).toBe(0)
       }
     }
   }
@@ -906,7 +918,7 @@ test('모바일 구독 시작일을 하단 메뉴 위로 스크롤한다',async 
   await expect.poll(() => start.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(top)
 })
 
-test('모바일 만료 목록은 구매자와 연장 조건을 묶고 연장 버튼에서만 대화상자를 연다',async ({page}) => {
+test('모바일 만료 목록에서 구매자 링크와 연장 대화상자를 구분한다',async ({page}) => {
   await page.setViewportSize({width:1920,height:945})
   await story(page,'buyers--expiring')
   const row = page.getByRole('table',{name:'만료 예정 구매자'}).locator('tbody tr:has(button)').first()
@@ -918,8 +930,8 @@ test('모바일 만료 목록은 구매자와 연장 조건을 묶고 연장 버
     await page.setViewportSize({width,height:844})
     await expect(row.locator('td')).toHaveCount(2)
     await expect(buyer).toHaveAttribute('href',href || 'missing')
-    for(const index of [1,2,5]) await expect(row).toContainText(info[index])
-    await expect(row.locator('td:first-child time')).toHaveText('~'+info[4])
+    for(const index of [1,2,3,5]) await expect(row).toContainText(info[index])
+    await expect(row.locator('td:last-child small time')).toHaveText(`${info[4]}까지`)
     expect(await row.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(120)
   }
   const blocked = page.getByRole('table',{name:'만료 예정 구매자'}).locator('tbody tr').filter({hasText:'연장 조건 확인 필요'}).first()
@@ -1225,8 +1237,11 @@ test('계정 목록의 검색과 첫 열의 시작선을 맞춘다',async ({page
 
 test('구매자 목록에서는 입금자와 구독을 확인하고 행 전체에서 상세로 이동한다',async ({page}) => {
   await story(page,'buyers--list')
+  const count = page.getByRole('main').getByRole('paragraph').first()
+  await expect(count).toHaveText(/^전체 [1-9]\d*명\s*$/)
   const search = page.getByRole('searchbox',{name:'구매자 검색'})
   await search.fill('하늘')
+  await expect(count).toHaveText(/^전체 \d+명 중 2명\s*$/)
   const table = page.getByRole('table',{name:'구매자 관리'})
   const link = table.getByRole('link',{name:/하늘.*00127/})
   const row = table.getByRole('row').filter({has:page.getByRole('link',{name:/하늘.*00127/})})
@@ -1328,7 +1343,7 @@ test('응답 유실 후 같은 요청을 다시 보내도 입금 합계와 구�
   await expect(page.getByText(new RegExp(`입금 합계 ${amount}`))).toBeVisible()
   await page.getByRole('link',{name:'구매자 목록'}).click()
   await page.getByRole('searchbox',{name:'구매자 검색'}).fill('예시 입금자')
-  await expect(page.getByText(/검색 결과 1명/)).toBeVisible()
+  await expect(page.getByText(/전체 \d+명 중 1명/)).toBeVisible()
 })
 
 test('대시보드 만료 카드와 알림은 이전 목록 필터를 물려받지 않는다',async ({page}) => {
@@ -1341,7 +1356,7 @@ test('대시보드 만료 카드와 알림은 이전 목록 필터를 물려받�
   expect(people).toBeDefined()
   await card.click()
   await expect(period).toHaveValue('')
-  await expect(page.getByText(new RegExp(`^${people}명 · 구독`))).toBeVisible()
+  await expect(page.getByText(new RegExp(`^${people}명 \\(구독`))).toBeVisible()
   const bell = page.getByRole('link',{name:/오늘 할 일 \d+건/})
   await bell.click()
   const kind = page.getByRole('combobox',{name:'유형'})
@@ -1416,7 +1431,7 @@ test('연장 확정 버튼은 좁은 화면에서도 보이고 키보드 입력�
 
 test('두 구독을 한 번에 연장해도 한 건의 합산 입금만 기록한다',async ({page}) => {
   await story(page,'buyers--renewed')
-  await expect(page.getByText(/청구 합계 15,600원 · 입금 합계 15,600원/)).toBeVisible()
+  await expect(page.getByText(/청구 합계 15,600원, 입금 합계 15,600원/)).toBeVisible()
   for (const kind of ['신규','연장']) {
     await expect(page.getByText(new RegExp(`^${kind} [0-9-]+ ~ [0-9-]+`))).toHaveCount(2)
   }
@@ -1427,13 +1442,13 @@ test('미배정 연장료와 전액 반환된 신청은 기존 입출금 이력�
   await story(page,'buyers--prepaid')
   await page.getByRole('checkbox',{name:/구매자와 대조/}).check()
   await page.getByRole('button',{name:'입금 및 연장 확정'}).click()
-  await expect(page.getByText(/청구 합계 12,600원 · 입금 합계 12,600원/)).toBeVisible()
+  await expect(page.getByText(/청구 합계 12,600원, 입금 합계 12,600원/)).toBeVisible()
   await story(page,'buyers--returned')
   await expect(page.getByRole('checkbox',{name:'전액 환불한 신청 취소'})).toBeChecked()
   await page.getByRole('textbox',{name:'변경 사유'}).fill('이용 전 전액 환불 확인')
   await page.getByRole('button',{name:'기간 변경 저장'}).click()
   await expect(page.getByRole('button',{name:'자리 반환 확인'})).toBeVisible()
-  await expect(page.getByText(/청구 합계 0원 · 입금 합계 .+ · 환불 합계/)).toBeVisible()
+  await expect(page.getByText(/청구 합계 0원, 입금 합계 .+, 환불 합계/)).toBeVisible()
 })
 
 test('기존 자리에 다른 상품을 등록해도 같은 초대가 두 번 생기지 않는다',async ({page}) => {

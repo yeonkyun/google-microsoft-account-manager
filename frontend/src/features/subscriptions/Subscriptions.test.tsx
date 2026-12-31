@@ -33,13 +33,13 @@ test('공유 필터가 표에 보이는 상태와 일치하며 공유 중인 행
     return api(path,body,...args)
   }
   render(<MemoryRouter><Session demo send={send}><PlatformScope><Subscriptions /></PlatformScope></Session></MemoryRouter>)
-  await screen.findByText('1개 계정 · 6건')
+  await screen.findByText('계정 1개의 구독 6건')
   const filter = screen.getByLabelText('공유 여부')
   const states = {'공유 중':'shared',개인:'personal',워크스페이스:'team','시작 전':'future',종료:'ended',보관:'archived'}
   for (const [state,id] of Object.entries(states)) {
     const option = screen.getByRole('option',{name:state}) as HTMLOptionElement
     fireEvent.change(filter,{target:{value:option.value}})
-    const links = screen.getAllByRole('link',{name:'상세'})
+    const links = screen.getAllByRole('link',{name:/ 상세$/})
     expect(links.map(link => link.getAttribute('href'))).toEqual([`/subscriptions/${id}`])
   }
   fireEvent.change(filter,{target:{value:'공유 중'}})

@@ -5,7 +5,6 @@ import {useCollection} from '../../app/useCollection'
 import {day} from '../../shared/dates'
 import {DataTable,type CardColumn,type TableColumn} from '../../shared/ui/DataTable'
 import {SelectField} from '../../shared/ui/Field'
-import next from '../../shared/ui/icons/metric-details.svg'
 import s from '../../shared/ui/Page.module.css'
 import {StatusBadge} from '../../shared/ui/StatusBadge'
 import {TablePagination} from '../../shared/ui/TablePagination'
@@ -16,7 +15,7 @@ import styles from './Tasks.module.css'
 export function Bell() {
   const {data,error} = useCollection<Task>('/tasks')
   const count = data?.length
-  const title = error ? '오늘 할 일 · 조회 오류':count === undefined ? '오늘 할 일':`오늘 할 일 ${count}건`
+  const title = error ? '오늘 할 일 조회 오류':count === undefined ? '오늘 할 일':`오늘 할 일 ${count}건`
   return <Link to="/tasks?show=all" className={styles.bell} aria-label={title} title={title} data-unread={!!count || !!error}>
     <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3ZM9.5 20a3 3 0 0 0 5 0" />
@@ -34,23 +33,22 @@ function taskEnd(r:Task,layout:'summary'|'list'|'card') {
   </time>
   return <div className={styles.end}>
     {layout === 'card' ? <div className={s.rowMeta}>{badge(r)}{date}</div> : date}
-    <img src={next} width="6" height="11" alt="" />
   </div>
 }
 
-const taskLink = (r:Task,detail=false) =>
-  <Link className={`${s.rowLink} ${styles.target}`} to={r.path} aria-label={detail ? undefined : `${r.target} · ${r.detail} · ${r.action}`}>
+const target = (r:Task,detail=false) =>
+  <div className={`${s.rowLink} ${styles.target}`}>
     <strong>{r.target}</strong>{detail && <small className={styles.detail}>{r.detail}</small>}
-  </Link>
+  </div>
 
 const compactColumns:TableColumn<Task>[] = [
   {header:'항목',min:108,max:112,cell:badge},
-  {header:'관련 대상',min:208,max:380,cell:r => taskLink(r,true)},
-  {header:'기준일',align:'right',min:60,max:60,cell:r => taskEnd(r,'summary')},
+  {header:'관련 대상',min:208,max:380,cell:r => target(r,true)},
+  {header:'기준일',align:'right',min:42,max:42,cell:r => taskEnd(r,'summary')},
 ]
 const columns:TableColumn<Task>[] = [
   {...compactColumns[0],min:132,max:184},
-  {header:'관련 대상',min:186,max:400,cell:r => taskLink(r)},
+  {header:'관련 대상',min:186,max:400,cell:r => target(r)},
   {header:'확인할 내용',min:240,max:610,cell:r => <span title={r.detail}>{r.detail}</span>},
   {header:'기준일',min:108,max:154,align:'right',cell:r => taskEnd(r,'list')},
 ]
@@ -82,6 +80,8 @@ export function TaskList({compact=false}:{compact?:boolean}) {
           <option value="priority">우선순위순</option><option value="date">기준일순</option>
         </SelectField>
       </>}
+      rowAction={r => ({to:r.path,label:`${r.target}, ${r.detail} ${r.action}`,
+        title:[r.target,r.detail,r.date].filter(Boolean).join('\n')})}
       columns={compact ? compactColumns:columns} cardColumns={cards}
       rows={compact ? rows.slice(0,previewSize):rows.slice((page-1)*10,page*10)}
       emptyText="해당하는 할 일이 없습니다."

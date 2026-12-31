@@ -52,8 +52,10 @@ export function Subscriptions() {
   function filter(change:Partial<typeof view>) { set({ ...view, ...change, page:1 }) }
   return <div className={s.page}>
     <div className={s.heading}>
-      <div><h1>구독 관리</h1><p className={s.muted}>계정별 결제 일정과 혜택 종료일을 확인합니다.</p></div>
-      <div className={s.actions}><Link className={s.secondary} to="/plans">요금제 목록</Link>
+      <div><h1>구독 관리</h1><p className={s.muted}>{isPending ? <Skeleton width={144} /> : `계정 ${new Set(items.map(r => r.accountId)).size}개의 구독 ${items.length}건`}</p></div>
+      <div className={s.actions}>
+        <ExportButton kind="subscriptions" rows={items.map(s => ({id:s.id,label:`${s.email} ${planName(s.plan)}`}))} />
+        <Link className={s.secondary} to="/plans">요금제 목록</Link>
         <Link className={s.primary} to="/subscriptions/new">구독 추가</Link></div>
     </div>
     {(data || isPending) && <MetricGroup label="구독 요약" loading={isPending}>
@@ -62,13 +64,12 @@ export function Subscriptions() {
         <Metric label={f.name} value={all.filter(f.match).length} unit="건" loading={isPending} />
       </button>)}
     </MetricGroup>}
-    <DataTable title="계정별 구독" summary rows={items.slice((page-1)*size,page*size)}
-      actions={<ExportButton kind="subscriptions" rows={items.map(s => ({id:s.id,label:`${s.email} · ${planName(s.plan)}`}))} />}
-      description={`${new Set(items.map(r => r.accountId)).size}개 계정 · ${items.length}건`}
+    <DataTable title="계정별 구독" heading="hidden" summary rows={items.slice((page-1)*size,page*size)}
+      rowAction={r => ({to:`/subscriptions/${r.id}`,label:`${r.email} ${planName(r.plan)} 상세`,title:`${r.email}\n${planName(r.plan)}`})}
       loading={isPending} error={error ? {message:'구독을 불러오지 못했습니다.',retry:() => void refetch()}:undefined}
       emptyText={all.length ? '일치하는 구독이 없습니다.':'등록한 구독이 없습니다.'}
       filters={<>
-        <TextField label="구독 검색" type="search" compact value={search} placeholder="계정·요금제·팀명" onChange={e => filter({search:e.target.value})} />
+        <TextField label="구독 검색" type="search" compact value={search} placeholder="계정, 요금제, 팀명" onChange={e => filter({search:e.target.value})} />
         <SelectField label="요금제" compact value={plan} onChange={e => filter({plan:e.target.value})}>
           <option value="">전체 요금제</option>
           {Array.from(new Map(all.map(r => [r.planId,planName(r.plan)])),([id,label]) => <option key={id} value={id}>{label}</option>)}
@@ -88,10 +89,10 @@ export function Subscriptions() {
           <Button variant="secondary" onClick={() => set(initial)}>초기화</Button>}
       </>}
       cardColumns={[
-        {header:'구독과 비용',cell:r => <Link className={s.rowLink} to={`/subscriptions/${r.id}`}>
+        {header:'구독과 비용',cell:r => <div className={s.rowLink}>
           <strong>{planName(r.plan)}</strong><small>{r.email}</small>
           <small>{cycle(r)} {money(r.cost,r.plan.currency)}</small>
-        </Link>},
+        </div>},
         {header:'공유와 일정',cell:r => <div className={s.rowMeta}>
           {shared(r)}<small>결제 {r.nextBill || '—'}</small><small>혜택 종료 {benefit(r)}</small>
         </div>},
@@ -104,7 +105,6 @@ export function Subscriptions() {
         { header:'공유',min:120,max:169,cell:shared },
         { header:'다음 결제일',min:110,max:211,cell:r => r.nextBill || '—' },
         { header:'혜택 종료일',min:110,max:188,cell:benefit },
-        { header:'동작',min:60,max:72,cell:r => <Link className={s.link} to={`/subscriptions/${r.id}`}>상세</Link> },
       ]}
       footer={<TablePagination page={page} size={size} totalElements={items.length} onPageChange={next => set({ ...view,page:next })} />} />
   </div>
@@ -133,7 +133,7 @@ export function SubscriptionDetail() {
   return <div className={s.page}>
     <div className={s.heading}>
       <div><h1>{planName(plan)}</h1><p className={s.muted}>{row.archived ? row.email :
-        <Link to={`/accounts/${row.accountId}`}>{row.email}</Link>} · {deals[row.deal]}</p></div>
+        <Link to={`/accounts/${row.accountId}`}>{row.email}</Link>} ({deals[row.deal]})</p></div>
       <div className={s.actions}>
         <Link className={s.secondary} to="/subscriptions">구독 목록</Link>
         <Link className={s.secondary} to={`/plans/${row.planId}/edit`}>요금제 보기</Link>
@@ -143,18 +143,18 @@ export function SubscriptionDetail() {
     {row.deleted && <p className={s.note}>관리 계정이 삭제되어 구독과 거래 이력만 남아 있습니다.</p>}
     {row.archived && !row.deleted && <p className={s.note}>보관한 계정의 구독입니다. 결제 일정과 알림은 구독의 실제 종료일을 따릅니다.</p>}
     {plan.workspace && !row.deleted && <Workspace key={row.id} row={row} />}
-    {row.deal !== 'regular' && <p className={s.note}>혜택 기한 {row.benefitEnd || '미확인'} · 일반 요금 연장을 가정하지 않습니다. 실제 갱신 설정은 결제처에서 확인하세요.</p>}
+    {row.deal !== 'regular' && <p className={s.note}>혜택 종료일은 {row.benefitEnd || '미확인'}입니다. 일반 요금 전환 여부는 결제처에서 확인하세요.</p>}
     <div className={s.split}>
       <div className={s.page}>
         <section className={s.panel}>
         <div className={s.heading}><h2>결제와 제공 기간</h2><StatusBadge>{shareLabel(row)}</StatusBadge></div>
         <dl className={s.values}>
           {plan.workspace && <div><dt>워크스페이스</dt><dd>{row.workspaceName}</dd></div>}
-          {row.tiers.map(t => <div key={t.id}><dt>{t.name}</dt><dd>{t.count}석 {plan.perSeat && ` · ${money(t.cost,plan.currency)} / 석`}</dd></div>)}
+          {row.tiers.map(t => <div key={t.id}><dt>{t.name}</dt><dd>{t.count}석 {plan.perSeat && `(좌석당 ${money(t.cost,plan.currency)})`}</dd></div>)}
           <div><dt>공유 방식</dt><dd>{modes[plan.mode]}</dd></div>
           <div><dt>구독 시작일</dt><dd>{row.start}</dd></div>
           <div><dt>확보한 이용일</dt><dd>{row.paidThrough}까지</dd></div>
-          <div><dt>다음 결제일</dt><dd>{row.nextBill || '미정'} · {row.cycle === 12 ? '매년':'매월'}</dd></div>
+          <div><dt>다음 결제일</dt><dd>{row.nextBill || '미정'} ({row.cycle === 12 ? '매년':'매월'})</dd></div>
           <div><dt>공급사 비용</dt><dd>{money(row.cost,plan.currency)}</dd></div>
           <div><dt>유지 계획</dt><dd>{row.maintainUntil || '미정'}</dd></div>
           <div><dt>실제 종료일</dt><dd>{row.endsOn || '미정'}</dd></div>
@@ -171,7 +171,7 @@ export function SubscriptionDetail() {
         </section>}
         <section className={s.panel}>
           <h2>구독 일정</h2>
-          {dates.map(d => <div key={d.id}><strong>{d.name} · {d.date}</strong><p className={s.muted}>{d.from}부터 표시</p></div>)}
+          {dates.map(d => <div key={d.id}><strong>{d.name} {d.date}</strong><p className={s.muted}>{d.from}부터 표시</p></div>)}
           {rules.error ? <Button onClick={() => rules.refetch()}>알림 다시 불러오기</Button> :
             rules.isPending ? <Skeleton width="65%" /> : !dates.length && <p>표시할 알림이 없습니다.</p>}
           <Link className={s.secondary} to="/settings/reminders">알림 설정</Link>

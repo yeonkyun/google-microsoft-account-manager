@@ -45,9 +45,9 @@ export function Assign({ ids, close }: { ids: Set<string>; close: () => void }) 
       : !profile ? <Link className={s.link} to="/profiles">먼저 프로필을 추가하세요</Link>
       : <>
         <SelectField label="대상 프로필" value={profile.id} onChange={e => setId(e.target.value)} disabled={busy}>
-          {data.map(p => <option key={p.id} value={p.id}>{kinds[p.kind]} · {p.name}</option>)}
+          {data.map(p => <option key={p.id} value={p.id}>{p.name} ({kinds[p.kind]})</option>)}
         </SelectField>
-        <p>선택 {ids.size}개 · 기존 배치 {ids.size-added.length}개 제외 · 추가 {added.length}개</p>
+        <p>선택한 {ids.size}개 중 {added.length}개 추가 (기존 배치 {ids.size-added.length}개 제외)</p>
         <details><summary>추가할 계정 번호 확인</summary><p>{added.join(', ') || '모두 배치되어 있습니다.'}</p></details>
         {failure && <p role="alert" className={s.error}>{failure.message}</p>}
         <Button disabled={!added.length} loading={busy} onClick={assign}>{added.length}개 배치</Button>
@@ -79,9 +79,8 @@ function Members({ profile, draft, edit }: { profile: Profile | undefined; draft
   const subscriptions = (m:Member) => m.plans.map(p => p.name).join(', ') || '구독 없음'
   const columns: TableColumn<Member>[] = [
       { header:'순서', min:52, max:64, cell:m => members.indexOf(m)+1 },
-      { header:'계정 이메일', min:190, max:461, cell:m =>
-        draft ? m.email : <Link to={`/accounts/${m.id}`}>{m.email}</Link> },
-      { header:'구독', min:draft ? 138 : 316, max:670, cell:m => {
+      { header:'계정 이메일', min:190, max:461, cell:m => m.email },
+      { header:'구독', min:draft ? 138 : 298, max:670, cell:m => {
         const plans = subscriptions(m)
         return <span title={plans}>{plans}</span>
       } },
@@ -95,10 +94,11 @@ function Members({ profile, draft, edit }: { profile: Profile | undefined; draft
       <Button size="small" variant="soft" aria-label={`${m.email} 배치 해제`} disabled={busy} onClick={() => change(i,0)}>해제</Button>
     </div>
   }
-  if (draft) columns.push({ header:'순서 변경 · 해제', min:172, max:192, cell:controls })
+  if (draft) columns.push({ header:'순서 변경 및 해제', min:172, max:192, cell:controls })
   return <DataTable title={profile?.name || '프로필 계정'} loading={!profile} loadingRows={10}
-    description={profile ? `${kinds[profile.kind]} · 계정 ${members.length}개` : ''}
-    hint={draft ? '· 변경 사항은 저장 후 적용됩니다.' : saved && <>· <span role="status">저장했습니다.</span></>}
+    description={profile ? `${kinds[profile.kind]} 프로필 (계정 ${members.length}개)` : ''}
+    hint={draft ? '저장 후 적용됩니다.' : saved && <span role="status">저장했습니다.</span>}
+    rowAction={draft ? undefined : m => ({to:`/accounts/${m.id}`,label:`${m.email} 상세`,title:`${m.email}\n${subscriptions(m)}`})}
     columns={columns} rows={members} emptyText="배치한 계정이 없습니다."
     cardColumns={draft ? [
       {header:'계정 순서 편집',cell:m => <>
@@ -107,9 +107,9 @@ function Members({ profile, draft, edit }: { profile: Profile | undefined; draft
         <div className={s.heading}><strong>{members.indexOf(m)+1}번</strong>{controls(m)}</div>
       </>},
     ] : [
-      {header:'계정과 구독',cell:m => <Link className={s.rowLink} to={`/accounts/${m.id}`}>
+      {header:'계정과 구독',cell:m => <div className={s.rowLink}>
         <strong>{m.email}</strong><small>{subscriptions(m)}</small>
-      </Link>},
+      </div>},
       {header:'상태와 순서',cell:m => <div className={s.rowMeta}>
         <AccountStatus status={m.accountStatus} /><small>{members.indexOf(m)+1}번</small>
       </div>},
@@ -151,12 +151,12 @@ export function Profiles() {
     </div>
     if (!current) return <p className={s.muted}>이 구분에 등록한 프로필이 없습니다.</p>
     if (compact) return <SelectField label="프로필 선택" compact value={current.id} disabled={!!draft} onChange={e => select(e.target.value)}>
-      {profiles.map(p => <option key={p.id} value={p.id}>{p.name} · {kinds[p.kind]} · 계정 {p.members.length}개</option>)}
+      {profiles.map(p => <option key={p.id} value={p.id}>{p.name} ({kinds[p.kind]}, 계정 {p.members.length}개)</option>)}
     </SelectField>
     return <div className={s.pickList}>
       {profiles.map(p => <button key={p.id} type="button" aria-pressed={p === current} disabled={!!draft}
         ref={p === current ? revealSelected : undefined}
-        onClick={() => select(p.id)}><span title={p.name}>{p.name}</span><small>{kinds[p.kind]} · {p.members.length}개</small></button>)}
+        onClick={() => select(p.id)}><span title={p.name}>{p.name}</span><small>{kinds[p.kind]} ({p.members.length}개)</small></button>)}
     </div>
   }
   return <div className={`${s.page} ${s.wide}`}>

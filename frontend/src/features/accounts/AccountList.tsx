@@ -63,6 +63,8 @@ export function AccountList() {
         setSelected(next)
       }} />
   }
+  const profileLabels = (row:Account) => row.positions.map(p => `${p.name} (${p.slot}번)`)
+  const subscriptions = (row:Account) => row.plans.map(p => p.name).join(', ') || '구독 없음'
   const columns: TableColumn<Account>[] = [
     {
       header: '계정 이메일', min: 231, max: 331,
@@ -70,8 +72,8 @@ export function AccountList() {
       cell: row => choice(row,tablet ? row.positions.map(p => p.name).join(', ') || '미배정' : undefined),
     },
     {
-      header: '프로필 · 순서', min: 112, max: 196, cell: row => {
-        const positions = row.positions.map(p => `${p.name} · ${p.slot}번`)
+      header: '프로필 순서', min: 112, max: 196, cell: row => {
+        const positions = profileLabels(row)
         const i = row.positions.findIndex(p => p.id === filters.profileId)
         return <span title={positions.join(', ')}>{positions[Math.max(0, i)] || '미배정'}
           {positions.length > 1 && ` +${positions.length - 1}`}</span>
@@ -82,22 +84,22 @@ export function AccountList() {
       sort: sort === 'accountStatus' ? 'ascending' : undefined,
       cell: row => <AccountStatus status={row.accountStatus} />,
     },
-    { header: '구독 요금제', min: 145, max: 244, cell: row => row.plans.map(p => p.name).join(', ') || '구독 없음' },
+    { header: '구독 요금제', min: 145, max: 244, cell: subscriptions },
     { header: '자리 사용', min: 74, max: 110, cell: row => row.capacity ? `${row.used} / ${row.capacity}` : '—' },
     { header: '신규 배정', min: 72, max: 104, cell: row => row.allowNew ? '허용' : '중지' },
-    { header: '관리', min: 50, max: 74, align: 'right', cell: row =>
-      <Link className={s.link} aria-label={`${row.email} 상세`} to={`/accounts/${row.id}?${params}`}>상세</Link> },
   ]
   return (
     <>
     {assigning && <Assign ids={selected} close={() => assign(false)} />}
     <DataTable title="계정 관리" heading="h1" summary rows={rows}
+      rowAction={row => ({to:`/accounts/${row.id}?${params}`,label:`${row.email} 상세`,
+        title:[row.email,profileLabels(row).join(', '),subscriptions(row)].filter(Boolean).join('\n')})}
       cardColumns={[
         {header:'계정 이메일',cell:row => choice(row,<AccountCaption account={row} profile={filters.profileId} />)},
-        ...columns.filter(c => c.header === '상태' || c.header === '관리'),
+        ...columns.filter(c => c.header === '상태'),
       ]}
-      columns={tablet ? columns.filter(col => !['프로필 · 순서', '신규 배정'].includes(col.header)) : columns}
-      description={`${platform.name} 계정 ${data?.totalAccounts ?? '…'}개 · 프로필 미배정 ${data?.unassigned ?? '…'}개`}
+      columns={tablet ? columns.filter(col => !['프로필 순서', '신규 배정'].includes(col.header)) : columns}
+      description={`${platform.name} 계정 ${data?.totalAccounts ?? '…'}개 (프로필 미배정 ${data?.unassigned ?? '…'}개)`}
       tools={<>
         {selected.size > 0 && <Button variant="secondary" onClick={() => setSelected(new Set())}>
           {selected.size}개 선택 해제</Button>}
@@ -108,7 +110,7 @@ export function AccountList() {
         <Link className={s.primary} to={`/accounts/new?${params}`}>계정 등록</Link>
       </>}
       filters={<>
-        <TextField type="search" compact label="계정 검색" placeholder="이메일·이름·메모"
+        <TextField type="search" compact label="계정 검색" placeholder="이메일, 이름, 메모"
           value={filters.query} onChange={e => filter({ query: e.currentTarget.value })} />
         <SelectField compact label="상태" value={filters.status} onChange={e => filter({ status: e.currentTarget.value })}>
           <option value="">전체 상태</option>

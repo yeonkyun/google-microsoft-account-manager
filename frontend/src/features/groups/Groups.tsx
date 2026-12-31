@@ -54,7 +54,7 @@ function GroupDialog({ group:initial,close }: { group?:Group; close:() => void }
         <p className={s.muted}>등록한 자리와 겹치지 않는 외부 구성원과 초대 수를 입력하세요. 없으면 0, 모르면 비워 두세요.</p>
         <h2>연결할 구독</h2>
         {available?.map(row => <label className={s.check} key={row.id}>
-          {planName(row.plan)} · {row.sharing ? '공유 중':'공유 꺼짐'}
+          {planName(row.plan)} ({row.sharing ? '공유 중':'공유 꺼짐'})
           <input type="checkbox" name="subscriptions" value={row.id} defaultChecked={group?.subscriptionIds.includes(row.id)} />
         </label>)}
         {!available?.length && <p className={s.muted}>선택한 계정에 공유 가능한 구독이 없습니다.</p>}
@@ -89,7 +89,7 @@ export function Groups() {
     {editing && <GroupDialog group={group} close={() => open(false)} />}
     {group ? <>
       <div className={s.heading}>
-        <div><h1>{group.name}</h1><p className={s.muted}>{group.email} · {vacancies(group).reason}</p></div>
+        <div><h1>{group.name}</h1><p className={s.muted}>{group.email} ({vacancies(group).reason})</p></div>
         <div className={s.actions}>
           <Link className={s.secondary} to="/groups">그룹 목록</Link>
           {!group.archived && <Link className={s.secondary} to={`/accounts/${group.accountId}`}>계정 상세</Link>}
@@ -115,9 +115,10 @@ export function Groups() {
         <div><Metric label="초대 수락 대기" value={items.flatMap(occupied).filter(m => m.status === 'sent').length} unit="명" loading={isPending} /></div>
         <div><Metric label="가입 확인 필요" value={items.flatMap(occupied).filter(m => m.status === 'failed').length} unit="명" loading={isPending} /></div>
       </MetricGroup>
-      <DataTable title="그룹별 자리 현황" loading={isPending} rows={items} emptyText={data?.length ? '일치하는 그룹이 없습니다.':'등록한 그룹이 없습니다.'}
+      <DataTable title="그룹별 자리 현황" heading="hidden" loading={isPending} rows={items} emptyText={data?.length ? '일치하는 그룹이 없습니다.':'등록한 그룹이 없습니다.'}
+        rowAction={g => ({to:`/groups/${g.id}`,label:`${g.name} 상세`,title:`${g.name} (${g.email})\n${plans(g)}`})}
         filters={<>
-          <TextField type="search" label="그룹 검색" compact placeholder="그룹·계정·초대 메일" value={view.search} onChange={e => set({...view,search:e.target.value})} />
+          <TextField type="search" label="그룹 검색" compact placeholder="그룹, 계정, 초대 이메일" value={view.search} onChange={e => set({...view,search:e.target.value})} />
           <SelectField label="요금제" compact disabled={isPending} value={view.plan} onChange={e => set({...view,plan:e.target.value})}>
             <option value="">모든 요금제</option>
             {Array.from(new Map(all.flatMap(g => g.subscriptions).map(s => [s.planId,planName(s.plan)])),([id,name]) => <option key={id} value={id}>{name}</option>)}
@@ -127,9 +128,9 @@ export function Groups() {
           </SelectField>
         </>}
         cardColumns={[
-          {header:'그룹과 공유 요금제',cell:g => <Link className={s.rowLink} to={`/groups/${g.id}`}>
+          {header:'그룹과 공유 요금제',cell:g => <div className={s.rowLink}>
             <strong>{g.name}</strong><small>{g.email}</small><small>{plans(g)}</small>
-          </Link>},
+          </div>},
           {header:'배정과 자리 사용',cell:g => <div className={s.rowMeta}>
             {badge(g)}<small>사용 {occupied(g).length} / {g.capacity}석</small>
           </div>},
@@ -140,7 +141,6 @@ export function Groups() {
           {header:'공유 요금제',min:174,max:354,cell:plans},
           {header:'자리 사용',min:130,max:190,cell:g => <><meter value={occupied(g).length} max={g.capacity} aria-label="내부 자리 사용" /> {occupied(g).length} / {g.capacity}</>},
           {header:'신규 배정',min:140,max:220,cell:badge},
-          {header:'동작',min:58,max:72,cell:g => <Link className={s.link} to={`/groups/${g.id}`}>상세</Link>},
         ]} />
     </>}
   </div>
