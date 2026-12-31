@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
 import { Link } from '../../app/links'
 import { useCollection } from '../../app/useCollection'
 import { useSave } from '../../app/useSave'
@@ -23,6 +23,7 @@ import { balance } from './refunds'
 
 export function BuyerPage() {
   const {id} = useParams()
+  const {state} = useLocation()
   const {data,isPending,error,refetch} = useCollection<Buyer>('/buyers')
   const groups = useCollection<Group>('/groups')
   const [edit,set] = useState<'add'|'memo'>()
@@ -55,7 +56,7 @@ export function BuyerPage() {
       <div className={s.page}><LoadingPanel title="연락처" /><LoadingPanel title="최근 활동" /></div>
     </div>
   </div>
-  const back = <Link to="/buyers" className={s.secondary}>구매자 목록</Link>
+  const back = <Link to={state?.activeBuyers ? '/buyers?show=active':'/buyers'} className={s.secondary}>구매자 목록</Link>
   if (!buyer) return <p>구매자를 찾을 수 없습니다. {back}</p>
   const seats = buyer.seats.map(seat => {
     const group = groups.data?.find(g => g.id === seat.groupId)
