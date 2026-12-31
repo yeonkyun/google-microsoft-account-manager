@@ -721,6 +721,39 @@ test('작은 화면에서 프로필 계정은 순서와 구독을 유지하고 �
   await expect(page.getByRole('link',{name:'계정 수정'})).toBeVisible()
 })
 
+test('빈 날짜와 선택한 날짜를 구분하고 창 크기 변경과 초기화 후에도 값이 일치한다',async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await story(page,'activity--history')
+  const start = page.getByLabel('시작일',{exact:true})
+  const end = page.getByLabel('종료일',{exact:true})
+  const unset = page.getByText('미설정',{exact:true})
+  await expect(start).toHaveValue('')
+  await expect(unset).toHaveCount(2)
+  await start.fill('2026-07-11')
+  await expect(unset).toHaveCount(1)
+  await end.fill('2026-07-31')
+  await expect(unset).toHaveCount(0)
+  for (const width of [390,430,320,768,820,900,960,1920]) {
+    await page.setViewportSize({width,height:844})
+    await expect(start).toHaveValue('2026-07-11')
+    await expect(end).toHaveValue('2026-07-31')
+    const top = await start.evaluate(el => el.getBoundingClientRect().top)
+    const next = await end.evaluate(el => el.getBoundingClientRect().top)
+    if (width===320) expect(next-top).toBeGreaterThan(44)
+    else expect(next).toBe(top)
+    if (width>=768) {
+      const reset = page.getByRole('button',{name:'초기화'})
+      expect(await reset.evaluate(el => el.getBoundingClientRect().top)).toBe(top)
+    }
+  }
+  await end.fill('')
+  await expect(unset).toHaveCount(1)
+  await page.getByRole('button',{name:'초기화'}).click()
+  await expect(start).toHaveValue('')
+  await expect(end).toHaveValue('')
+  await expect(unset).toHaveCount(2)
+})
+
 test('모바일 열람 기록은 날짜, 작업자와 대상을 같은 행에 유지한다',async ({page}) => {
   await page.setViewportSize({width:1920,height:945})
   await story(page,'activity--history')

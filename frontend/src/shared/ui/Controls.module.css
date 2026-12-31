@@ -59,6 +59,8 @@
   letter-spacing: -0.15px;
 }
 .field label { margin-bottom: var(--space-8); }
+.dateLabel { display: flex; gap: var(--space-8); }
+.dateLabel > span { flex: none; color: var(--orbit-muted); font-size: 12px; font-weight: 400; }
 .field > span { margin-top: var(--space-4); color: var(--orbit-muted); overflow-wrap: anywhere; }
 .field > [role="alert"] { color: var(--orbit-red); }
 .field input, .field select {

@@ -21,6 +21,8 @@ function Field({ label, hint, error, compact, ...control }: FieldProps & (
   const generatedId = useId()
   const props = 'input' in control ? control.input : 'select' in control ? control.select : control.textarea
   const id = props.id ?? generatedId
+  const title = <label htmlFor={id}>{label}{props.required && <span aria-hidden="true"> *</span>}</label>
+  const emptyDate = 'input' in control && control.input.type === 'date' && control.input.value === '' && !compact
   const message = error || hint
   const description = [props['aria-describedby'], message && `${id}-message`].filter(Boolean).join(' ')
   const attributes = {
@@ -31,9 +33,7 @@ function Field({ label, hint, error, compact, ...control }: FieldProps & (
 
   return (
     <div className={styles.field} data-field data-compact={compact || undefined}>
-      <label htmlFor={id}>
-        {label}{props.required && <span aria-hidden="true"> *</span>}
-      </label>
+      {emptyDate ? <div className={styles.dateLabel}>{title}<span aria-hidden="true">미설정</span></div> : title}
       {'input' in control
         ? <input {...control.input} {...attributes} />
         : 'select' in control ? <select {...control.select} {...attributes} />

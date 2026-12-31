@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import preview from '../../.storybook/preview'
 import { TextField } from '../shared/ui/Field'
 
@@ -19,4 +20,13 @@ export const ReadOnly = meta.story({
 export const Search = meta.story({
   name: '목록 검색',
   args: { label: '구매자 검색', type: 'search', placeholder: '닉네임 또는 이메일 검색', compact: true, required: false },
+})
+
+export const OptionalDate = meta.story({
+  name: '날짜 선택과 지우기',
+  args: { label: '종료일', type: 'date', required: false },
+  render: function DateInput(args) {
+    const [value,setValue] = useState('')
+    return <TextField {...args} value={value} onChange={event => setValue(event.target.value)} />
+  },
 })
