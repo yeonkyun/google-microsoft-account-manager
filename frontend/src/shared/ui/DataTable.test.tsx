@@ -13,6 +13,18 @@ const props = {
   ],
 }
 
+test('페이지 제목은 표 밖에, 부분 목록의 제목은 패널 안에 두고 표 이름을 연결한다', () => {
+  const view = render(<DataTable {...props} heading="h1" loading filters={<input type="search" />} />)
+  const panel = () => screen.getByRole('table', { name: props.title }).closest('section')
+  const heading = screen.getByRole('heading', { level: 1, name: props.title })
+  expect(panel()?.contains(heading)).toBe(false)
+  expect(panel()?.contains(screen.getByRole('searchbox'))).toBe(true)
+  view.rerender(<DataTable {...props} heading="h1" rows={[]} />)
+  expect(screen.getByRole('heading')).toBe(heading)
+  view.rerender(<DataTable {...props} />)
+  expect(panel()?.contains(screen.getByRole('heading', { level: 2, name: props.title }))).toBe(true)
+})
+
 test('표와 열에 이름이 있고 긴 원문과 열 순서를 유지한다', () => {
   render(<DataTable {...props} />)
   const table = within(screen.getByRole('table', { name: props.title }))

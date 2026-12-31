@@ -21,10 +21,10 @@
   padding: var(--space-8) var(--inset);
 }
 .list header { justify-content: space-between; min-height: 76px; }
-.list :is(h1,h2) { margin: 0; font-size: 24px; line-height: 32px; letter-spacing: -0.6px; }
-.list h2 { font-size: 18px; line-height: 26px; font-weight: 600; }
+.list h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -0.6px; }
 .list header p, .notice { margin: 3px 0 0; font-size: 13px; line-height: 19px; color: var(--orbit-muted); }
 .filters { padding-block: 0 var(--space-16); }
+.list > :is(.filters,.toolbar):first-child { padding-top: var(--space-16); }
 .toolbar .filters { flex: 1; min-width: 0; padding: 0; }
 .filters:has(input[type="date"]) { align-items: end; }
 .filters:has(input[type="date"]) > button { min-height: 44px; }
@@ -219,14 +219,8 @@
   .list > .filters > :has(input[type="search"]) { flex-basis: 176px; }
 }
 @media (max-width: 767px) {
-  .list h1 { font-size: 22px; line-height: 30px; }
   .list header { padding-block: var(--space-12); }
-  .list header:has(> div > h1):has(> :is(a,button)) > div:first-child {
-    flex: 1;
-    min-width: 0;
-    word-break: keep-all;
-    overflow-wrap: anywhere;
-  }
+  .list > :is(.filters,.toolbar):first-child { padding-top: var(--space-12); }
   .filters { padding-bottom: var(--space-12); }
   .toolbar { padding-bottom: var(--space-12); }
   .tools { flex-wrap: wrap; }

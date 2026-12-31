@@ -38,6 +38,7 @@ export const Paid = meta.story({
   },
 })
 export const List = meta.story({ name:'구매자 목록',render:() => <Demo path="/buyers" /> })
+export const ListLoading = meta.story({ name:'구매자 목록 불러오는 중',render:() => <Demo path="/buyers" loading /> })
 export const LostResponse = meta.story({
   name:'선입금 등록 후 응답이 끊긴 경우', render:() => <Demo path="/buyers/new" failure="lost" />,
   play:async context => {
