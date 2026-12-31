@@ -22,11 +22,38 @@ import {type Buyer,currentTerms,matches} from '../buyers/model'
 import {SearchField} from './SearchField'
 import d from './Search.module.css'
 
-export function SearchBox({submit}:{submit:(text:string)=>void}) {
-  const {pathname} = useLocation()
+// 주소와 브라우저 이력에는 검색어를 쓰지 않고 현재 플랫폼의 메모리에서만 찾는다.
+export function useSearchQuery() {
+  const {platform,views} = usePlatform()
+  const {pathname,key} = useLocation()
+  const entry = `${platform.id}:search:${key}`
+  const [latest,setLatest] = useState('')
+  const saved = views.get(entry)
+  const query = typeof saved === 'string' ? saved : latest
+  useLayoutEffect(() => {
+    if (pathname !== '/search') return
+    views.set(entry,query)
+    setLatest(query)
+  },[entry,pathname,query,views])
+  function submit(text:string) {
+    if (pathname === '/search') views.set(entry,text)
+    setLatest(text)
+  }
+  return {query,submit}
+}
+
+export function SearchBox({query,submit}:{query:string;submit:(text:string)=>void}) {
+  const {pathname,key} = useLocation()
   const navigate = useNavigate()
   const box = useRef<HTMLInputElement>(null)
+  const focusOnOpen = useRef(false)
   const visible = ['/', '/search'].includes(pathname)
+  useLayoutEffect(() => {
+    if (pathname === '/search' && focusOnOpen.current) {
+      focusOnOpen.current = false
+      box.current?.select()
+    }
+  },[pathname])
   useEffect(() => {
     function focus(event:KeyboardEvent) {
       const command = event.metaKey || event.ctrlKey
@@ -35,8 +62,8 @@ export function SearchBox({submit}:{submit:(text:string)=>void}) {
       if (!command && document.activeElement?.closest('input,textarea,select,[contenteditable]')) return
       event.preventDefault()
       if (box.current?.offsetWidth) return box.current.select()
+      focusOnOpen.current = true
       navigate('/search')
-      requestAnimationFrame(() => box.current?.select())
     }
     window.addEventListener('keydown',focus)
     return () => window.removeEventListener('keydown',focus)
@@ -44,7 +71,7 @@ export function SearchBox({submit}:{submit:(text:string)=>void}) {
   const today = day()
   return <>
     <search className={d.search} data-show={visible}>
-      <SearchField box={box} submit={value => {
+      <SearchField key={pathname === '/search' ? key : undefined} initial={query} box={box} submit={value => {
         submit(value)
         if (value && pathname !== '/search') navigate('/search')
       }} />
@@ -70,8 +97,10 @@ const columns:TableColumn<Buyer>[] = [
 function ResultsTable({query}:{query:string}) {
   const tablet = useViewport() === 'tablet'
   const {platform,views} = usePlatform()
+  const {key} = useLocation()
+  const scrollKey = `${platform.id}:resultsScroll:${key}`
   const {request} = useSession()
-  const [view,set] = useView('results',{query,page:1,account:1,expanded:''})
+  const [view,set] = useView(`results:${key}`,{query,page:1,account:1,expanded:''})
   const state = view.query === query ? view:{query,page:1,account:1,expanded:''}
   const {account,expanded,page} = state
   const {data,error,refetch,isPending} = useCollection<Buyer>('/buyers')
@@ -79,15 +108,22 @@ function ResultsTable({query}:{query:string}) {
   const accounts = useQuery({
     queryKey:['accounts',input],queryFn:() => request<Results>('/accounts/search',input),
   })
-  const [restore] = useState(() => view.query === query && views.get('resultsScroll'))
+  const [restore] = useState(() => view.query === query && views.get(scrollKey))
   useLayoutEffect(() => {
     if (isPending || accounts.isPending) return
-    const frame = requestAnimationFrame(() => window.scrollTo(0,Number(restore) || 0))
+    // 모바일에서 화면을 떠날 때 검색창이 먼저 사라져 맨 아래 스크롤 위치가 바뀐다.
+    let position = Number(restore) || 0
+    const remember = () => { position = window.scrollY }
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo(0,position)
+      window.addEventListener('scroll',remember)
+    })
     return () => {
       cancelAnimationFrame(frame)
-      views.set('resultsScroll',window.scrollY)
+      window.removeEventListener('scroll',remember)
+      views.set(scrollKey,position)
     }
-  },[views,isPending,accounts.isPending,restore])
+  },[views,isPending,accounts.isPending,restore,scrollKey])
   if (error || accounts.error) return <PageNotice><Retry message="검색에 실패했습니다." onClick={() => {
     void refetch(); void accounts.refetch()
   }}>다시 검색</Retry></PageNotice>

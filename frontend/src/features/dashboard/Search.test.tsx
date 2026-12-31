@@ -1,15 +1,56 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
-import { afterEach, expect, test } from 'vitest'
+import { MemoryRouter, useNavigate } from 'react-router'
+import { afterEach, expect, test, vi } from 'vitest'
 import { App } from '../../app/App'
 import { Session } from '../../app/Session'
 import { createDemo } from '../../demo/server'
 import type { Transport } from '../../shared/http/request'
 import { Demo } from '../../stories/Demo'
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 const input = () => screen.findByRole<HTMLInputElement>('searchbox',{name:'통합 검색'})
 const suggestions = () => screen.queryByRole('listbox',{name:'추천 검색어'})
+
+function HistoryControls() {
+  const navigate = useNavigate()
+  return <><button type="button" onClick={() => navigate(-1)}>뒤로</button>
+    <button type="button" onClick={() => navigate(1)}>앞으로</button></>
+}
+
+test('뒤로 가면 해당 검색어와 펼친 구매자를 복원하고 다시 앞으로 가도 지운 검색어는 비어 있다',async () => {
+  vi.stubGlobal('scrollTo',vi.fn())
+  render(<MemoryRouter><HistoryControls /><Session send={createDemo()} demo><App /></Session></MemoryRouter>)
+  async function find(value:string) {
+    fireEvent.change(await input(),{target:{value}})
+    fireEvent.click(screen.getByRole('button',{name:'검색 실행'}))
+    await screen.findByRole('heading',{name:`‘${value}’ 검색 결과`})
+  }
+  const move = (name:string) => fireEvent.click(screen.getByRole('button',{name}))
+  const summary = () => screen.findByRole('button',{name:/하늘.*이서진.*요약/})
+  await find('하늘')
+  fireEvent.click(await summary())
+  fireEvent.click(screen.getByRole('link',{name:'홈으로 이동'}))
+  await find('orbit.002')
+  await screen.findByText('관리 계정 1개')
+  move('뒤로')
+  await screen.findByRole('heading',{name:'대시보드'})
+  move('뒤로')
+  await screen.findByRole('heading',{name:'‘하늘’ 검색 결과'})
+  expect((await input()).value).toBe('하늘')
+  expect((await summary()).getAttribute('aria-expanded')).toBe('true')
+  move('앞으로')
+  await screen.findByRole('heading',{name:'대시보드'})
+  move('앞으로')
+  await screen.findByText('관리 계정 1개')
+  expect((await input()).value).toBe('orbit.002')
+  fireEvent.change(await input(),{target:{value:''}})
+  await screen.findByText('검색어를 입력하세요.')
+  move('뒤로')
+  await screen.findByRole('heading',{name:'대시보드'})
+  move('앞으로')
+  await screen.findByText('검색어를 입력하세요.')
+  expect((await input()).value).toBe('')
+})
 
 test('첫 유효 입력 후 플랫폼 자료를 한 번만 조회하고 한글 조합과 공백은 검색하지 않는다',async () => {
   const api = createDemo()
