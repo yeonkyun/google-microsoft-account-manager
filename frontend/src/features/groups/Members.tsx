@@ -98,6 +98,15 @@ export function MemberDialog({ group, member, close, initial }: {
 export function Members({group}:{group:Group | undefined}) {
   const [selected,select] = useState<Member|'new'>()
   const [history,view] = useState(false)
+  const status = (m:Member) => <StatusBadge tone={m.status === 'joined' ? 'success' : 'neutral'}>{invitations[m.status]}</StatusBadge>
+  const sharing = (m:Member) => {
+    const labels = group?.subscriptions.filter(sub => sub.sharing)
+      .map(sub => sub.plan.mode === 'member' ? shares[m.access[sub.id] || 'unknown'] : '그룹 전체')
+    if (!labels?.length) return '—'
+    return labels.length > 1 && labels.every(label => label === labels[0])
+      ? `${labels[0]} · 구독 ${labels.length}개` : labels.join(', ')
+  }
+  const manage = (m:Member) => <Button aria-label={`${m.label} 관리`} variant="secondary" onClick={() => select(m)}>{history ? '이력':'관리'}</Button>
   const rows = !group ? [] : history ? group.members.filter(m => m.status === 'released') : occupied(group)
   return <>
     {group && selected && <MemberDialog group={group} member={selected === 'new' ? undefined:selected} close={() => select(undefined)} />}
@@ -106,14 +115,24 @@ export function Members({group}:{group:Group | undefined}) {
         <Button variant="secondary" disabled={!group} onClick={() => view(!history)}>{history ? '현재 명단':'반환 이력'}</Button>
         {!history && <Button disabled={!group || group.archived} onClick={() => select('new')}>구성원 기록</Button>}
       </div>}
+      cardColumns={[
+        {header:'자리와 구성원',cell:m => {
+          const info = <>
+            <strong>{m.label} · 자리 {m.slot}</strong>
+            <small>{m.email || '이메일 미등록'}</small>
+            <small>공유 · {sharing(m)}</small>
+          </>
+          return m.buyerId ? <Link to={`/buyers/${m.buyerId}`}>{info}</Link> : <div className={s.rowLink}>{info}</div>
+        }},
+        {header:'가입 상태와 관리',cell:m => <div className={s.rowMeta}>{status(m)}{manage(m)}</div>},
+      ]}
       columns={[
         {header:'자리',min:54,max:94,cell:m => m.slot},
         {header:'구성원',min:100,max:280,cell:m => m.buyerId ? <Link to={`/buyers/${m.buyerId}`}>{m.label}</Link>:m.label},
         {header:'초대 이메일',min:200,max:440,cell:m => m.email || '미등록'},
-        {header:'가입 상태',min:134,max:225,cell:m => <StatusBadge tone={m.status === 'joined' ? 'success' : 'neutral'}>{invitations[m.status]}</StatusBadge>},
-        {header:'공유 확인',min:122,max:210,cell:m => group?.subscriptions.filter(sub => sub.sharing)
-          .map(sub => sub.plan.mode === 'member' ? shares[m.access[sub.id] || 'unknown']:'그룹 전체').join(', ') || '—'},
-        {header:'동작',min:84,max:116,cell:m => <Button aria-label={`${m.label} 관리`} variant="secondary" onClick={() => select(m)}>{history ? '이력':'관리'}</Button>},
+        {header:'가입 상태',min:134,max:225,cell:status},
+        {header:'공유 확인',min:122,max:210,cell:sharing},
+        {header:'동작',min:84,max:116,cell:manage},
       ]} footer="초대 만료와 이용 종료는 별도로 기록합니다. 반환을 확인한 자리만 다시 배정합니다." />
   </>
 }

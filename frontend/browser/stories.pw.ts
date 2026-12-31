@@ -721,6 +721,59 @@ test('작은 화면에서 프로필 계정은 순서와 구독을 유지하고 �
   await expect(page.getByRole('link',{name:'계정 수정'})).toBeVisible()
 })
 
+test('모바일 요금제는 통화와 두 요금을 보여주고 행 전체에서 수정 화면을 연다',async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await story(page,'plans--catalog')
+  const table = page.getByRole('table',{name:'요금제',exact:true})
+  const row = table.locator('tbody tr').filter({hasText:'Google AI Pro (JPY)'}).first()
+  await expect(row).toBeVisible()
+  await expect(row).toContainText('2,900')
+  await expect(row).toContainText('4,800원')
+  await expect(row).toContainText('학생 혜택 종료')
+  await expect(row.getByRole('link')).toHaveCount(1)
+  const width = await row.evaluate(el => el.getBoundingClientRect().width)
+  await row.click({position:{x:width-12,y:12}})
+  await expect(page.getByRole('heading',{name:'요금제 수정'})).toBeVisible()
+  await expect(page.getByLabel('공급사 결제 통화')).toHaveValue('JPY')
+})
+
+test('좁은 화면에서 구성원과 보관 계정은 각 작업을 구분하고 해당 행의 창을 연다',async ({page}) => {
+  for (const [id,name,action,title] of [
+    ['groups--shared','구성원과 배정','하늘 관리','하늘 · 자리 1'],
+    ['plans--staff','구성원과 초대','서연 수정','서연 · 구성원 수정'],
+    ['accounts--archive','보관함','복원','이 계정을 복원할까요?'],
+  ]) {
+    await page.setViewportSize({width:320,height:844})
+    await story(page,id)
+    const table = page.getByRole('table',{name,exact:true})
+    const row = table.locator('tbody tr:not([data-state=loading])').first()
+    await expect(row).toBeVisible()
+    await expect(table.getByRole('columnheader',{name:'동작'})).toHaveCount(0)
+    if (id==='groups--shared') await expect(row).toContainText('그룹 전체 · 구독 2개')
+    if (id==='plans--staff') {
+      await expect(row.getByRole('button',{name:'서연 이메일 복사'})).toBeVisible()
+      expect(await row.getByText('team1@example.invalid').evaluate(node =>
+        node.scrollWidth<=node.clientWidth || getComputedStyle(node).textOverflow==='ellipsis'
+      )).toBe(true)
+    }
+    for (const width of [320,390,430,820]) {
+      await page.setViewportSize({width,height:844})
+      await expect(row.getByRole('button',{name:action})).toBeVisible()
+      expect(await row.locator('a,button').evaluateAll(nodes => nodes.every(el => {
+        const r = el.getBoundingClientRect()
+        return r.height>=44 && r.width>=44 && r.right<=innerWidth && r.left>=0
+      }))).toBe(true)
+    }
+    await row.getByRole('button',{name:action}).click()
+    await expect(page.getByRole('dialog',{name:title})).toBeVisible()
+    if (id==='accounts--archive') {
+      await page.keyboard.press('Escape')
+      await row.getByRole('button',{name:'영구 삭제'}).click()
+      await expect(page.getByRole('dialog',{name:'저장한 계정 정보를 삭제할까요?'})).toBeVisible()
+    }
+  }
+})
+
 test('모바일에서 조회가 끝나도 첫 필터와 다음 알림 패널, 입금자명의 위치가 유지된다',async ({page}) => {
   for (const [id,target] of [
     ['plans--reminders',page.getByRole('heading',{name:'운영 계정의 구독 알림'})],
