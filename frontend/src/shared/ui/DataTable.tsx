@@ -12,7 +12,7 @@ export type TableColumn<Row> = {
   header: string
   min: number
   max: number
-  align?: 'right'
+  align?: 'center' | 'right'
   sort?: 'ascending' | 'descending'
   cell: (row: Row) => ReactNode
 }
@@ -59,6 +59,7 @@ type TableProps<Row extends { id: string | number }> = {
   cardColumns?: readonly CardColumn<Row>[]
   rows: readonly Row[]
   details?: {
+    label?: (row: Row) => string
     openId: Row['id'] | null
     onChange: (id: Row['id'] | null) => void
     render: (row: Row) => ReactNode
@@ -168,7 +169,7 @@ export function DataTable<Row extends { id: number | string }>({
                   {cells.map(({ header, style, cell }, index) => (
                     <td key={header} style={style}>
                       {details && index === 0 ? (
-                        <button className={styles.disclosure} type="button" aria-expanded={open}
+                        <button className={styles.disclosure} type="button" aria-label={details.label?.(row)} aria-expanded={open}
                           aria-controls={open ? detailId : undefined}
                           onClick={() => details.onChange(open ? null : row.id)}>
                           <img src={open ? openIcon : closedIcon} alt="" />

@@ -382,7 +382,7 @@ class CashDashboardTest {
         assertEquals(4, tasks.size());
         assertEquals("환불 접수", tasks.get(0).get("category").asString());
         assertEquals(path, tasks.get(0).get("path").asString());
-        assertEquals("바다 (" + list("buyers").get(0).get("number").asString() + ")", tasks.get(0).get("target").asString());
+        assertEquals("바다", tasks.get(0).get("target").asString());
         assertEquals("초과 입금 반환 (2025-12-01 입금분)", tasks.get(0).get("detail").asString());
         assertEquals("미배정 입금", tasks.get(1).get("category").asString());
         assertTrue(tasks.get(1).get("detail").asString().contains("2,400원"));

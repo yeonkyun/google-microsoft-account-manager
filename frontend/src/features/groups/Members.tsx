@@ -126,11 +126,11 @@ export function Members({group}:{group:Group | undefined}) {
         {header:'가입 상태',cell:status},
       ]}
       columns={[
-        {header:'자리',min:54,max:94,cell:m => m.slot},
+        {header:'자리',min:54,max:94,align:'center',cell:m => m.slot},
         {header:'구성원',min:100,max:280,cell:m => m.buyerId ? <Link to={`/buyers/${m.buyerId}`}>{m.label}</Link>:m.label},
         {header:'초대 이메일',min:200,max:440,cell:m => m.email || '미등록'},
-        {header:'가입 상태',min:134,max:225,cell:status},
-        {header:'공유 확인',min:122,max:210,cell:sharing},
+        {header:'가입 상태',min:134,max:225,align:'center',cell:status},
+        {header:'공유 확인',min:122,max:210,align:'center',cell:sharing},
       ]} footer="초대 만료와 이용 종료는 별도로 기록합니다. 반환을 확인한 자리만 다시 배정합니다." />
   </>
 }

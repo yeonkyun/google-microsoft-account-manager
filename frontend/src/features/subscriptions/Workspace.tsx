@@ -80,12 +80,12 @@ export function Workspace({row}:{row:Subscription}) {
       ]}
       columns={[
         {header:'구성원',min:96,max:200,cell:m => m.label},
-        {header:'역할',min:90,max:180,cell:m => m.role},
+        {header:'역할',min:90,max:180,align:'center',cell:m => m.role},
         {header:'이메일',min:210,max:400,cell:email},
-        {header:'가입 상태',min:110,max:190,cell:status},
-        {header:'좌석 등급',min:102,max:192,cell:tier},
-        {header:'공급사 점유',min:104,max:186,cell:provider},
-        {header:'내부 배정',min:106,max:186,cell:internal},
+        {header:'가입 상태',min:110,max:190,align:'center',cell:status},
+        {header:'좌석 등급',min:102,max:192,align:'center',cell:tier},
+        {header:'공급사 점유',min:104,max:186,align:'center',cell:provider},
+        {header:'내부 배정',min:106,max:186,align:'center',cell:internal},
       ]} footer="내부 배정에는 대기 중인 유료 좌석도 포함합니다. 팀 좌석은 구매자 배정 후보에서 제외됩니다." />
   </>
 }

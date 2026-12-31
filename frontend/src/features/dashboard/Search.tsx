@@ -61,7 +61,7 @@ export function SearchBox({submit}:{submit:(text:string)=>void}) {
 }
 
 const columns:TableColumn<Buyer>[] = [
-  {header:'구매자',min:140,max:182,cell:b => <><strong>{b.contacts[0].value}</strong><small>{b.number}</small></>},
+  {header:'구매자',min:140,max:182,cell:b => <strong>{b.contacts[0].value}</strong>},
   {header:'기본 연락처',min:132,max:185,cell:b => b.contacts[0].channel},
   {header:'입금자명',min:95,max:144,cell:b => b.payer},
   {header:'초대 이메일',min:192,max:300,cell:b => b.seats.find(m => m.status !== 'released')?.email || '미등록'},
@@ -69,7 +69,7 @@ const columns:TableColumn<Buyer>[] = [
     const terms = currentTerms(b)
     return terms.length > 1 ? `${terms[0].name} 외 ${terms.length-1}건`:terms[0]?.name || '—'
   }},
-  {header:'가까운 만료일',min:119,max:160,cell:b => currentTerms(b)[0]?.end || '—'},
+  {header:'가까운 만료일',min:119,max:160,align:'center',cell:b => currentTerms(b)[0]?.end || '—'},
 ]
 
 function ResultsTable({query}:{query:string}) {
@@ -111,8 +111,8 @@ function ResultsTable({query}:{query:string}) {
     </div>
     <DataTable title="구매자" loading={isPending} columns={tablet ? tabletBuyers : columns} cardColumns={buyerCards} rows={buyers.slice((current-1)*8,current*8)}
       actions={<Link to="/buyers">구매자 목록 ›</Link>} emptyText="일치하는 구매자가 없습니다."
-      rowAction={b => ({to:`/buyers/${b.id}`,label:`${b.number} 상세 보기`})}
-      details={{openId:expanded,onChange:id => set({...state,expanded:id || ''}),render:b => <Summary buyer={b} />}}
+      rowAction={b => ({to:`/buyers/${b.id}`,label:`${b.contacts[0].value} 입금자 ${b.payer} 상세 보기`})}
+      details={{label:b => `${b.contacts[0].value} 입금자 ${b.payer} 요약`,openId:expanded,onChange:id => set({...state,expanded:id || ''}),render:b => <Summary buyer={b} />}}
       footer={<TablePagination page={current} size={8} totalElements={buyers.length}
         onPageChange={page => set({...state,page,expanded:''})} />} />
     <DataTable title="관리 계정" actions={<Link to="/accounts">계정 목록 ›</Link>} loading={accounts.isPending} rows={accounts.data?.items || []}
@@ -130,7 +130,7 @@ function ResultsTable({query}:{query:string}) {
         {header:'브라우저 프로필',min:132,max:190,cell:a => a.positions.map(p => p.name).join(', ') || '미배치'},
         {header:'구독 요금제',min:152,max:258,cell:a => <span title={names(a)}>{names(a)}</span>},
         {header:'일치한 메모',min:166,max:325,cell:a => a.memo?.toLowerCase().includes(query.toLowerCase()) ? a.memo:'—'},
-        {header:'마지막 상태',min:108,max:160,cell:a => <AccountStatus status={a.accountStatus} />},
+        {header:'마지막 상태',min:108,max:160,align:'center',cell:a => <AccountStatus status={a.accountStatus} />},
       ]} footer={<TablePagination page={account} size={8} totalElements={total} onPageChange={account => set({...state,account})} />} />
   </div>
 }

@@ -267,7 +267,7 @@ test('대시보드 미리보기 행이 채워져도 할 일과 입출금 패널�
   }
 })
 
-test('대시보드에서 할 일의 이메일과 설명이 한 줄씩 보이고 두 열의 하단이 맞는다',async ({page}) => {
+test('대시보드에서 할 일은 한 줄로 표시하고 설명과 두 열의 하단을 유지한다',async ({page}) => {
   await story(page,'dashboard--default')
   const tasks = page.getByRole('table',{name:'오늘 할 일'})
   const supply = page.getByRole('heading',{name:'상품별 배정 후보'}).locator('../..')
@@ -279,8 +279,9 @@ test('대시보드에서 할 일의 이메일과 설명이 한 줄씩 보이고 
     await page.setViewportSize({width,height:width === 1920 ? 945 : 958})
     await expect.poll(async () => {
       const fits = await row.locator('strong').evaluate(a => a.scrollWidth <= a.clientWidth + 1)
-      const lines = await tasks.locator('tbody td:nth-last-child(2) small').evaluateAll(nodes =>
-        nodes.length === 5 && nodes.every(el => el.scrollWidth <= el.clientWidth + 1 && el.clientHeight <= 20))
+      const lines = await tasks.locator('tbody strong').evaluateAll(nodes =>
+        nodes.length === 5 && nodes.every(el => el.scrollWidth <= el.clientWidth + 1 && el.clientHeight <= 24
+          && (el.closest('[data-condensed]') || !el.nextElementSibling)))
       const edges = (el:Element) => el.getBoundingClientRect()
       const left = await (width >= 1280 ? supply : tasks.locator('..')).evaluate(edges)
       const right = await ledger.evaluate(edges)
@@ -295,7 +296,8 @@ test('할 일 행에서는 이메일 대신 행 전체를 강조하고 날짜 �
     await page.setViewportSize({width:1440,height:958})
     await story(page,name)
     const tasks = page.getByRole('table',{name:'오늘 할 일'})
-    const row = tasks.locator('tbody tr').filter({hasText:'orbit.003@'}).filter({hasText:'계정 상태 확인'})
+    const row = tasks.locator('tbody tr').filter({hasText:'orbit.003@'}).filter({has:page.getByRole('link',{name:/계정 상태 확인/})})
+    await expect(row.getByRole('link')).toHaveAttribute('title',/계정 상태 확인/)
     const text = row.locator('strong')
     await expect(text).toBeVisible()
     const color = await row.evaluate(el => getComputedStyle(el).color)
@@ -1243,22 +1245,29 @@ test('구매자 목록에서는 입금자와 구독을 확인하고 행 전체�
   await search.fill('하늘')
   await expect(count).toHaveText(/^전체 \d+명 중 2명\s*$/)
   const table = page.getByRole('table',{name:'구매자 관리'})
-  const link = table.getByRole('link',{name:/하늘.*00127/})
-  const row = table.getByRole('row').filter({has:page.getByRole('link',{name:/하늘.*00127/})})
+  const link = table.getByRole('link',{name:/하늘.*이서진/})
+  const row = table.getByRole('row').filter({has:page.getByRole('link',{name:/하늘.*이서진/})})
   for (const width of [1920,1280,1279,820,768,767,390,320]) {
     await page.setViewportSize({width,height:844})
     await expect(table.getByRole('link')).toHaveCount(2)
     await expect(table.getByRole('button')).toHaveCount(0)
     await expect(row).toContainText('이서진')
-    await expect(row).toContainText('구독 2건')
+    await expect(row).not.toContainText(/구독 \d+건|00127/)
+    const reset = page.getByRole('button',{name:'초기화'})
+    await expect.poll(() => reset.evaluate(el => el.clientWidth)).toBeLessThanOrEqual(96)
+    if (width === 1920) {
+      await expect(table.getByRole('columnheader',{name:'가까운 만료일'})).toHaveCSS('text-align','center')
+      await expect(row.getByRole('cell').nth(4)).toHaveCSS('text-align','center')
+    }
     await expect(table).toContainText('김지우')
     await expect(table).not.toContainText('상세 보기')
     await expect(table.getByRole('columnheader',{name:'동작'})).toHaveCount(0)
   }
   await row.scrollIntoViewIfNeeded()
-  const box = await row.getByText('구독 2건').evaluate(el => el.getBoundingClientRect())
+  const box = await row.getByRole('cell').last().evaluate(el => el.getBoundingClientRect())
   await page.mouse.click(box.x + box.width/2,box.y + box.height/2)
   await expect(page.getByRole('heading',{name:/입금자 이서진/})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'하늘 (00127)'})).toBeVisible()
   await page.getByRole('link',{name:'구매자 목록'}).click()
   await expect(search).toHaveValue('하늘')
   await checkLayout(page)
@@ -1276,7 +1285,7 @@ test('대시보드 이용 중인 구매자 목록에서 상세를 확인하고 �
 
 test('통합 검색에서는 구매자 요약을 계속 열고 닫을 수 있다',async ({page}) => {
   await story(page,'dashboard--search')
-  const selected = page.getByRole('button',{name:/하늘.*00127/})
+  const selected = page.getByRole('button',{name:/하늘.*이서진.*요약/})
   await expect(selected).toHaveAttribute('aria-expanded','true')
   for (const width of [1280,820,390]) {
     await page.setViewportSize({width,height:844})

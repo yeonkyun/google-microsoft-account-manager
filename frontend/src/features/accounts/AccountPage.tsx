@@ -100,7 +100,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
           {family.members.map(m => <div key={m.id}>
             <dt>자리 {m.slot}</dt>
             <dd className={s.actions}>
-              {m.buyerId ? <Link className={s.link} to={`/buyers/${m.buyerId}`}>{m.label}{m.number && ` (${m.number})`}</Link> : m.label}
+              {m.buyerId ? <Link className={s.link} to={`/buyers/${m.buyerId}`}>{m.label}</Link> : m.label}
               <span className={s.muted}>{invitations[m.status]}</span>
             </dd>
           </div>)}

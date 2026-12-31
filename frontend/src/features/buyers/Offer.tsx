@@ -110,8 +110,8 @@ export function Offer() {
           columns={[
             {header:'가족 그룹 관리 계정',min:212,max:350,cell:r => <RowChoice label={r.group.email} description={r.group.name}
               checked={selected?.id === r.id} radioGroup="candidate" disabled={!r.count} onChange={() => update({id:r.id})} />},
-            {header:'빈자리',min:72,max:98,cell:r => r.count ? `${r.count}석`:'—'},
-            {header:'첫 회차 종료',min:110,max:142,cell:r => r.price?.firstEnd || '—'},
+            {header:'빈자리',min:72,max:98,align:'center',cell:r => r.count ? `${r.count}석`:'—'},
+            {header:'첫 회차 종료',min:110,max:142,align:'center',cell:r => r.price?.firstEnd || '—'},
             {header:'차감액',min:90,max:136,align:'right',cell:r => r.count && r.price ? won(r.price.deduction):'—'},
             {header:'예상 금액',min:96,max:149,align:'right',cell:r => r.count && r.price ? won(r.price.amount):'—'},
             {header:'제공 조건',min:126,max:185,cell:r => <Link to={`/subscriptions/${r.id}`}>{r.reason}</Link>},

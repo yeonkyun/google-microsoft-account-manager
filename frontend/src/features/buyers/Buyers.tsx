@@ -44,62 +44,35 @@ export function Summary({buyer:b}:{buyer:Buyer | undefined}) {
     columns={[
       { header:'구독',min:145,max:340,cell:t => t.name },
       { header:'초대 이메일',min:195,max:350,cell:t => email(t.memberId) },
-      { header:'이용 기간',min:206,max:345,cell:t => `${t.start} ~ ${t.end}` },
-      { header:'상태',min:100,max:152,cell:status },
+      { header:'이용 기간',min:206,max:345,align:'center',cell:t => `${t.start} ~ ${t.end}` },
+      { header:'상태',min:100,max:152,align:'center',cell:status },
       { header:'이용료',min:100,max:150,align:'right',cell:t => won(t.amount) },
     ]} footer={`청구 합계 ${won(billed)}, 입금 합계 ${won(paid)}${returned ? `, 환불 합계 ${won(returned)}`:''}`} />
 }
 
-export const buyerCards:CardColumn<Buyer>[] = [
-  {header:'구매자',cell:b => <>
-    <span className={s.caption}><span><strong>{b.contacts[0].value}</strong></span><small>{b.number}</small></span>
-    <span className={s.caption}><span>{b.contacts[0].channel}</span></span>
-  </>},
-  {header:'가까운 만료일',cell:b => closest(b) || '이용 종료'},
-]
-
 const contact:TableColumn<Buyer> = { header:'기본 연락처',min:140,max:225,cell:b => b.contacts[0].channel }
-const payment:TableColumn<Buyer> = { header:'입금',min:88,max:144,cell:b => b.payments.some(p => !p.orderId && balance(p) > 0) ? <StatusBadge tone="warning">미배정</StatusBadge>
+const payment:TableColumn<Buyer> = { header:'입금',min:88,max:144,align:'center',cell:b => b.payments.some(p => !p.orderId && balance(p) > 0) ? <StatusBadge tone="warning">미배정</StatusBadge>
     :unpaid(b).length ? <StatusBadge tone="warning">대기</StatusBadge>:<StatusBadge tone="success">{b.payments.length ? '완료':'무료'}</StatusBadge> }
 
-export const tabletBuyers:TableColumn<Buyer>[] = [
-  { header:'구매자',min:132,max:274,cell:b => <><strong>{b.contacts[0].value}</strong><small>{b.number}</small></> },
-  contact,
-  { header:'가까운 만료일',min:120,max:185,cell:b => closest(b) || '이용 종료' },
-  payment,
-]
-
-function BuyerName({buyer:b,card=false}:{buyer:Buyer;card?:boolean}) {
-  const {value,channel} = b.contacts[0]
-  return <div className={s.rowLink}>
-    {card ? <>
-      <span className={s.caption}><span><strong>{value}</strong></span><small>{b.number}</small></span>
-      <small title={`입금자 ${b.payer} (${channel})`}><span className={styles.payerLabel}>입금자 </span>{b.payer} ({channel})</small>
-    </> : <><strong>{value}</strong><small>{b.number}</small></>}
-  </div>
-}
-
-function expiry(b:Buyer) {
-  const terms = currentTerms(b)
-  return <div className={styles.expiry}>{terms[0]?.end || '이용 종료'}<small>구독 {terms.length}건</small></div>
-}
-
 const buyerColumns:TableColumn<Buyer>[] = [
-  {header:'구매자',min:126,max:254,cell:b => <BuyerName buyer={b} />},
+  {header:'구매자',min:126,max:254,cell:b => <strong title={b.contacts[0].value}>{b.contacts[0].value}</strong>},
   {header:'입금자',min:90,max:160,cell:b => b.payer},
   {...contact,header:'연락 채널'},
   { header:'초대 이메일',min:205,max:357,cell:b => activeSeat(b)?.email || '미등록' },
-  {header:'가까운 만료일',min:120,max:185,cell:expiry},
+  {header:'가까운 만료일',min:120,max:185,align:'center',cell:b => closest(b) || '이용 종료'},
   payment,
-  { header:'초대 및 가입',min:132,max:194,cell:b => {
+  { header:'초대 및 가입',min:132,max:194,align:'center',cell:b => {
     const seat = activeSeat(b)
     return seat ? seat.email ? invitations[seat.status]:'이메일 미등록':'배정 없음'
   } },
 ]
-const compact = buyerColumns.filter(c => c.header !== '초대 이메일' && c.header !== '초대 및 가입')
-const cards:CardColumn<Buyer>[] = [
-  {header:'구매자',cell:b => <BuyerName buyer={b} card />},
-  {header:'가까운 만료일',cell:expiry},
+export const tabletBuyers = buyerColumns.filter(c => c.header !== '초대 이메일' && c.header !== '초대 및 가입')
+export const buyerCards:CardColumn<Buyer>[] = [
+  {header:'구매자',cell:b => <div className={s.rowLink}>
+    <strong>{b.contacts[0].value}</strong>
+    <small><span className={styles.payerLabel}>입금자 </span>{b.payer} ({b.contacts[0].channel})</small>
+  </div>},
+  {header:'가까운 만료일',cell:b => closest(b) || '이용 종료'},
 ]
 
 export function Buyers() {
@@ -135,15 +108,15 @@ export function Buyers() {
   return <div className={s.page}>
     <DataTable title="구매자 관리" heading="h1"
       description={data && rows.length < data.length ? `전체 ${data.length}명 중 ${rows.length}명` : `전체 ${rows.length}명`}
-      rowAction={b => ({to:`/buyers/${b.id}`,label:`${b.contacts[0].value} ${b.number} 상세`,
-        title:`${b.contacts[0].value} (${b.number})\n입금자 ${b.payer} (${b.contacts[0].channel})`,state:{activeBuyers:activeOnly}})}
+      rowAction={b => ({to:`/buyers/${b.id}`,label:`${b.contacts[0].value} 입금자 ${b.payer} 상세`,
+        title:`${b.contacts[0].value}\n입금자 ${b.payer} (${b.contacts[0].channel})`,state:{activeBuyers:activeOnly}})}
       tools={<>
         <ExportButton kind="buyers" rows={rows.map(b => ({id:b.id,label:`${b.contacts[0].value} (${b.number})`}))} />
         <Link className={s.secondary} to="/buyers/expiring">만료 예정</Link>
         <Link className={s.secondary} to="/quotes">배정 후보</Link>
         <Link className={s.primary} to="/buyers/new">구매자 등록</Link>
       </>}
-      rows={rows.slice((page-1)*size,page*size)} columns={tablet ? compact : buyerColumns} cardColumns={cards}
+      rows={rows.slice((page-1)*size,page*size)} columns={tablet ? tabletBuyers : buyerColumns} cardColumns={buyerCards}
       loading={isPending || channels.isPending || groups.isPending} emptyText={data?.length ? '일치하는 구매자가 없습니다.':'등록한 구매자가 없습니다.'}
       error={error || channels.error || groups.error ? {message:'구매자와 그룹, 채널 목록을 확인하세요.',retry:() => { void refetch(); void channels.refetch(); void groups.refetch() }}:undefined}
       filters={<>
@@ -158,7 +131,7 @@ export function Buyers() {
           <option value="waiting">입금 대기</option><option value="ended">이용 종료</option>
         </SelectField>
         <SelectField label="정렬" compact value={sort} onChange={e => change({sort:e.target.value})}>
-          <option value="number">번호순</option><option value="recent">최근 등록순</option><option value="expiry">만료 임박순</option>
+          <option value="number">등록순</option><option value="recent">최근 등록순</option><option value="expiry">만료 임박순</option>
         </SelectField>
         <Button variant="secondary" onClick={() => change(initial)}>초기화</Button>
       </>}

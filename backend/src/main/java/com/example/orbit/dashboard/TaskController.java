@@ -67,10 +67,10 @@ class TaskController {
     private void buyerTasks(List<Task> tasks, String provider, String today) {
         var targets = new HashMap<String, String>();
         jdbc.query("""
-                SELECT b.id, b.number, c.value FROM buyer b JOIN contact c ON c.buyer_id = b.id AND c.is_primary
+                SELECT b.id, c.value FROM buyer b JOIN contact c ON c.buyer_id = b.id AND c.is_primary
                 WHERE b.provider = ?
                 """, row -> {
-            targets.put(row.getString("id"), row.getString("value") + " (%05d)".formatted(row.getLong("number")));
+            targets.put(row.getString("id"), row.getString("value"));
         }, provider);
         if (targets.isEmpty()) return;
         jdbc.query("""

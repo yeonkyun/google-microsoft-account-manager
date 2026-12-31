@@ -24,6 +24,6 @@ export const Search = meta.story({
   play:async ({canvas,userEvent}) => {
     const box = await canvas.findByRole('searchbox',{name:'통합 검색'})
     await userEvent.type(box,'하늘{Enter}')
-    await userEvent.click(await canvas.findByRole('button',{name:/하늘.*00127/}))
+    await userEvent.click(await canvas.findByRole('button',{name:/하늘.*이서진.*요약/}))
   },
 })

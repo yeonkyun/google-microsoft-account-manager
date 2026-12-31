@@ -108,7 +108,7 @@ export function Dashboard() {
       </div>
       <Link to="/buyers/expiring?show=all">
         <Metric label={rules.isPending ? '만료 예정' : days ? `${days}일 내 만료 예정`:'오늘 만료 예정'}
-          value={people(due)} unit="명" loading={duePending} hint={`오늘 ${todayCount}명, 총 구독 ${due.length}건`} />
+          value={people(due)} unit="명" loading={duePending} hint={`오늘 ${todayCount}명 / 총 구독 ${due.length}건`} />
       </Link>
       <Link to="/buyers?show=active">
         <Metric label="이용 중인 구매자" value={active.length} unit="명" loading={buyersPending}
@@ -116,7 +116,7 @@ export function Dashboard() {
       </Link>
       <Link to="/groups?show=open">
         <Metric label="신규 배정 후보" value={seats.count} unit="석" loading={seatsPending}
-          hint={`후보 ${seats.groups}그룹, 확인 필요 ${seats.unknown}그룹`} />
+          hint={`후보 ${seats.groups}그룹 / 확인 필요 ${seats.unknown}그룹`} />
       </Link>
     </MetricGroup>
     <div className={d.content}>

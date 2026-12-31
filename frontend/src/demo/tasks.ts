@@ -14,7 +14,7 @@ export function tasks(accounts:Account[],subs:Subscription[],buyers:Buyer[],rule
   const result:Task[] = []
   const deadlines = new Map<string,string>()
   for (const b of buyers) {
-    const target = `${b.contacts[0].value} (${b.number})`
+    const target = b.contacts[0].value
     const path = `/buyers/${b.id}`
     for (const p of b.payments) {
       const r = pendingRefund(p)
