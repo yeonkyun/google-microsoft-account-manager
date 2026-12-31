@@ -306,6 +306,17 @@ async function enterRecords(page:Page) {
 
 async function verifyRecords(page:Page, links:Awaited<ReturnType<typeof enterRecords>>) {
   await page.goto('/profiles')
+  const trail = page.getByRole('navigation',{name:'이동 경로'})
+  await expect(trail.locator('[aria-current=page]')).toHaveText('브라우저 프로필')
+  const search = page.getByRole('searchbox',{name:'통합 검색'})
+  await search.fill('second@')
+  const choices = page.getByRole('listbox',{name:'추천 검색어'})
+  await expect(choices.getByRole('option')).toHaveCount(1)
+  await search.press('ArrowDown')
+  await search.press('Enter')
+  await expect(search).toHaveValue('second@example.invalid')
+  await expect(choices).toBeHidden()
+  assert(!page.url().includes('second'))
   const handles = page.getByRole('button',{name:/순서 이동/})
   await expect(handles.first()).toHaveAccessibleName(/second@example\.invalid/)
   await expect(handles.last()).toHaveAccessibleName(/managed@example\.invalid/)

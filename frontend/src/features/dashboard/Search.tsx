@@ -18,6 +18,7 @@ import {buyerCards,Summary,tabletBuyers} from '../buyers/Buyers'
 import {useViewport} from '../../shared/ui/useViewport'
 import {AccountCaption} from '../accounts/AccountCaption'
 import {type Buyer,currentTerms,matches} from '../buyers/model'
+import {SearchField} from './SearchField'
 import d from './Search.module.css'
 
 export function SearchBox({submit}:{submit:(text:string)=>void}) {
@@ -27,8 +28,10 @@ export function SearchBox({submit}:{submit:(text:string)=>void}) {
   const visible = ['/', '/search'].includes(pathname)
   useEffect(() => {
     function focus(event:KeyboardEvent) {
-      if (event.key !== '/' || event.metaKey || event.altKey || event.ctrlKey || event.isComposing ||
-          document.querySelector('dialog[open]') || document.activeElement?.closest('input,textarea,select,[contenteditable]')) return
+      const command = event.metaKey || event.ctrlKey
+      const shortcut = command ? event.code === 'KeyK' || event.key.toLowerCase() === 'k' : event.key === '/'
+      if (!shortcut || event.altKey || event.shiftKey || event.isComposing || document.querySelector('dialog[open]')) return
+      if (!command && document.activeElement?.closest('input,textarea,select,[contenteditable]')) return
       event.preventDefault()
       if (box.current?.offsetWidth) return box.current.select()
       navigate('/search')
@@ -39,20 +42,12 @@ export function SearchBox({submit}:{submit:(text:string)=>void}) {
   },[navigate])
   const today = day()
   return <>
-    <search className={d.search} data-show={visible}><form onSubmit={e => {
-      e.preventDefault()
-      const value = box.current?.value.trim()
-      if (!value) return box.current?.focus()
-      submit(value)
-      if (pathname !== '/search') navigate('/search')
-      box.current?.blur()
-    }}>
-      <button type="submit" aria-label="검색 실행"><img src={search} alt="" /></button>
-      <input ref={box} type="search" aria-label="통합 검색" aria-keyshortcuts="/" autoComplete="off"
-        placeholder="계정 이메일, 구매자, 입금자명" maxLength={180}
-        onChange={e => {if (!e.target.value.trim()) submit('')}} />
-      <kbd>/</kbd>
-    </form></search>
+    <search className={d.search} data-show={visible}>
+      <SearchField box={box} submit={value => {
+        submit(value)
+        if (value && pathname !== '/search') navigate('/search')
+      }} />
+    </search>
     {!visible && <Link to="/search" className={d.shortcut} aria-label="통합 검색 열기"><img alt="" src={search} /></Link>}
     <time className={d.date} dateTime={today}><img src={calendar} alt="" />
       {new Date(today).toLocaleDateString('ko-KR',{dateStyle:'full',timeZone:'Asia/Seoul'})}</time>
