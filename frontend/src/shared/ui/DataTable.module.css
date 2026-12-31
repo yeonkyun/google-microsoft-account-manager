@@ -27,6 +27,7 @@
 .filters { padding-block: 0 var(--space-16); }
 .toolbar .filters { flex: 1; min-width: 0; padding: 0; }
 .filters:has(input[type="date"]) { align-items: end; }
+.filters:has(input[type="date"]) > button { min-height: 44px; }
 .filters > * { max-width: 100%; }
 .filters > :has(input[type="search"]) { flex: 1 1 240px; max-width: min(448px, 100%); }
 .toolbar {
@@ -39,6 +40,7 @@
 }
 .tools { display: flex; align-items: center; gap: var(--space-8); }
 @media (min-width: 768px) {
+  .filters > :has(input[type="date"]) { flex-basis: 154px; }
   .toolbar .filters, .filters:has(> :nth-child(5 of [data-compact])) {
     display: grid;
     grid-auto-flow: column;
@@ -49,6 +51,13 @@
     grid-template-columns: minmax(148px,1.8fr) repeat(4,minmax(0,1fr)) auto;
   }
   .toolbar .filters > :has(input[type="search"]) { max-width: none; }
+}
+@media (min-width: 768px) and (max-width: 899px) {
+  .filters:has(input[type="date"]) {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+  }
+  .filters:has(input[type="date"]) > :has(input[type="search"]) { grid-column: span 2; max-width: none; }
 }
 @media (min-width: 768px) and (max-width: 960px) {
   .filters > button:nth-child(6) { padding-inline: 8px; }
@@ -235,7 +244,10 @@
     max-width: none;
   }
 }
-@media (max-width: 439px) {
+@media (min-width: 390px) and (max-width: 439px) {
+  .filters input[type="date"] { padding-inline: var(--space-8); }
+}
+@media (max-width: 389px) {
   .filters:has(input[type="date"]) { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 359px) {
