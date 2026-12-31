@@ -57,6 +57,34 @@ class PlatformController {
         return new Platform(id, input.name());
     }
 
+    record Message(String template, int version) {}
+    record MessageInput(Object template, Object version) {}
+
+    @GetMapping("/{id}/renewal-message")
+    Message renewalMessage(@PathVariable String id) {
+        return jdbc.query("SELECT renewal_message, renewal_message_version FROM platform WHERE id = ?",
+                (row, i) -> new Message(row.getString(1), row.getInt(2)), id).stream().findFirst()
+                .orElseThrow(() -> new ApiProblem(HttpStatus.NOT_FOUND, "PLATFORM_NOT_FOUND", "플랫폼을 찾을 수 없습니다."));
+    }
+
+    @PatchMapping("/{id}/renewal-message")
+    @Transactional
+    Message saveRenewalMessage(@PathVariable String id, @RequestBody MessageInput input) {
+        if (!(input.version() instanceof Integer version) || version < 0 ||
+                !(input.template() instanceof String text) || text.isBlank() || text.length() > 2000 || text.contains("\0") ||
+                text.replaceAll("\\{\\$(구매자님?|구독이름|구독명|만료일자?|기간|연장기간|연장시작일|연장일자?|연장금액|금액|합계|총금액)}", "").contains("{$")) {
+            throw new ApiProblem(HttpStatus.BAD_REQUEST, "INVALID_TEMPLATE", "안내문 내용과 변수를 확인하세요.");
+        }
+        if (jdbc.update("""
+                UPDATE platform SET renewal_message = ?, renewal_message_version = renewal_message_version + 1
+                WHERE id = ? AND renewal_message_version = ?
+                """, text, id, version) == 0) {
+            throw new ApiProblem(HttpStatus.CONFLICT, "VERSION_CONFLICT", "다른 화면에서 안내문이 변경됐습니다.");
+        }
+        activity.record(id, id, "연장 안내문", "수정");
+        return new Message(text, version + 1);
+    }
+
     @ExceptionHandler(DuplicateKeyException.class)
     ProblemDetail duplicate() {
         return new ApiProblem(HttpStatus.CONFLICT, "PLATFORM_DUPLICATE", "이미 등록한 플랫폼입니다.").body();

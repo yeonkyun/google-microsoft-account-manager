@@ -12,6 +12,7 @@ export function SettingsTabs({description,action}:{description:string;action?:Re
       <NavLink to="/settings/platforms">플랫폼</NavLink>
       <NavLink to="/settings/channels">연락 채널</NavLink>
       <NavLink to="/settings/reminders">알림</NavLink>
+      <NavLink to="/settings/renewal-message">연장 안내문</NavLink>
       <NavLink to="/activity">열람 기록</NavLink>
     </nav>
   </>

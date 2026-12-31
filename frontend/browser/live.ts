@@ -89,6 +89,7 @@ async function download(page:Page,name:string) {
 
 const email = 'managed@example.invalid'
 const product = 'Orbit Sample'
+const template = '{$구매자님}\n{$구독이름} {$기간} 연장 시 {$연장금액}입니다.'
 const seoul = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'})
 
 async function enterRecords(page:Page) {
@@ -227,8 +228,14 @@ async function enterRecords(page:Page) {
   await expect.poll(() => refund.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(limit)
 
   await page.setViewportSize({width:1920,height:945})
+  await page.goto('/settings/renewal-message')
+  await page.getByRole('textbox',{name:'안내문 내용'}).fill(template)
+  await click('안내문 저장')
+  await expect(page.getByText('연장 안내문을 저장했습니다.')).toBeVisible()
+  await page.goto(buyer)
   await click('이용 연장')
-  await dialog.getByRole('combobox',{name:'이용 기간'}).selectOption('3')
+  await dialog.getByRole('radio',{name:'3개월',exact:true}).check()
+  await expect(dialog.getByRole('textbox',{name:'안내문'})).toHaveValue('예시 구매자님\nOrbit Sample 3개월 연장 시 14,400원입니다.')
   await dialog.getByRole('checkbox',{name:'입금을 확인했습니다'}).check()
   await dialog.getByLabel(/^입금일/).fill(recordedOn)
   await confirm('입금 및 연장 확정')
@@ -255,6 +262,8 @@ async function enterRecords(page:Page) {
 }
 
 async function verifyRecords(page:Page, links:Awaited<ReturnType<typeof enterRecords>>) {
+  await page.goto('/settings/renewal-message')
+  await expect(page.getByRole('textbox',{name:'안내문 내용'})).toHaveValue(template)
   await page.goto(links.account)
   await expect(page.getByRole('heading',{name:email})).toBeVisible()
   await page.goto(links.sub)

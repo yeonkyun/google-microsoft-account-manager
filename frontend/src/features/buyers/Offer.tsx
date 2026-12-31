@@ -53,7 +53,7 @@ export function Adjust({price,basis,change}:{price:Quote; basis:string; change:(
   </details>
 }
 
-export function Notice({text}:{text:string}) {
+export function Notice({text,expanded}:{text:string;expanded?:boolean}) {
   const [feedback,set] = useState('')
   const [failed,show] = useState(false)
   async function copy() {
@@ -69,9 +69,9 @@ export function Notice({text}:{text:string}) {
   return <>
     <Button variant="secondary" onClick={copy}>안내문 복사</Button>
     <span role="status">{feedback}</span>
-    <details open={failed || undefined}>
+    <details open={expanded || failed || undefined}>
       <summary>안내문 미리보기</summary>
-      <textarea readOnly rows={4} aria-label="안내문" value={text} onFocus={e => e.target.select()} />
+      <textarea readOnly rows={expanded ? 7:4} aria-label="안내문" value={text} onFocus={e => e.target.select()} />
     </details>
   </>
 }
