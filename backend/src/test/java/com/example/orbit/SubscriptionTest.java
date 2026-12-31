@@ -66,6 +66,24 @@ class SubscriptionTest {
     }
 
     @Test
+    void renewalMessageUsesTheCurrentPlatformAndRejectsInvalidOrStaleChanges() throws Exception {
+        var id = platform("Renewals");
+        var path = "/platforms/" + id + "/renewal-message";
+        assertEquals(0, api.get(path).get("version").asInt());
+        var input = Map.of("template", "{$구매자님}, 안녕하세요.\n{$구독이름} {$만료일} {$기간} {$연장일자} {$연장금액}", "version", 0);
+        var saved = change("PATCH", path, input, 200);
+        assertEquals(1, saved.get("version").asInt());
+        assertEquals(input.get("template"), api.get(path).get("template").asString());
+        assertEquals("VERSION_CONFLICT", change("PATCH", path, input, 409).get("code").asString());
+        for (var text : List.of("   ", "{$알수없음}", "{$기간", "x".repeat(2001), "x\0")) {
+            change("PATCH", path, Map.of("template", text, "version", 1), 400);
+        }
+        assertEquals(saved, api.get(path));
+        assertTrue(api.get("/platforms/google/renewal-message").get("template").isNull());
+        assertFalse(api.get("/activity?platformId=" + id).toString().contains("구독이름"));
+    }
+
+    @Test
     void defaultAndCustomRemindersAreVersionedAndScopedToOnePlatform() throws Exception {
         var provider = platform("Reminders");
         for (var id : List.of("google", "microsoft", provider)) {

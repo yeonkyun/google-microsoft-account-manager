@@ -236,6 +236,24 @@ test('알림 수정과 추가는 같은 크기와 터치 영역을 사용한다'
   }
 })
 
+test('연장 안내문 변수는 좁은 화면에서도 잘리지 않고 커서 위치에 삽입된다',async ({page}) => {
+  await story(page,'settings--renewal')
+  const variables = page.getByRole('group',{name:'안내문 변수'}).getByRole('button')
+  await expect(variables).toHaveCount(8)
+  for (const width of [320,390,520,820,1100,1280,1920]) {
+    await page.setViewportSize({width,height:844})
+    const columns = await variables.evaluateAll(buttons => {
+      if (buttons.some(b => b.scrollWidth > b.clientWidth+1)) return 0
+      return new Set(buttons.map(b => b.getBoundingClientRect().x)).size
+    })
+    expect(columns).toBe(width < 520 ? 2:4)
+  }
+  const text = page.getByRole('textbox',{name:'안내문 내용'})
+  await text.fill('안녕하세요. ')
+  await page.getByRole('button',{name:'{$구매자님}',exact:true}).click()
+  await expect(text).toHaveValue('안녕하세요. {$구매자님}')
+})
+
 test('설정은 탭을 옮겨도 같은 위치에서 돌아올 수 있다',async ({page}) => {
   await story(page,'settings--platforms')
   const tabs = page.getByRole('navigation',{name:'설정',exact:true})
@@ -245,7 +263,7 @@ test('설정은 탭을 옮겨도 같은 위치에서 돌아올 수 있다',async
     await page.evaluate(() => document.fonts.ready)
     const position = () => tabs.evaluate(el => { const {x,y,width} = el.getBoundingClientRect(); return [x,y+scrollY,width] })
     const start = await position()
-    for (const name of ['연락 채널','알림','열람 기록','플랫폼']) {
+    for (const name of ['연락 채널','알림','연장 안내문','열람 기록','플랫폼']) {
       await tabs.getByRole('link',{name,exact:true}).click()
       await expect(tabs.locator('a[aria-current=page]')).toHaveText(name)
       await expect.poll(position).toEqual(start)
@@ -1509,6 +1527,12 @@ test('연장 확정 버튼은 좁은 화면에서도 보이고 키보드 입력�
     await page.setViewportSize({width,height})
     await dialog.evaluate(el => { el.scrollTop = 0 })
     await expect(confirm).toBeInViewport({ratio:1})
+    const rows = await dialog.getByRole('radio').evaluateAll(options => {
+      const top = options.map(el => el.getBoundingClientRect().top)
+      return [...new Set(top)].map(y => top.filter(value => value === y).length)
+    })
+    expect(rows).toEqual(width < 560 ? [3,3]:[6])
+    await expect(dialog.locator('input[type=date]').first()).toBeHidden()
     const memo = dialog.getByLabel(/^입금 메모/)
     await memo.focus()
     await expect.poll(async () => {

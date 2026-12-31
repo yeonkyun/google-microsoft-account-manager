@@ -33,6 +33,7 @@ import compactProfiles from '../shared/ui/icons/compact-profiles.svg'
 import { type Destination, Menu, Navigation } from './Navigation'
 import styles from './Navigation.module.css'
 
+const RenewalSettings = lazy(() => import('../features/settings/RenewalSettings').then(m => ({default:m.RenewalSettings})))
 const ReminderSettings = lazy(() => import('../features/settings/ReminderSettings').then(m => ({default:m.ReminderSettings})))
 const Channels = lazy(() => import('../features/settings/ChannelSettings').then(m => ({default:m.Channels})))
 const Platforms = lazy(() => import('../features/settings/Platforms').then(m => ({default:m.Platforms})))
@@ -98,6 +99,7 @@ function Workspace() {
         <Route path="/quotes" element={<Offer />} />
         <Route path="/buyers/:id" element={<BuyerPage />} />
         <Route path="/settings" element={<Navigate to="/settings/platforms" replace />} />
+        <Route path="/settings/renewal-message" element={<RenewalSettings />} />
         <Route path="/settings/reminders" element={<ReminderSettings />} />
         <Route path="/settings/channels" element={<Channels />} />
         <Route path="/settings/platforms" element={<Platforms />} />

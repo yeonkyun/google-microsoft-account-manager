@@ -26,7 +26,7 @@ import static org.springframework.http.HttpMethod.POST;
 class WebSecurity implements WebMvcConfigurer {
     private static final String[] PAGES = {
             "/", "/login", "/menu", "/search", "/tasks", "/quotes", "/cash", "/activity", "/guide", "/profiles",
-            "/settings", "/settings/reminders", "/settings/channels", "/settings/platforms",
+            "/settings", "/settings/reminders", "/settings/renewal-message", "/settings/channels", "/settings/platforms",
             "/accounts", "/accounts/{id:[\\w-]+}", "/accounts/{id:[\\w-]+}/edit",
             "/buyers", "/buyers/{id:[\\w-]+}", "/groups", "/groups/{id:[\\w-]+}",
             "/plans", "/plans/new", "/plans/{id:[\\w-]+}/edit",

@@ -31,6 +31,7 @@ import { createFiles } from './files'
 import { createPlans, savePlan } from './plans'
 import { defaults, saveReminder } from './reminders'
 import { createSubscriptions, projectSubscriptions, saveSubscription } from './subscriptions'
+import { type RenewalMessage, templateError } from '../features/settings/renewalMessage'
 import type { Reminder } from '../features/settings/reminders'
 import type { Plan, SubscriptionInput } from '../features/subscriptions/model'
 
@@ -62,6 +63,7 @@ export function createDemo(example?:'send'|'accept'): Transport {
   const once = transactionLog()
   let confirmation = ''
   const platforms = [{ id: 'google', name: 'Google' }, { id: 'microsoft', name: 'Microsoft' }]
+  const messages = new Map<string,RenewalMessage>()
   const rules = platforms.flatMap(p => defaults(p.id))
   return async (path, body, method,key) => {
     if (path === '/session/login') return { state: 'verify' }
@@ -75,6 +77,22 @@ export function createDemo(example?:'send'|'accept'): Transport {
     if (path.startsWith('/session')) return { state: signedIn ? 'active' : 'anonymous', name: '운영자' }
     if (!signedIn) throw new ApiError('AUTH_REQUIRED', '다시 로그인해 주세요.', 401)
     const url = new URL(path, 'https://orbit.invalid')
+    const message = /^\/platforms\/([^/]+)\/renewal-message$/.exec(url.pathname)
+    if (message) {
+      const id = message[1]
+      if (!platforms.some(p => p.id === id)) throw new ApiError('PLATFORM_NOT_FOUND','플랫폼을 찾을 수 없습니다.',404)
+      const current = messages.get(id) || {template:null,version:0}
+      if (!body) return {...current}
+      const {template,version} = body as RenewalMessage
+      if (typeof template !== 'string' || templateError(template) || !Number.isInteger(version) || version < 0) {
+        throw new ApiError('INVALID_TEMPLATE','안내문 내용과 변수를 확인하세요.',400)
+      }
+      if (version !== current.version) throw new ApiError('VERSION_CONFLICT','다른 화면에서 안내문이 변경됐습니다.',409)
+      const saved = {template,version:version+1}
+      messages.set(id,saved)
+      audit.record(id,id,'연장 안내문','수정')
+      return {...saved}
+    }
     const change = /^\/buyers\/([^/]+)\/adjustments$/.exec(url.pathname)
     if (change && body) return once(path,key,body,() => {
       const buyer = buyers.find(b => b.id === change[1])

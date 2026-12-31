@@ -31,7 +31,7 @@ class FrontendTest {
             var html = Files.readString(index);
             for (var path : List.of("/", "/login", "/index.html", "/menu", "/search", "/tasks", "/quotes", "/cash",
                     "/activity", "/guide", "/profiles", "/settings", "/settings/reminders", "/settings/channels",
-                    "/settings/platforms", "/buyers", "/buyers/new", "/buyers/expiring?show=all", "/buyers/buyer-1",
+                    "/settings/platforms", "/settings/renewal-message", "/buyers", "/buyers/new", "/buyers/expiring?show=all", "/buyers/buyer-1",
                     "/accounts", "/accounts/archive", "/accounts/import", "/accounts/new", "/accounts/1", "/accounts/1/edit",
                     "/groups", "/groups/group-1", "/plans", "/plans/new", "/plans/plan-1/edit",
                     "/subscriptions", "/subscriptions/new", "/subscriptions/sub-1", "/subscriptions/sub-1/edit")) {
