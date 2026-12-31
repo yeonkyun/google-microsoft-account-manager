@@ -12,6 +12,23 @@ import { SubscriptionDetail } from './Subscriptions'
 
 afterEach(cleanup)
 
+test('구독 추가에서 다음 결제가 9999년을 넘으면 자동으로 채운 날짜와 알림을 비운다', async () => {
+  render(<MemoryRouter initialEntries={['/subscriptions/new?account=25']}>
+    <Session demo send={createDemo()}><PlatformScope><SubscriptionEditor /></PlatformScope></Session>
+  </MemoryRouter>)
+  const start = await screen.findByLabelText(/^구독 시작일/)
+  const paid = screen.getByLabelText(/^확보한 마지막 이용일/) as HTMLInputElement
+  const next = screen.getByLabelText('다음 결제일') as HTMLInputElement
+  fireEvent.change(start,{target:{value:'9999-12-31'}})
+  expect([paid.value,next.value]).toEqual(['',''])
+  expect(screen.queryByText(/^다음 결제 \(/)).toBeNull()
+  fireEvent.change(start,{target:{value:'9999-11-30'}})
+  expect([paid.value,next.value]).toEqual(['9999-12-29','9999-12-30'])
+  fireEvent.change(screen.getByLabelText('결제 주기'),{target:{value:'12'}})
+  expect([paid.value,next.value]).toEqual(['',''])
+  expect(screen.queryByText(/^다음 결제 \(/)).toBeNull()
+})
+
 test('공유 없는 구독은 입력 중과 저장 후 모두 구매자 제공 기한을 표시하지 않는다', async () => {
   const send = createDemo()
   const plan = await send('/plans',{name:'개인용',platformId:'google',currency:'KRW',cost:'1000',
