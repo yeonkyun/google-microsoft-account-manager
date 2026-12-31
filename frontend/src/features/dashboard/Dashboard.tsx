@@ -39,9 +39,9 @@ function ExpiryPreview({rows,groups,days,loading}:{loading:boolean;rows:Expirati
   }
   const filters = mobile
     ? <SelectField compact label="만료 기간" disabled={loading} value={active?.start || ''} onChange={e => select(e.target.value)}>
-        <option value="">전체 기간{!loading && ` · ${rows.length}건`}</option>
+        <option value="">전체 기간{!loading && ` (${rows.length}건)`}</option>
         {bars.filter(b => b.count).map(({start,end,count}) =>
-          <option value={start} key={start}>{label(start,end)} · {count}건</option>)}
+          <option value={start} key={start}>{label(start,end)} ({count}건)</option>)}
       </SelectField>
     : loading ? <figure className={d.chart} aria-hidden="true">
         {[1,2,3,4,5,6,7,8].map(n => <div key={n}><Skeleton height={44} width="56%" /><Skeleton width="64%" /></div>)}
@@ -108,7 +108,7 @@ export function Dashboard() {
       </div>
       <Link to="/buyers/expiring?show=all">
         <Metric label={rules.isPending ? '만료 예정' : days ? `${days}일 내 만료 예정`:'오늘 만료 예정'}
-          value={people(due)} unit="명" loading={duePending} hint={`오늘 ${todayCount}명 · 구독 ${due.length}건`} />
+          value={people(due)} unit="명" loading={duePending} hint={`오늘 ${todayCount}명, 총 구독 ${due.length}건`} />
       </Link>
       <Link to="/buyers?show=active">
         <Metric label="이용 중인 구매자" value={active.length} unit="명" loading={buyersPending}
@@ -116,7 +116,7 @@ export function Dashboard() {
       </Link>
       <Link to="/groups?show=open">
         <Metric label="신규 배정 후보" value={seats.count} unit="석" loading={seatsPending}
-          hint={`후보 ${seats.groups}그룹 · 확인 필요 ${seats.unknown}그룹`} />
+          hint={`후보 ${seats.groups}그룹, 확인 필요 ${seats.unknown}그룹`} />
       </Link>
     </MetricGroup>
     <div className={d.content}>
@@ -147,7 +147,7 @@ export function Dashboard() {
             <strong>{cashPending ? <Skeleton width={134} height={24} /> : unknown && upcoming.length === unknown ? '환율 확인 필요':<>{estimated && '약 '}{won(forecast)}</>}</strong>
             <small>
               {cashPending ? caption : !upcoming.length && !overdue.length ? '이번 달 남은 결제가 없습니다.' :
-                <span>예정 {upcoming.length}건{unknown > 0 && ` · 환율 미확인 ${unknown}건 제외`}</span>}
+                <span>예정 {upcoming.length}건{unknown > 0 && ` (환율 미확인 ${unknown}건 제외)`}</span>}
               {!cashPending && overdue.length > 0 && <span>기한 지난 결제 {overdue.length}건</span>}
             </small>
             <ForecastOrbit />
@@ -155,7 +155,7 @@ export function Dashboard() {
           <div className={d.cash}>
             <Link to="/cash?show=입금">{Number(today.slice(5,7))}월 입금 <strong className={s.success}>{cashPending ? caption : won(income)}</strong></Link>
             <Link to="/cash?show=환불">환불 완료 <strong>{cashPending ? caption : won(refund)}</strong></Link>
-            <Link to="/cash?show=구독비">확정 구독비{!cashPending && pending.length > 0 && ` · 미확정 ${pending.length}건`} <strong>{cashPending ? caption : won(expense)}</strong></Link>
+            <Link to="/cash?show=구독비">확정 구독비{!cashPending && pending.length > 0 && ` (미확정 ${pending.length}건 제외)`} <strong>{cashPending ? caption : won(expense)}</strong></Link>
           </div>
         </section>
       </div>

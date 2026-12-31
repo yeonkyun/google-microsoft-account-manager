@@ -25,7 +25,7 @@ function Entry({ item, compactIcon, end }: { item: Destination; compactIcon?:str
   const label = compactIcon ? item.short ?? item.title : item.title
   return (
     <NavLink className={styles.entry} end={item.path === '/' || end} to={item.path}
-      data-register={item.path === '/buyers/new' || undefined} aria-label={item.title.includes(label) ? item.title : `${label} · ${item.title}`}>
+      data-register={item.path === '/buyers/new' || undefined} aria-label={item.title.includes(label) ? item.title : `${label} (${item.title})`}>
       <span className={styles.icon} aria-hidden="true"><i style={{maskImage:`url("${compactIcon ?? item.icon}")`}} /></span>
       {label}
     </NavLink>
@@ -58,7 +58,7 @@ export function Navigation({ items, children, selector, tools, operator }: {
   })
   useEffect(() => {
     const current = items.find(item => item.path === pathname)
-    document.title = current ? `${current.title} · Orbit` : 'Orbit'
+    document.title = current ? `${current.title} | Orbit` : 'Orbit'
   }, [items, pathname])
   useEffect(() => {
     const resize = () => {

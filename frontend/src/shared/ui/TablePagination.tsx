@@ -36,11 +36,11 @@ export function TablePagination<Id extends string | number>({
         <>
           <Button size="small" variant="secondary" disabled={!selection.pageIds.length}
             onClick={() => selection.add(selection.pageIds)}>
-            이 페이지 선택 · {selection.pageIds.length}개
+            이 페이지 선택 ({selection.pageIds.length}개)
           </Button>
           {all && count > 1 && (
             <Button size="small" variant="secondary" disabled={!all.length} onClick={() => selection.add(all)}>
-              검색 결과 전체 선택 · {all.length}개
+              검색 결과 전체 선택 ({all.length}개)
             </Button>
           )}
         </>

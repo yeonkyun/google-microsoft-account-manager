@@ -63,7 +63,7 @@ function ExportDialog({kind,rows,month,selection,close}:Options & {close:()=>voi
         if (omitted) warning = ` 지원하지 않는 문자가 포함된 ${omitted}칸은 비웠습니다.`
         download(new Blob(['\uFEFF',text],{type:'text/csv;charset=utf-8'}),filename)
       }
-      done(`${filename} · ${ids.length}행 다운로드를 요청했습니다.${warning}`)
+      done(`${filename} (${ids.length}행) 다운로드를 요청했습니다.${warning}`)
     } catch (err) {
       fail(err instanceof ApiError ? err.message:'파일을 만들지 못했습니다. 선택 범위를 확인하고 다시 시도하세요.')
     } finally {
@@ -72,7 +72,7 @@ function ExportDialog({kind,rows,month,selection,close}:Options & {close:()=>voi
   }
   return <Dialog title={`${listNames[kind]} 내보내기`} close={close} busy={busy}>
     {notice ? <p role="status">{notice}</p>:<form className={s.page} onSubmit={ev => { ev.preventDefault();void save(ev.currentTarget) }}>
-      <p>{platform.name} · {month} 필터 결과 {snapshot.length}건 중 <strong>{ids.length}행 · {columns.length}열</strong></p>
+      <p>{platform.name} {month} 검색 결과 {snapshot.length}건 중 <strong>{ids.length}행 {columns.length}열</strong></p>
       <fieldset className={e.fieldset} disabled={busy}>
         <legend>행 선택</legend>
         <div className={s.actions}>

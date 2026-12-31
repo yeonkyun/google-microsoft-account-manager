@@ -15,7 +15,7 @@ export function CopyValue({ label, value, onCopy }: { label: string; value: stri
       await onCopy?.()
       setMessage('복사 완료')
     } catch {
-      setMessage('복사 완료 · 기록 저장 실패')
+      setMessage('복사했지만 기록을 저장하지 못했습니다.')
     }
   }
   return (

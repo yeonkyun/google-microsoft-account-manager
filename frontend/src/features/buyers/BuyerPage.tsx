@@ -71,7 +71,7 @@ export function BuyerPage() {
     t.memberId === m.id && b.payments.some(p => p.orderId === t.orderId && balance(p) > 0)))
   const withoutTerms = (memberId:string) => !terms.some(t => t.memberId === memberId)
   const events = [...b.events,...b.seats.flatMap(m => m.events.map(e => ({
-      title:`${invitations[e.status]} · ${e.email || '이메일 미등록'}${e.sentOn ? ` · 발송일 ${e.sentOn}`:''}${e.previous ? ` · 이전 주소 ${e.previous} · ${e.reason} · ${e.confirmation}`:''}`,
+      title:`${invitations[e.status]} (${e.email || '이메일 미등록'})${e.sentOn ? ` 발송일 ${e.sentOn}`:''}${e.previous ? `, 이전 주소 ${e.previous}, 변경 사유 ${e.reason}, 확인 내용 ${e.confirmation}`:''}`,
     time:e.time,
   })))].sort((a,b) => Date.parse(b.time)-Date.parse(a.time))
   return <div className={s.page}>
@@ -80,7 +80,7 @@ export function BuyerPage() {
     {correct && terms.length > 0 && <TermEditor buyer={b} close={() => manage(false)} />}
     {target && invite && <MemberDialog group={target.group} member={invite} close={() => select(undefined)}
       initial={withoutTerms(invite.id) ? 'released':invite.status === 'ready' && invite.email ? 'sent':invite.status} />}
-    <div className={s.heading}><h1>{b.contacts[0].value} · {b.number}</h1>
+    <div className={s.heading}><h1>{b.contacts[0].value} ({b.number})</h1>
       <div className={s.actions}>{back}<Link className={s.secondary} to="/buyers/new" state={{buyer:b.id}}>추가 신청</Link>
         {terms.length > 0 && <Button variant="secondary" onClick={() => manage(true)}>기간 관리</Button>}
         {terms.some(t => !t.declined && b.seats.some(m => m.id === t.memberId && m.status !== 'released')) &&
@@ -96,7 +96,7 @@ export function BuyerPage() {
           {refreshGroup && <Button loading={groups.isFetching} onClick={() => groups.refetch()}>그룹 다시 불러오기</Button>}
           {b.seats.map(m => <div key={m.id} className={styles.seat}>
             <div>
-              <Link to={`/groups/${m.groupId}`}>{m.group} · 자리 {m.slot}</Link>
+              <Link to={`/groups/${m.groupId}`}>{m.group} (자리 {m.slot})</Link>
               <StatusBadge tone={m.status === 'joined' ? 'success' : 'neutral'}>{invitations[m.status]}</StatusBadge>
             </div>
             <dl>
@@ -121,7 +121,7 @@ export function BuyerPage() {
           <div className={s.heading}><h2>연락처</h2><Button size="small" variant="secondary" onClick={() => set('add')}>연락처 추가</Button></div>
           {b.contacts.map((c,i) => <div key={c.id}>
             <CopyValue value={c.value} label={c.channel} />
-            <div className={s.heading}><small>{c.channel}{i === 0 ? ' · 기본':''}</small>
+            <div className={s.heading}><small>{c.channel}{i === 0 ? ' (기본)':''}</small>
               {i > 0 && <Button size="small" variant="secondary" disabled={busy} aria-label={`${c.value} 기본으로 지정`}
                 onClick={() => void save(`/buyers/${b.id}/profile`,{version:b.version,primary:c.id},'PATCH')}>기본으로 지정</Button>}
             </div>

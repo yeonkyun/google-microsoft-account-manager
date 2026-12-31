@@ -21,7 +21,7 @@ export const ExistingSeat = meta.story({
       await userEvent.click(canvas.getByRole('button',{name:'금액과 입금 확인'}))
     }
     await userEvent.click(canvas.getByRole('button',{name:'금액 확인'}))
-    await canvas.findByText(/기존 자리 2 · 추가 점유 없음/)
+    await canvas.findByText(/기존 2번 자리 사용, 추가 점유 없음/)
   },
 })
 export const Paid = meta.story({

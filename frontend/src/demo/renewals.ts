@@ -31,7 +31,7 @@ export function renew(b:BuyerRecord,groups:Group[],input:RenewalInput) {
     if (line.credit && decision) decision.applied = true
   }
   b.terms.push(...terms)
-  b.events.push({ time:new Date().toISOString(), title:`${terms.map(t => t.name).join(' · ')} 연장 확정` })
+  b.events.push({ time:new Date().toISOString(), title:`${terms.map(t => t.name).join(', ')} 연장 확정` })
   b.version++
   return {id:b.id,orderId}
 }

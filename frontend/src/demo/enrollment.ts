@@ -64,8 +64,8 @@ export function enroll(buyers:BuyerRecord[],channels:Channel[],families:Family[]
         name:q.name,start:q.start,end:q.end,monthlyWon:q.monthlyWon,amount:q.amount,quote:q})
     }
     if (payment) payment.orderId = orderId
-    buyer.events.push({time,title:reuse ? `${family.name} · 기존 자리 ${member.slot} · ${lines.map(q => q.name).join(' · ')} 추가` :
-      `${family.name} · 자리 ${member.slot} 배정 · ${email ? '이메일 등록':'이메일 미등록'}`})
+    buyer.events.push({time,title:reuse ? `${family.name} 기존 ${member.slot}번 자리에 ${lines.map(q => q.name).join(', ')} 추가` :
+      `${family.name} ${member.slot}번 자리 배정 (${email ? '이메일 등록':'이메일 미등록'})`})
   }
   if (payment) {
     buyer.payments.push(payment)

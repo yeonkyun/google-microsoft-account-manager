@@ -64,7 +64,7 @@ public class Adjustments {
                                          @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         return requests.once("adjustment", key, List.of(id, input), Terms.Changed.class, () -> {
             var buyer = buyers.lock(id, input.version());
-            var invalid = new ApiProblem(HttpStatus.CONFLICT, "CHECK_ADJUSTMENT", "차액과 합의 내용, 연장·환불 내역을 다시 확인하세요.");
+            var invalid = new ApiProblem(HttpStatus.CONFLICT, "CHECK_ADJUSTMENT", "차액과 합의 내용, 연장 및 환불 내역을 다시 확인하세요.");
             if (!Boolean.TRUE.equals(input.agreed()) || input.memo() == null || input.memo().isBlank()
                     || input.memo().contains("\0")) throw invalid;
             record Change(String decision, boolean applied, boolean eligible) {}

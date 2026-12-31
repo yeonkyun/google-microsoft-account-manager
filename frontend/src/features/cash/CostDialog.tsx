@@ -45,15 +45,15 @@ export function CostDialog({row,charge,close,defaultRate,scheduled}:{
   const invalid = !validCost(cost,currency) || (!!rate.rate && projected === null)
   const next = !charge && !!due && due === row.nextBill && (!row.endsOn || due <= row.endsOn)
   return <Dialog title={charge ? '카드 청구액 확정':'구독비 기록'} busy={busy} close={close} recovery={recovery(close)}>
-    <p>{row.email} · {charge?.name || row.plan.name}</p>
+    <p>{row.email} ({charge?.name || row.plan.name})</p>
     <form className={s.page} onSubmit={async e => {
       e.preventDefault()
       const value = pending ? null:Number(actual)
       if (await saveOnce('/charges',charge ? {id:charge.id,won:value} :
         {subscriptionId:row.id,version:row.version,due,date,cost,rate:rate.rate ? rate:undefined,won:value})) close()
     }}>
-      {charge ? <p>{charge.date} 결제 · {money(cost,currency)}{charge.rate &&
-        ` · ${charge.rate.date} 기준 ${charge.rate.unit} ${currency}당 ${charge.rate.rate}원`}</p> : <>
+      {charge ? <p>{charge.date} 결제 {money(cost,currency)}{charge.rate &&
+        ` (${charge.rate.date} 기준 ${charge.rate.unit} ${currency}당 ${charge.rate.rate}원)`}</p> : <>
         <div className={s.fields}>
           <TextField label="회차 기준일" type="date" value={due} min={row.start} max={row.nextBill || today} required onChange={e => setDue(e.target.value)} />
           <TextField label="실제 결제일" type="date" value={date} max={today} required onChange={e => setDate(e.target.value)} />
@@ -64,7 +64,7 @@ export function CostDialog({row,charge,close,defaultRate,scheduled}:{
         </div>
         {currency !== 'KRW' && <RateFields rate={rate} set={setRate} />}
       </>}
-      <p className={s.muted} aria-live="polite">예상 원화 비용 · {projected === null ? '금액 또는 환율 미확인':won(projected)}</p>
+      <p className={s.muted} aria-live="polite">예상 원화 비용 {projected === null ? '금액 또는 환율 미확인':won(projected)}</p>
       {!charge && <label className={s.check}><input type="checkbox" checked={pending}
         onChange={e => setPending(e.target.checked)} />결제는 끝났고 카드 청구액은 나중에 입력</label>}
       {!pending && <TextField label="실제 청구액 (원)" required pattern="[0-9]+" inputMode="numeric" value={actual} onChange={e => setActual(e.target.value)} />}
@@ -91,7 +91,7 @@ export function Costs({row}:{row:Subscription}) {
         <div className={s.heading}><Skeleton width="42%" /><Skeleton width="22%" /></div></> :
         !records.length && <p className={s.muted}>기록한 결제가 없습니다.</p>}
     {records?.map(c => <div className={s.heading} key={c.id}>
-      <span>{c.date} · {money(c.cost,c.currency)}</span>
+      <span>{c.date} {money(c.cost,c.currency)}</span>
       {c.won === null ? <Button size="small" variant="soft" onClick={() => setEdit({row,charge:c})}>카드 청구액 입력</Button>:<strong>확정 {won(c.won)}</strong>}
     </div>)}
     {edit && <CostDialog {...edit}

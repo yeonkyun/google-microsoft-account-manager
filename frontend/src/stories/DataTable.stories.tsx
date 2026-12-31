@@ -119,7 +119,7 @@ function PagedAccounts() {
   ]
   return (
     <div className={`${styles.canvas} ${layout.pageText}`}>
-      <DataTable title="계정 목록" heading="h1" description={`가상 계정 ${accounts.length}개 · 검색 결과 ${results.length}개`}
+      <DataTable title="계정 목록" heading="h1" description={`가상 계정 ${accounts.length}개 중 ${results.length}개`}
         tools={<>
           <span role="status">{selected.size}개 선택</span>
           <Button variant="secondary" disabled={!selected.size} onClick={() => setSelected(new Set())}>선택 해제</Button>

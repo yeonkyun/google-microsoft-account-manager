@@ -1302,7 +1302,7 @@ test('모바일 구매자 등록은 단계와 화면 폭이 바뀌어도 입력�
   await payment.click()
   await expect(memo).toHaveValue('이메일 추후 확인')
   await review.click()
-  await expect(page.getByRole('dialog')).toContainText('예시 입금자 · 초대 이메일 미등록')
+  await expect(page.getByRole('dialog')).toContainText('예시 입금자 (초대 이메일 미등록)')
   await expect(page.getByRole('dialog')).toContainText('실제 입금')
 })
 
@@ -1409,7 +1409,7 @@ test('두 구독을 한 번에 연장해도 한 건의 합산 입금만 기록�
   await story(page,'buyers--renewed')
   await expect(page.getByText(/청구 합계 15,600원 · 입금 합계 15,600원/)).toBeVisible()
   for (const kind of ['신규','연장']) {
-    await expect(page.getByText(new RegExp(`^${kind} · [0-9-]+ ~ [0-9-]+`))).toHaveCount(2)
+    await expect(page.getByText(new RegExp(`^${kind} [0-9-]+ ~ [0-9-]+`))).toHaveCount(2)
   }
   await checkLayout(page)
 })
@@ -1430,8 +1430,8 @@ test('미배정 연장료와 전액 반환된 신청은 기존 입출금 이력�
 test('기존 자리에 다른 상품을 등록해도 같은 초대가 두 번 생기지 않는다',async ({page}) => {
   await story(page,'buyers--existing-seat')
   await page.getByRole('button',{name:'등록 확정'}).click()
-  await expect(page.getByText(/기존 자리 2 · Google One 2TB 추가/)).toBeVisible()
-  await expect(page.getByRole('link',{name:/그룹 02 · 자리/})).toHaveCount(1)
+  await expect(page.getByText(/기존 2번 자리에 Google One 2TB 추가/)).toBeVisible()
+  await expect(page.getByRole('link',{name:/그룹 02 \(자리/})).toHaveCount(1)
   await page.getByRole('button',{name:'입금 확인',exact:true}).click()
   await expect(page.getByRole('dialog').getByLabel(/^입금자명/)).toHaveValue('추가 신청인')
 })
@@ -1465,7 +1465,7 @@ test('구독 상세의 새 결제에만 정산에서 저장한 환율을 적용�
   await click('닫기')
   await click('구독비 기록')
   await expect(dialog.getByLabel('적용 환율 (원)')).toHaveValue('935.5')
-  await expect(dialog).toContainText('예상 원화 비용 · 9,355원')
+  await expect(dialog).toContainText('예상 원화 비용 9,355원')
 })
 
 test('다른 페이지에서 고른 두 계정의 이메일만 CSV에 담는다',async ({page}) => {
@@ -1478,7 +1478,7 @@ test('다른 페이지에서 고른 두 계정의 이메일만 CSV에 담는다'
   }
   await dialog.getByLabel('파일 형식').selectOption('csv')
   await page.setViewportSize({width:390,height:844})
-  await expect(dialog.getByText('2행 · 1열')).toBeVisible()
+  await expect(dialog.getByText('2행 1열')).toBeVisible()
   const event = page.waitForEvent('download')
   await dialog.getByRole('button',{name:'2행 다운로드'}).click()
   const csv = await readFile(await (await event).path(),'utf8')

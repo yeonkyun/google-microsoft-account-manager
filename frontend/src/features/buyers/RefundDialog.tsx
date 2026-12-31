@@ -29,21 +29,21 @@ export function RefundDialog({buyer,payment:p,term,close}:{buyer:Buyer;payment:P
       amount:Number(data.get('amount')),...(action === 'confirm' && {used,fee,loss}),
     })) close()
   }
-  return <Dialog title={`${buyer.number} · 환불 처리`} busy={busy} close={close} recovery={recovery(close)}>
-    <p>{p.payer} · {p.date} · 입금 {won(p.amount)}</p>
+  return <Dialog title={`환불 처리 (구매자 ${buyer.number})`} busy={busy} close={close} recovery={recovery(close)}>
+    <p>{p.date} 입금 {won(p.amount)} ({p.payer})</p>
     {buyer.terms.filter(t => t.orderId === p.orderId && !t.canceled).map(t =>
-      <small key={t.id}>{t.name} · {t.start} ~ {t.end} · {won(t.amount)}</small>)}
-    <strong>남은 입금액 {won(remaining)}{balance(p) > remaining && ` · 연장 차감 ${won(balance(p)-remaining)} 제외`}</strong>
+      <small key={t.id}>{t.name} {won(t.amount)} ({t.start} ~ {t.end})</small>)}
+    <strong>남은 입금액 {won(remaining)}{balance(p) > remaining && ` (연장 차감액 ${won(balance(p)-remaining)} 제외)`}</strong>
     {r && <>
-      <p>{reasons[r.reason]} · {r.memo}</p>
-      <small className={s.muted}>{timestamp(r.requestedAt)} 접수 · {r.due} 처리 기한</small>
+      <p><strong>{reasons[r.reason]}</strong><br />{r.memo}</p>
+      <small className={s.muted}>{timestamp(r.requestedAt)} 접수 (처리 기한 {r.due})</small>
     </>}
     <form className={s.page} onSubmit={e => {e.preventDefault();void submit(e.currentTarget)}}>
       {action === 'request' && <>
         {term ? <>
           <input type="hidden" name="reason" value="delay" />
           <input type="hidden" name="termId" value={term.id} />
-          <strong>{term.name} 초대 지연 · {won(difference(term))}</strong>
+          <strong>{term.name} 초대 지연 차액 {won(difference(term))}</strong>
         </> : <SelectField label="환불 사유" name="reason" required defaultValue="">
           <option value="" disabled>사유를 선택하세요</option>
           {Object.entries(reasons).map(([v,k]) => v !== 'delay' && <option key={v} value={v}>{k}</option>)}
@@ -57,7 +57,7 @@ export function RefundDialog({buyer,payment:p,term,close}:{buyer:Buyer;payment:P
         {r?.reason === 'cancel' && <>
           <TextField label="확인한 미회수 손실" type="number" min={0} defaultValue={0} onChange={e => check(Number(e.target.value))} />
           <TextField label="공제액" type="number" defaultValue={0} min={0} max={limit} onChange={e => deduct(Number(e.target.value))}
-            hint={`내부 검토 한도 ${won(limit)} · 손실과 공제 전 잔액 10% 중 작은 금액`} />
+            hint={`내부 검토 한도 ${won(limit)} (손실과 공제 전 잔액의 10% 중 작은 금액)`} />
           {fee > 0 && <label className={s.check}>약정과 적용 요건 및 더 낮은 한도를 확인했습니다.
             <input name="verified" type="checkbox" required /></label>}
         </>}
@@ -67,7 +67,7 @@ export function RefundDialog({buyer,payment:p,term,close}:{buyer:Buyer;payment:P
         <TextField label="산정 근거" name="basis" required={!!fee} maxLength={300} placeholder="대상 구독, 제공 기간과 공제 내역" />
       </fieldset>}
       {r?.status === 'confirmed' && <fieldset disabled={cancel} hidden={cancel} className={cancel ? undefined:s.dialogFields}>
-        <p>제공분 {won(r.used)} · 공제 {won(r.fee)} · 환불 예정 {won(r.amount)}</p>
+        <p><strong>환불 예정 {won(r.amount)}</strong> (제공분 {won(r.used)}, 공제액 {won(r.fee)})</p>
         {r.basis && <p>{r.basis}</p>}
         <TextField label="실제 환불액" type="number" name="amount" min={r.amount} max={r.amount} required defaultValue={r.amount} />
         <TextField label="실제 송금일" type="date" name="date" min={p.date} max={day()} defaultValue={day()} required />

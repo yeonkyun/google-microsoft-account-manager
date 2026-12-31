@@ -15,6 +15,7 @@ export function editTerm(b:BuyerRecord,groups:Group[],input:Correction) {
   if (!reason) throw new ApiError('REASON','변경 사유를 기록하세요.',400)
   const group = groups.find(g => g.members.some(m => m.id === item.memberId && m.status !== 'released'))
   const sub = group?.subscriptions.find(s => s.id === item.subscriptionId)
+  const previousEnd = item.end
   let title = '신청 취소'
   if (input.cancel) {
     if (refundedBeforeUse(b,item)) title = '전액 환불 후 신청 취소'
@@ -27,11 +28,12 @@ export function editTerm(b:BuyerRecord,groups:Group[],input:Correction) {
       throw new ApiError('INVALID_DATE','이용 시작일과 제공 가능 기한을 확인하세요.',400)
     }
     if (end !== item.end) item.originalEnd ??= item.end
-    title = `${item.end} → ${end} · ${input.declined ? '연장 안 함':'연장 확인'}`
+    title = input.declined ? '연장 안 함':'기간 변경'
     item.end = end
     item.declined = !!input.declined
   }
-  b.events.push({ time:new Date().toISOString(),title:`${item.name} · ${title} · ${reason}` })
+  const period = previousEnd === item.end ? item.end:`${previousEnd} → ${item.end}`
+  b.events.push({ time:new Date().toISOString(),title:`${item.name} ${title} (만료일 ${period}, ${reason})` })
   b.version++
   return {version:b.version}
 }

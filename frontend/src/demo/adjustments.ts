@@ -7,7 +7,7 @@ export type AdjustmentInput = { version:number; termId:string; kind:'credit'|'ke
 
 export function adjust(b:BuyerRecord,{version,termId,kind,agreed,memo}:AdjustmentInput) {
   const t = b.terms.find(t => t.id === termId && !t.canceled)
-  const invalid = new ApiError('CHECK_ADJUSTMENT','차액과 합의 내용, 연장·환불 내역을 다시 확인하세요.',409)
+  const invalid = new ApiError('CHECK_ADJUSTMENT','차액과 합의 내용, 연장 및 환불 내역을 다시 확인하세요.',409)
   if (version !== b.version || !t?.adjustment || !memo?.trim() || !agreed) throw invalid
   const a = t.adjustment
   const payment = b.payments.find(p => p.orderId === t.orderId)
@@ -22,7 +22,7 @@ export function adjust(b:BuyerRecord,{version,termId,kind,agreed,memo}:Adjustmen
     a.decision = {kind,memo:memo.trim()}
   }
   const label = {credit:'다음 연장 차감',keep:'협의 완료',reopen:'처리 결정 취소'}[kind]
-  b.events.push({time:new Date().toISOString(),title:`${t.name} · ${label} · ${memo.trim()}`})
+  b.events.push({time:new Date().toISOString(),title:`${t.name} 초대 차액 ${label} (${memo.trim()})`})
   b.version++
   return {version:b.version}
 }

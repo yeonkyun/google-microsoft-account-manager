@@ -17,11 +17,11 @@ export function ReceiptFields({b,total,id,set,expectedPayer}:{b:Buyer;total?:num
   return <>
     {total !== undefined && options.length > 0 && <SelectField label="입금 선택" name="paymentId" required value={id} onChange={e => set(e.target.value)}>
       <option value="" disabled>미배정 입금이 있습니다. 거래를 선택하세요</option>
-      {options.map(p => <option key={p.id} value={p.id}>{p.date} · {p.payer} · {won(p.amount)}</option>)}
+      {options.map(p => <option key={p.id} value={p.id}>{p.date} 입금 {won(p.amount)} ({p.payer})</option>)}
       <option value="new">새로 입금한 금액</option>
     </SelectField>}
     {saved && total !== undefined ? <div className={s.page} key={id+total}>
-      <p>차액 {won(saved.amount-total)} · 기존 입금액은 한 번만 집계됩니다.</p>
+      <p>차액은 {won(saved.amount-total)}입니다. 기존 입금액은 한 번만 집계됩니다.</p>
       <TextField label="연결 메모" maxLength={300} name="memo" required={saved.amount !== total} />
       <label className={s.check}>구매자와 대조하고 기존 입금 연결에 합의했습니다.<input type="checkbox" required name="agreed" /></label>
     </div> : (total === undefined || !options.length || id === 'new') && <>
@@ -38,7 +38,7 @@ export function PaymentFields({total}:{total?:number}) {
     <TextField type="number" label="실제 입금액" min={1} name="amount" required value={actual}
       onChange={e => set(e.target.value)} />
     <TextField type="date" label="입금일" name="date" required defaultValue={day()} max={day()} />
-    {diff !== 0 && <p className={s.note}>{won(Math.abs(diff))} {diff > 0 ? '초과':'부족'} · 다음 청구에 자동 반영하지 않습니다.</p>}
+    {diff !== 0 && <p className={s.note}>입금액이 청구액보다 {won(Math.abs(diff))} {diff > 0 ? '많습니다':'적습니다'}. 차액은 다음 청구에 자동 반영하지 않습니다.</p>}
     <TextField label="입금 메모" name="memo" maxLength={300} required={!!diff} placeholder={diff ? '차액 처리 방법을 입력하세요':'선택'} />
   </>
 }

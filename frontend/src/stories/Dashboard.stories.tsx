@@ -13,7 +13,7 @@ export const Expiry = meta.story({
   play:async ({canvas,userEvent}) => {
     await canvas.findByRole('heading',{name:'만료 예정 구매자'})
     const select = canvas.queryByRole('combobox',{name:'만료 기간'})
-    if (select) await userEvent.selectOptions(select,canvas.getAllByRole('option',{name:/· \d+건/})[1])
+    if (select) await userEvent.selectOptions(select,canvas.getAllByRole('option',{name:/\(\d+건\)/})[1])
     else await userEvent.click(canvas.getAllByRole('button',{name:/^[1-9]\d*건/})[0])
   },
 })

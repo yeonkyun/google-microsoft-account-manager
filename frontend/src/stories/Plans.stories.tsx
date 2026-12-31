@@ -32,7 +32,7 @@ export const Recorded = meta.story({
   },
 })
 export const RemindersLoading = meta.story({ name:'알림 설정 불러오는 중', render:() => <Demo path="/settings/reminders" loading /> })
-export const Reminders = meta.story({ name:'결제·혜택·만료 알림', render:() => <Demo path="/settings/reminders" /> })
+export const Reminders = meta.story({ name:'구독 일정과 만료 알림', render:() => <Demo path="/settings/reminders" /> })
 export const CatalogLoading = meta.story({ name:'요금제 목록 불러오는 중', render:() => <Demo path="/plans" loading /> })
 export const Catalog = meta.story({ name:'통화별 요금제', render:() => <Demo path="/plans" /> })
 export const Editor = meta.story({ name:'요금제 수정', render:() => <Demo path="/plans/1/edit" /> })

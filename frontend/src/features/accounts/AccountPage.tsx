@@ -72,13 +72,13 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
                 onCopy={() => request(`/accounts/${account.id}/copy`,{ field:key })} /> : '미등록'}</dd>
             </div>)}
             <div><dt>신규 배정</dt><dd>{account.allowNew ? '허용' : '중지'}</dd></div>
-            <div><dt>상태 확인</dt><dd>{checkedAt ? `${timestamp(checkedAt)} · ${checkedIn || '프로필 미지정'}` : '확인 기록 없음'}</dd></div>
+            <div><dt>상태 확인</dt><dd>{checkedAt ? `${timestamp(checkedAt)} (${checkedIn || '프로필 미지정'})` : '확인 기록 없음'}</dd></div>
           </dl>
         </section>
         <div className={s.page}>
           <section className={s.panel}>
             <h2>브라우저 프로필</h2>
-            {account.positions.length ? account.positions.map(p => <p key={p.id}>{p.name} · {p.slot}번</p>) : '미배정'}
+            {account.positions.length ? account.positions.map(p => <p key={p.id}>{p.name} ({p.slot}번)</p>) : '미배정'}
           </section>
           <section className={s.panel}><h2>구독 {account.plans.length}건</h2>
             {account.plans.length ? account.plans.map(({subscriptionId,name}) =>
@@ -86,7 +86,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
             <Link className={s.secondary} to={`/subscriptions/new?account=${account.id}`}>구독 추가</Link>
           </section>
           {workspaces.map(w => <Link key={w.id} className={s.panel} to={`/subscriptions/${w.id}`}>
-            {w.name} · 팀원과 초대 대기 {w.people}명</Link>)}
+            {w.name} 총 {w.people}명 (초대 대기 포함)</Link>)}
         </div>
       </div>
       {family && <section className={s.panel}>
@@ -100,7 +100,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
           {family.members.map(m => <div key={m.id}>
             <dt>자리 {m.slot}</dt>
             <dd className={s.actions}>
-              {m.buyerId ? <Link className={s.link} to={`/buyers/${m.buyerId}`}>{m.label} · {m.number}</Link> : m.label}
+              {m.buyerId ? <Link className={s.link} to={`/buyers/${m.buyerId}`}>{m.label}{m.number && ` (${m.number})`}</Link> : m.label}
               <span className={s.muted}>{invitations[m.status]}</span>
             </dd>
           </div>)}
@@ -171,9 +171,9 @@ export function AccountForm({ account, refresh, refreshing }: { account?: Accoun
               <div className={s.actions}>
                 <strong>현재 저장값</strong>
                 {fields.filter(([key]) => original[key] !== account[key]).map(([key,label]) =>
-                  <span key={key}>{label} · {account[key] || '미등록'}</span>)}
-                <span>상태 · {statuses[account.accountStatus]}</span>
-                <span>신규 배정 · {account.allowNew ? '허용' : '중지'}</span>
+                  <span key={key}>{label} {account[key] || '미등록'}</span>)}
+                <span>상태 {statuses[account.accountStatus]}</span>
+                <span>신규 배정 {account.allowNew ? '허용' : '중지'}</span>
               </div>
               <Button variant="secondary" onClick={compare}>최신 버전과 합쳐 보기</Button>
             </div>
