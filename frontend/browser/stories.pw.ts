@@ -712,6 +712,9 @@ test('사이드바의 하위 메뉴를 들여쓰고 화면에 맞는 빠른 이�
   await expect(dock.locator('[aria-current]')).toHaveText('등록')
   await page.setViewportSize({width:1920,height:945})
   await expect(nav.locator('[aria-current]')).toHaveText('구매자 관리')
+  await expect(page.getByRole('link',{name:'전체 메뉴',exact:true})).toHaveCount(0)
+  await page.setViewportSize({width:820,height:1180})
+  await expect(page.getByRole('link',{name:'전체 메뉴',exact:true})).toBeVisible()
   await page.setViewportSize({width:390,height:844})
   await page.getByRole('link',{name:'전체 메뉴',exact:true}).click()
   await expect(page.getByRole('main').getByRole('link',{name:'브라우저 프로필'})).toBeVisible()
@@ -1223,12 +1226,14 @@ test('작은 화면에서 계정 요약을 한 행으로 읽고 창을 넓혀도
   await page.setViewportSize({width:390,height:844})
   await story(page,'accounts--list')
   const first = page.getByRole('checkbox',{name:/orbit.001/})
-  const row = page.getByRole('row').filter({has:first})
+  const row = page.getByRole('row').filter({has:page.getByRole('link',{name:/orbit.001.*상세/})})
+  await expect(first).toHaveCount(0)
   await expect(row).toContainText('서버 01')
   await expect(row).toContainText('Google AI Pro')
   await expect(row).toContainText('+1')
   await expect(row.getByRole('link',{name:/상세/})).toBeVisible()
   expect(await row.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(84)
+  await page.getByRole('button',{name:'선택',exact:true}).click()
   await first.check()
   for (const width of [320,767,768,1279,1280,390]) {
     await page.setViewportSize({width,height:844})
@@ -1241,7 +1246,7 @@ test('작은 화면에서 계정 요약을 한 행으로 읽고 창을 넓혀도
 test('계정 목록의 검색과 첫 열의 시작선을 맞춘다',async ({page}) => {
   await story(page,'accounts--list')
   const main = page.getByRole('main')
-  await expect(main.getByRole('checkbox',{name:/orbit.001/})).toBeVisible()
+  await expect(main.getByRole('link',{name:/orbit.001.*상세/})).toBeVisible()
   for (const width of [1920,1280,820,768]) {
     await page.setViewportSize({width,height:945})
     await expect.poll(() => main.locator('section').first().evaluate(list => {
@@ -1561,4 +1566,30 @@ test('증빙 선택 오류를 고치고 업로드 전후에 같은 파일을 확
   const download = await event
   expect(download.suggestedFilename().normalize()).toBe(name)
   expect((await readFile(await download.path())).equals(buffer)).toBe(true)
+})
+
+test('사이드바와 상단에서 추가한 플랫폼을 선택하고 메뉴 밖을 누르면 닫는다', async ({page}) => {
+  await story(page,'settings--platforms')
+  const name = '테스트계정'.repeat(16)
+  await page.getByRole('textbox',{name:/플랫폼 이름/}).fill(name)
+  await page.getByRole('button',{name:'플랫폼 추가'}).click()
+  await expect(page.getByText(`${name} 등록 완료`)).toBeVisible()
+  const picker = page.getByRole('combobox',{name:/플랫폼 선택/})
+  const list = page.getByRole('listbox',{name:'플랫폼'})
+  for (const width of [1920,820,390,320]) {
+    await page.setViewportSize({width,height:844})
+    await expect(picker).toHaveCount(1)
+    await picker.click()
+    await expect(list.getByRole('option',{name})).toBeVisible()
+    await expect.poll(() => list.evaluate(el => el.scrollWidth-el.clientWidth)).toBe(0)
+    await page.mouse.click(width-4,90)
+    await expect(list).toBeHidden()
+  }
+  await picker.click()
+  await list.getByRole('option',{name}).click()
+  await expect(picker).toHaveAttribute('title',name)
+  await expect(picker).toBeFocused()
+  await picker.press('Home')
+  await picker.press('Enter')
+  await expect(picker).toHaveAttribute('title','Google')
 })

@@ -221,6 +221,26 @@ class AccountTest {
     }
 
     @Test
+    void registrationOrderAndStatusTiesAreStableAcrossSearchPages() throws Exception {
+        var id = platform("Registration order");
+        var first = register(id, "c@example.invalid").get("id");
+        var second = register(id, "a@example.invalid").get("id");
+        var last = register(id, "b@example.invalid").get("id");
+        patch("/accounts/" + first.asString(), Map.of("version", 0, "name", "Edited"), 200);
+        var filters = new HashMap<String, Object>(Map.of("platformId", id, "page", 1, "size", 2,
+                "sort", "id", "direction", "desc"));
+        var page = api.post("/accounts/search", filters, 200);
+        assertEquals(last, page.get("items").get(0).get("id"));
+        assertEquals(second, page.get("items").get(1).get("id"));
+        filters.put("page", 2);
+        var next = api.post("/accounts/search", filters, 200);
+        assertEquals(first, next.get("items").get(0).get("id"));
+        assertEquals(page.get("matchingIds"), next.get("matchingIds"));
+        filters.put("sort", "accountStatus");
+        assertEquals(page.get("matchingIds"), api.post("/accounts/search", filters, 200).get("matchingIds"));
+    }
+
+    @Test
     void searchFiltersBeforePagingAndCountsOnlyAccountsInTheSelectedPlatform() throws Exception {
         var id = platform("Search");
         register(id, "z@example.invalid");

@@ -68,6 +68,20 @@ test('정렬과 필터를 전체 계정에 적용한 뒤 마지막 페이지를 
   expect(searchAccounts(rows, { ...args, query: '128@', page: 1 }).items[0].id).toBe('128')
 })
 
+test('최근 추가순과 상태 동률은 임의 ID나 수정 시각과 무관하게 등록 순서로 페이지를 나눈다', () => {
+  const rows = createAccounts(12)
+  rows[10].id = 'ff2c17de-c000-4638-9526-a88b40e860cc'
+  rows[11].id = '016a84c3-3b11-4146-a660-5435ec44c3f5'
+  rows[0].version++
+  const args = {platformId:'google',query:'',page:1,size:2,sort:'id',direction:'desc'}
+  const recent = searchAccounts(rows,args)
+  expect(recent.items.map(a => a.id)).toEqual([rows[11].id,rows[10].id])
+  expect(recent.matchingIds.slice(0,4)).toEqual([rows[11].id,rows[10].id,'10','9'])
+  expect(searchAccounts(rows,{...args,page:2}).items.map(a => a.id)).toEqual(['10','9'])
+  const active = searchAccounts(rows,{...args,sort:'accountStatus',direction:'asc',status:'active'})
+  expect(active.matchingIds.slice(0,3)).toEqual(['1','2','5'])
+})
+
 test('복구 필요 상태를 검색과 할 일에 표시하고 정상 확인 후 할 일에서 뺀다', async () => {
   const api = createDemo()
   const { id, version } = await api('/accounts', {

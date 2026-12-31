@@ -108,7 +108,7 @@ export function Offer() {
           emptyText="이 요금제에 연결한 그룹이 없습니다."
           rowState={r => !r.count ? 'excluded':selected?.id === r.id ? 'selected':undefined}
           columns={[
-            {header:'가족 그룹 관리 계정',min:212,max:350,cell:r => <RowChoice label={r.group.email} description={r.group.name}
+            {header:'가족 그룹 관리 계정',min:212,max:350,cell:r => <RowChoice label={`${r.group.email} (${r.group.name})`}
               checked={selected?.id === r.id} radioGroup="candidate" disabled={!r.count} onChange={() => update({id:r.id})} />},
             {header:'빈자리',min:72,max:98,align:'center',cell:r => r.count ? `${r.count}석`:'—'},
             {header:'첫 회차 종료',min:110,max:142,align:'center',cell:r => r.price?.firstEnd || '—'},

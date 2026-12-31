@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { Conflict } from './Accounts.stories'
+import { Conflict, List } from './Accounts.stories'
 
 test('충돌을 대조한 뒤 내 메모만 바꾸고 다른 화면의 상태와 신규 배정 중지를 유지한다', async () => {
   await Conflict.run()
@@ -12,4 +12,30 @@ test('충돌을 대조한 뒤 내 메모만 바꾸고 다른 화면의 상태와
   fireEvent.click(screen.getByRole('button',{name:'변경 저장'}))
   expect(await screen.findByText('계정 정보')).toBeTruthy()
   expect(screen.getByText('중지')).toBeTruthy()
+})
+
+test('계정 선택은 정렬과 페이지 이동 때 유지하고 선택을 끝내면 비운다', async () => {
+  await List.run()
+  await screen.findByRole('link',{name:/orbit.001.*상세/})
+  expect(screen.queryByRole('checkbox')).toBeNull()
+  expect(screen.queryByText(/이 페이지 선택/)).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'선택'}))
+  fireEvent.click(screen.getByRole('checkbox',{name:/orbit.001/}))
+  fireEvent.click(screen.getByRole('button',{name:'다음 페이지'}))
+  await screen.findByRole('checkbox',{name:/orbit.011/})
+  fireEvent.change(screen.getByRole('combobox',{name:'정렬'}),{target:{value:'id-desc'}})
+  await screen.findByRole('checkbox',{name:/orbit.128/})
+  fireEvent.click(screen.getByRole('button',{name:'이 페이지 선택 (10개)'}))
+  expect(screen.getByText('11개 선택 해제')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button',{name:'선택 취소'}))
+  expect(screen.queryByRole('checkbox')).toBeNull()
+  expect(screen.queryByText('프로필에 배치')).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'선택'}))
+  expect(screen.queryByRole('checkbox',{checked:true})).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'검색 결과 전체 선택 (128개)'}))
+  expect(screen.getByText('128개 선택 해제')).toBeTruthy()
+  fireEvent.change(screen.getByRole('searchbox',{name:'계정 검색'}),{target:{value:'orbit.001'}})
+  await screen.findByRole('checkbox',{name:/orbit.001/})
+  expect(screen.queryByRole('checkbox',{checked:true})).toBeNull()
+  expect(screen.queryByText('프로필에 배치')).toBeNull()
 })

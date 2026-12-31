@@ -73,7 +73,7 @@ export function Navigation({ items, children, selector, tools, operator }: {
       <a className={styles.skip} href="#content">본문 바로가기</a>
       {viewport !== 'mobile' && <aside className={styles.rail} aria-label="운영 도구">
         <Brand />
-        {selector}
+        {viewport === 'desktop' && selector}
         <nav aria-label="주 메뉴">
           {viewport === 'tablet' ? shortcuts(['/', '/tasks', '/buyers', '/accounts', '/quotes', '/cash', '/buyers/new'])
           : (['홈', '계정 및 구독', '운영 설정'] as const).map(group => {
@@ -88,14 +88,13 @@ export function Navigation({ items, children, selector, tools, operator }: {
         {operator}
       </aside>}
       <header className={styles.top}>
-        <div className={styles.compact}><Brand />{selector}</div>
+        <div className={styles.compact}><Brand />{viewport !== 'desktop' && selector}</div>
         {tools}
-        <Link className={styles.menu} to="/menu" aria-label="전체 메뉴">
-          <span>전체 메뉴</span>
+        {viewport !== 'desktop' && <Link className={styles.menu} to="/menu" aria-label="전체 메뉴">
           <svg width="21" height="21" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
             <path d="M3 5h14M3 10h14M3 15h14" />
           </svg>
-        </Link>
+        </Link>}
         <div className={styles.compact}>{operator}</div>
       </header>
       <main id="content" className={styles.content} onFocus={({target}) => revealFocus(target)}>{children}</main>
