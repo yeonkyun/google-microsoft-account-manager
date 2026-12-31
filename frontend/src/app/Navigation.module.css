@@ -33,6 +33,7 @@
   overflow-y: auto;
 }
 .rail nav { flex: 1; }
+.rail nav[aria-hidden] { align-content: start; }
 .rail nav section { display: grid; gap: 4px; }
 .rail nav p { margin-left: 4px; font-size: 13px; font-weight: 600; line-height: 24px; color: var(--orbit-body); }
 .rail nav section + section { margin-top: 24px; }

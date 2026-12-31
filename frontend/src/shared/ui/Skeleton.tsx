@@ -30,6 +30,19 @@ export function LoadingPanel({title, labels}: {title: string; labels?: string[]}
   </section>
 }
 
+export function LoadingContent({ children }: { children: string }) {
+  return <div className={s.page}>
+    <LoadingStatus>{children}</LoadingStatus>
+    <div className={s.heading} aria-busy="true">
+      <Skeleton width={148} height={28} /><Skeleton width={88} height={40} />
+    </div>
+    <div className={s.panel} aria-hidden="true">
+      <Skeleton width="44%" height={40} />
+      {[92,83,96,78,86].map(width => <Skeleton key={width} width={`${width}%`} height={24} />)}
+    </div>
+  </div>
+}
+
 export function LoadingStatus({ children }: { children: string }) {
   return <span className={s.srOnly} role="status">{children}</span>
 }

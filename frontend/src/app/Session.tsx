@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from '
 import { useNavigate } from 'react-router'
 import { ApiError, type Transport } from '../shared/http/request'
 import { Button } from '../shared/ui/Button'
+import { LoadingField, LoadingStatus, Skeleton } from '../shared/ui/Skeleton'
 import { TextField } from '../shared/ui/Field'
 import mark from '../shared/ui/icons/orbit.svg'
 import styles from './Session.module.css'
@@ -88,6 +89,16 @@ export function Session({ children, demo = false, send }: {
 
   if (!operator && busy) return <SessionPanel><p role="status">로그아웃 중입니다.</p></SessionPanel>
 
+  if (checking) return <SessionPanel>
+    <LoadingStatus>로그인 상태를 확인하는 중입니다.</LoadingStatus>
+    <div className={styles.checking} aria-busy="true" aria-hidden="true">
+      <div><h1><Skeleton width={130} height={24} /></h1><p><Skeleton width="68%" /></p></div>
+      <LoadingField label="이메일" />
+      <LoadingField label="비밀번호" />
+      <Skeleton height={46} />
+    </div>
+  </SessionPanel>
+
   if (operator?.state === 'denied') return <SessionPanel>
     <h1>접근 권한이 없습니다</h1>
     <p>현재 계정으로 이 화면을 열 수 없습니다. 권한을 변경했다면 다시 확인하거나 다른 계정으로 로그인하세요.</p>
@@ -121,8 +132,8 @@ export function Session({ children, demo = false, send }: {
     <SessionPanel>
         {!operator ? (
           <>
-            <h1>{message || '로그인 상태 확인 중'}</h1>
-            {message && <Button onClick={() => { setMessage(''); setChecking(true) }}>다시 시도</Button>}
+            <h1>{message}</h1>
+            <Button onClick={() => { setMessage(''); setChecking(true) }}>다시 시도</Button>
           </>
         ) : (
           <form key={operator.state} onSubmit={event => {

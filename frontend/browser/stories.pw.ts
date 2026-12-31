@@ -17,6 +17,29 @@ async function checkLayout(page:Page) {
   expect(violations.map(v => [v.id,v.nodes.map(n => n.target)])).toEqual([])
 }
 
+test('접속 상태를 기다리는 동안 로그인 카드 위치가 유지되고 업무 링크를 노출하지 않는다',async ({page}) => {
+  for (const width of [320,390,820,1920]) {
+    await page.setViewportSize({width,height:width === 820 ? 1180 : 945})
+    await story(page,'session--login-loading')
+    await expect(page.getByText(/로그인 상태를 확인/)).toBeAttached()
+    const card = page.locator('main > div').first()
+    const bounds = () => card.evaluate(async el => {
+      await document.fonts.ready
+      const {x,y,width,height} = el.getBoundingClientRect()
+      return {x,y,width,height}
+    })
+    const waiting = await bounds()
+    await expect(card.locator('input,button')).toHaveCount(0)
+    await story(page,'session--login')
+    await expect(page.getByRole('heading',{name:'운영자 로그인'})).toBeVisible()
+    expect(await bounds()).toEqual(waiting)
+    await story(page,'session--platform-loading')
+    await expect(page.getByText(/플랫폼을 불러오는 중/)).toBeAttached()
+    await expect(page.locator('#storybook-root a, #storybook-root button')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+})
+
 test('프로필 탭은 키보드로 이동하고 순서를 편집하는 동안 현재 목록을 유지한다',async ({page}) => {
   await page.setViewportSize({width:1920,height:945})
   await story(page,'accounts--profiles')

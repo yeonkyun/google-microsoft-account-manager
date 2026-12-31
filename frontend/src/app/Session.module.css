@@ -33,7 +33,7 @@
 .panel h1 { margin: 20px 0 8px; font-size: 22px; line-height: 30px; letter-spacing: -0.6px; }
 .panel p { margin: 0; color: var(--orbit-muted); word-break: keep-all; }
 .panel [role="alert"] { color: var(--orbit-red); }
-.panel form { display: grid; gap: var(--space-20); }
+.panel form, .checking { display: grid; gap: var(--space-20); }
 .panel button { min-height: 46px; }
 .actions { display: grid; gap: var(--space-8); margin-top: var(--space-20); }
 .pairing { text-align: center; }

@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import { Link, Navigate } from './links'
 import {lazy,Suspense,useState} from 'react'
+import { LoadingContent } from '../shared/ui/Skeleton'
 import {RouteBoundary} from './RouteBoundary'
 import {Search,SearchBox} from '../features/dashboard/Search'
 import logout from '../shared/ui/icons/logout.svg'
@@ -85,7 +86,7 @@ function Workspace() {
         <button type="button" onClick={session.logout} aria-label="로그아웃"><img src={logout} alt="" /></button>
       </div>}>
       <RouteBoundary>
-      <Suspense fallback={<p className={styles.sheet} role="status">화면을 불러오는 중입니다.</p>}>
+      <Suspense fallback={<LoadingContent>화면을 불러오는 중입니다.</LoadingContent>}>
       <Routes>
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/" element={<Dashboard />} />
