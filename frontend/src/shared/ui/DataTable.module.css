@@ -41,6 +41,7 @@
 .tools { display: flex; align-items: center; gap: var(--space-8); }
 @media (min-width: 768px) {
   .filters > :has(input[type="date"]) { flex-basis: 154px; }
+  .filters:not(:has(input)) > :has(select) { flex-basis: 160px; }
   .toolbar .filters, .filters:has(> :nth-child(5 of [data-compact])) {
     display: grid;
     grid-auto-flow: column;

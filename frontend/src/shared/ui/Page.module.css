@@ -145,6 +145,7 @@ object.viewer { height: 60dvh; }
 }
 @media (max-width: 767px) {
   .fields { grid-template-columns: minmax(0, 1fr); }
+  .period { display: block; }
   .heading:has(> button) > div:has(> h1) { flex: 1; min-width: 0; }
   .heading:has(h1) > .actions:has(> [data-field]) {
     width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto;

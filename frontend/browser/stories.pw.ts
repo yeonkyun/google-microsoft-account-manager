@@ -721,6 +721,37 @@ test('작은 화면에서 프로필 계정은 순서와 구독을 유지하고 �
   await expect(page.getByRole('link',{name:'계정 수정'})).toBeVisible()
 })
 
+test('모바일에서 조회가 끝나도 첫 필터와 다음 알림 패널, 입금자명의 위치가 유지된다',async ({page}) => {
+  for (const [id,target] of [
+    ['plans--reminders',page.getByRole('heading',{name:'운영 계정의 구독 알림'})],
+    ['plans--catalog',page.getByLabel('요금제 검색')],
+    ['activity--history',page.getByLabel('기록 검색')],
+    ['buyers--expiring',page.getByLabel('조회 기간')],
+    ['buyers--enroll',page.getByText(/^입금자명/)],
+  ] as const) {
+    const positions = async () => {
+      const result = []
+      for (const width of [375,390,412]) {
+        await page.setViewportSize({width,height:844})
+        await expect(target).toBeVisible()
+        result.push(await target.evaluate(async node => {
+          await document.fonts.ready
+          const {x,y} = node.getBoundingClientRect()
+          return [x,y]
+        }))
+      }
+      return result
+    }
+    await story(page,id+'-loading')
+    await expect(page.locator('main [aria-busy=true]').first()).toBeVisible()
+    const waiting = await positions()
+    await story(page,id)
+    await expect(target).toBeVisible()
+    await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
+    expect.soft(await positions(),id).toEqual(waiting)
+  }
+})
+
 test('빈 날짜와 선택한 날짜를 구분하고 창 크기 변경과 초기화 후에도 값이 일치한다',async ({page}) => {
   await page.setViewportSize({width:390,height:844})
   await story(page,'activity--history')

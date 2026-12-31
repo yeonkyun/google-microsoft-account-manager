@@ -30,7 +30,7 @@ export function ActivityLog() {
   const badge = (e:Activity) => <StatusBadge tone={e.action === '삭제' ? 'danger' : 'neutral'}>{e.action}</StatusBadge>
   return <div className={s.page}>
     <SettingsTabs description="열람 이력을 한국 시간 기준으로 확인합니다." />
-    <DataTable title="열람 기록" summary description="대상 번호와 항목만 기록하고 실제 값은 저장하지 않습니다."
+    <DataTable title="열람 기록" summary hint="대상 번호와 항목만 기록하고 실제 값은 저장하지 않습니다."
       rows={results.slice((page-1)*size, page*size)} loading={isPending} emptyText="조건에 맞는 기록이 없습니다."
       error={error ? { message:'기록을 가져오지 못했습니다.', retry:() => void refetch() } : undefined}
       filters={<>

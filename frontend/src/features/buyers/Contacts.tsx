@@ -10,13 +10,20 @@ import { ChannelDialog } from '../settings/ChannelSettings'
 import { useChannels } from '../settings/channels'
 import type { Buyer } from './model'
 
+export function LoadingContacts() {
+  return <>
+    <LoadingField label="연락 채널" /><LoadingField label="연락처" />
+    <Button variant="secondary" disabled>채널 추가</Button>
+  </>
+}
+
 export function ContactFields() {
   const { data,error,refetch } = useChannels()
   const [selected,select] = useState('')
   const [adding,set] = useState(false)
   const current = data?.find(c => c.id === selected) || data?.[0]
   if (error) return <Button variant="secondary" onClick={() => refetch()}>채널 다시 불러오기</Button>
-  if (!data) return <><LoadingField label="연락 채널" /><LoadingField label="연락처" /></>
+  if (!data) return <LoadingContacts />
   return <>
     <SelectField label="연락 채널" name="channelId" value={current?.id} onChange={e => select(e.target.value)}>
       {data.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}

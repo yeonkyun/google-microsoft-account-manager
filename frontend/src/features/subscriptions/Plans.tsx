@@ -23,7 +23,7 @@ export function Plans() {
   const [values, filter] = useView('plans',{ search:'', currency:'' })
   const rows = data?.filter(p => (!values.currency || p.currency === values.currency) &&
     planName(p).toLowerCase().includes(values.search.trim().toLowerCase())) || []
-  return <DataTable title="요금제" heading="h1" summary description={`${platform.name} · 결제 통화가 다르면 같은 상품도 따로 등록할 수 있습니다.`}
+  return <DataTable title="요금제" heading="h1" summary hint={`${platform.name} · 결제 통화가 다르면 같은 상품도 따로 등록할 수 있습니다.`}
     actions={<Link className={s.primary} to="/plans/new">요금제 등록</Link>}
     filters={<>
       <TextField type="search" label="요금제 검색" compact placeholder="요금제 이름 검색" value={values.search}
@@ -62,7 +62,10 @@ export function PlanEditor() {
       <section className={s.panel}>
         <h2>상품 정보</h2>
         <LoadingField label="요금제 이름" />
-        <div className={s.fields}><LoadingField label="공급사 결제 통화" /><LoadingField label="기본 결제 주기" /></div>
+        <div className={s.fields}>
+          <LoadingField label="공급사 결제 통화" /><LoadingField label="기본 결제 주기" />
+          <LoadingField label="공급사 기본 요금" />
+        </div>
         <h2>공유 설정</h2><LoadingField label="공유 방식" />
       </section>
       <div className={s.page}><LoadingPanel title="선택 미리보기" /><LoadingPanel title="연결할 알림" /></div>

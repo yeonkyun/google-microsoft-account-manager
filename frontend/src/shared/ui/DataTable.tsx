@@ -38,6 +38,7 @@ type TableProps<Row extends { id: string | number }> = {
   title: string
   heading?: 'h1'|'h2'
   description?: ReactNode
+  hint?: ReactNode
   actions?: ReactNode
   tools?: ReactNode
   filters?: ReactNode
@@ -59,7 +60,7 @@ type TableProps<Row extends { id: string | number }> = {
 }
 
 export function DataTable<Row extends { id: number | string }>({
-  title, heading:Heading = 'h2', description, actions, tools, filters, footer, columns, cardColumns, rows, summary, rowState, details,
+  title, heading:Heading = 'h2', description, hint, actions, tools, filters, footer, columns, cardColumns, rows, summary, rowState, details,
   loading, loadingRows, error, emptyText = '표시할 항목이 없습니다.',
 }: TableProps<Row>) {
   const heading = useId()
@@ -99,6 +100,7 @@ export function DataTable<Row extends { id: number | string }>({
     }))
   const rowCount = loadingRows ?? (cards ? condensed ? 6 : 3 : footer ? 10 : 5)
   const placeholders = loading ? Array.from({ length: rowCount }, (_, i) => i + 1) : []
+  const caption = loading && description !== undefined ? <Skeleton width={124} /> : description
   const fields = filters && <div className={styles.filters}>{filters}</div>
   const ready = !loading && !error && rows.length > 0
   return (
@@ -107,7 +109,7 @@ export function DataTable<Row extends { id: number | string }>({
       <header>
         <div>
           <Heading id={heading}>{title}</Heading>
-          {loading && description !== undefined ? <p><Skeleton width={124} /></p> : description && <p>{description}</p>}
+          {(caption || hint) && <p>{caption} {hint}</p>}
         </div>
         {actions}
       </header>

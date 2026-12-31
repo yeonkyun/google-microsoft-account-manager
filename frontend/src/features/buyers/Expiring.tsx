@@ -9,6 +9,7 @@ import {Button} from '../../shared/ui/Button'
 import {DataTable,type TableColumn} from '../../shared/ui/DataTable'
 import {SelectField} from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
+import {Skeleton} from '../../shared/ui/Skeleton'
 import {StatusBadge} from '../../shared/ui/StatusBadge'
 import {TablePagination} from '../../shared/ui/TablePagination'
 import type {Group} from '../groups/model'
@@ -52,7 +53,8 @@ export function ExpiryTable({rows,groups,days,preview,filters,paging,loading}:{
   }
   return <>
     <DataTable title="만료 예정 구매자" heading={compact ? 'h2':'h1'} summary={compact}
-      description={<>{people(rows)}명 · 구독 {rows.length}건 {!compact && <span className={s.period}>{today} ~ {shiftDay(today,days)}</span>}</>}
+      description={`${people(rows)}명 · 구독 ${rows.length}건`}
+      hint={!compact && <span className={s.period}>{loading ? <Skeleton width={136} /> : `${today} ~ ${shiftDay(today,days)}`}</span>}
       actions={compact ? <Link to="/buyers/expiring?show=all">전체 보기 ›</Link>:<Link className={s.secondary} to="/settings/reminders">알림 설정</Link>}
       filters={filters} rows={visible} columns={columns} loading={loading} loadingRows={compact ? 4 : undefined}
       cardColumns={compact ? undefined : [

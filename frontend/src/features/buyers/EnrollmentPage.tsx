@@ -16,6 +16,7 @@ import { type Group, vacancies } from '../groups/model'
 import { through } from '../subscriptions/calendar'
 import { type Plan, planName } from '../subscriptions/model'
 import styles from './EnrollmentPage.module.css'
+import { LoadingContacts } from './Contacts'
 import { Identify } from './Identify'
 import {type Buyer, canLink, type Enrollment, existingSeat} from './model'
 import { Adjust, Duration, PriceSummary } from './Offer'
@@ -105,13 +106,14 @@ export function EnrollmentPage() {
   if (buyers.isPending || groups.isPending || plans.isPending) return <div className={`${s.page} ${s.wide}`}>
     <LoadingHeader title="구매자 등록" actions={mobile ? ['취소']:['취소','금액 확인']} />
     {mobile && <div className={styles.progress} aria-hidden="true"><span data-complete="true" /><span /><span /></div>}
-    <div className={s.split}>
+    <div className={`${s.split} ${styles.form}`}>
       <div className={s.page}>
         <section className={s.panel}>
           <h2>구매자 정보</h2>
-          <LoadingField label="기존 구매자 검색" />
+          <TextField label="기존 구매자 검색" type="search" disabled />
+          <div className={s.criteria} data-contact><LoadingContacts /></div>
           <div className={s.fields}>
-            {['연락 채널','연락처','입금자명','초대 이메일'].map(label => <LoadingField key={label} label={label} />)}
+            <LoadingField label="입금자명" /><LoadingField label="초대 이메일" />
           </div>
         </section>
         {!mobile && <LoadingPanel title="구독 및 자리 배정" />}

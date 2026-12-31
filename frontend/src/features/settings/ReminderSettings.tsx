@@ -40,16 +40,12 @@ export function ReminderSettings() {
     {notice && <p role="status" className={s.success}>{notice}</p>}
     <div className={s.split}>
       <div className={s.page}>
-        {isPending && <section className={s.panel} aria-busy="true">
-          <h2>구매자 만료 알림</h2>
-          <div className={s.heading}><Skeleton width="45%" /><Skeleton width={112} height={40} /></div>
-        </section>}
-        {buyer && <section className={s.panel}>
-          <h2>구매자 만료 알림</h2>
+        {(isPending || buyer) && <section className={s.panel} aria-busy={isPending || undefined}>
           <div className={s.heading}>
-            <p>{buyer.active ? `만료 ${when(buyer)} · 구매자별 한 번 표시` : '꺼짐'}</p>
-            <Button variant="secondary" onClick={() => begin(buyer)}>만료 알림 수정</Button>
+            <h2>구매자 만료 알림</h2>
+            <Button variant="secondary" aria-label="만료 알림 수정" disabled={!buyer} onClick={() => buyer && begin(buyer)}>수정</Button>
           </div>
+          <p>{!buyer ? <Skeleton width={184} /> : buyer.active ? `만료 ${when(buyer)} · 구매자별 한 번 표시` : '꺼짐'}</p>
         </section>}
         <DataTable title="운영 계정의 구독 알림" rows={data?.filter(r => r.kind !== 'buyer') || []}
           actions={<Button onClick={() => begin('new')}>알림 추가</Button>}
