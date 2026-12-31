@@ -241,6 +241,59 @@ class SubscriptionTest {
     }
 
     @Test
+    void googleStoragePlansCannotOverlapAcrossCurrenciesOnTheSameAccount() throws Exception {
+        var owner = account("google", "storage");
+        var plan = plan("google");
+        plan.putAll(Map.of("name", "Google AI Pro 5TB", "currency", "JPY"));
+        var pro = subscription("google", owner, create("/plans", plan));
+        pro.putAll(Map.of("endsOn", "2026-01-10", "maintainUntil", "2026-01-01"));
+        var proId = create("/subscriptions", pro);
+        plan.putAll(Map.of("name", "GOOGLE  One 2 TB", "currency", "KRW"));
+        var one = subscription("google", owner, create("/plans", plan));
+        one.putAll(Map.of("start", "2026-01-10", "cost", "1.2"));
+        assertEquals("INVALID_SUBSCRIPTION", api.post("/subscriptions", one, 400).get("code").asString());
+        one.put("cost", "9500");
+        var error = api.post("/subscriptions", one, 409);
+        assertEquals("GOOGLE_STORAGE_OVERLAP", error.get("code").asString());
+        assertTrue(error.get("detail").asString().contains("실제 종료일"));
+        one.put("start", "2026-01-11");
+        var oneId = create("/subscriptions", one);
+        one.put("start", "2026-01-10");
+        change("PATCH", "/subscriptions/" + oneId, one, 409);
+        pro.put("endsOn", "");
+        change("PATCH", "/subscriptions/" + proId, pro, 409);
+        pro.put("endsOn", "2026-01-09");
+        change("PATCH", "/subscriptions/" + proId, pro, 200);
+        change("PATCH", "/subscriptions/" + oneId, one, 200);
+        one.putAll(Map.of("accountId", account("google", "separate"), "start", "2026-01-01"));
+        create("/subscriptions", one);
+        for (var name : List.of("YouTube Premium", "Google AI Professional", "Extra Google One", "Google One Custom")) {
+            plan.put("name", name);
+            create("/subscriptions", subscription("google", owner, create("/plans", plan)));
+        }
+
+        // 규칙이 적용되기 전에 두 구독의 종료일이 모두 비어 있던 상황을 재현한다.
+        app.getBean(JdbcTemplate.class).update("UPDATE subscription SET ends_on = NULL WHERE id = ?", proId);
+        pro.putAll(Map.of("version", 1, "endsOn", "2026-01-11"));
+        change("PATCH", "/subscriptions/" + proId, pro, 200);
+        pro.putAll(Map.of("version", 2, "endsOn", "2026-01-12"));
+        change("PATCH", "/subscriptions/" + proId, pro, 409);
+    }
+
+    @Test
+    void onlyGoogleRestrictsOverlappingGoogleOneAndAiProSubscriptions() throws Exception {
+        for (var provider : List.of("google", "microsoft")) {
+            var owner = account(provider, "storage-provider");
+            var plan = plan(provider);
+            plan.put("name", "Google One");
+            create("/subscriptions", subscription(provider, owner, create("/plans", plan)));
+            plan.put("name", "Google AI Pro");
+            var pro = subscription(provider, owner, create("/plans", plan));
+            api.post("/subscriptions", pro, provider.equals("google") ? 409 : 201);
+        }
+    }
+
+    @Test
     void billingAnchorSurvivesFebruaryAndActivityChangesAtSeoulMidnight() throws Exception {
         var provider = platform("Calendar");
         var id = create("/plans", plan(provider));

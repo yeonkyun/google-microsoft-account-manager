@@ -56,3 +56,14 @@ test('요금제 재조회는 입력 중인 구독료의 통화와 선택 시점�
   const rows = await send('/subscriptions?platformId=google') as Subscription[]
   expect(rows.some(s => s.planId === plan.id)).toBe(false)
 })
+
+test('같은 Google 계정의 저장용량 구독이 겹치면 안내를 보여 주고 선택한 요금제를 유지한다', async () => {
+  render(<MemoryRouter initialEntries={['/subscriptions/new?account=1']}>
+    <Session demo send={createDemo()}><PlatformScope><SubscriptionEditor /></PlatformScope></Session>
+  </MemoryRouter>)
+  const select = await screen.findByLabelText(/^요금제/) as HTMLSelectElement
+  fireEvent.change(select,{target:{value:'3'}})
+  fireEvent.click(screen.getByRole('button',{name:'구독 저장'}))
+  expect((await screen.findByRole('alert')).textContent).toContain('실제 종료일')
+  expect(select.value).toBe('3')
+})

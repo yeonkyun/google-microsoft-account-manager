@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import com.example.orbit.account.AccountRegistry;
 import com.example.orbit.activity.Activity;
@@ -32,7 +33,7 @@ class SubscriptionController {
                  @NotBlank String start, @NotBlank String paidThrough, String nextBill, String maintainUntil,
                  String endsOn, @NotBlank String deal, String benefitEnd, Object cycle, Object cost, Object sharing,
                  Object verified, @NotNull Map<String, String> custom, String workspaceName, List<Tier> tiers) {}
-    record Existing(String accountId, String planId, int version, LocalDate start, int cycle, LocalDate anchor) {}
+    record Existing(String accountId, String planId, int version, LocalDate start, LocalDate end, int cycle, LocalDate anchor) {}
 
     private final JdbcTemplate jdbc;
     private final AccountRegistry registry;
@@ -86,10 +87,11 @@ class SubscriptionController {
         if (id == null) return null;
         if (!(input.version() instanceof Integer)) throw invalid();
         var rows = jdbc.query("""
-                SELECT account_id, plan_id, version, starts_on, cycle, billing_anchor
+                SELECT account_id, plan_id, version, starts_on, ends_on, cycle, billing_anchor
                 FROM subscription WHERE id = ? AND provider = ? FOR UPDATE
                 """, (row, i) -> new Existing(row.getString("account_id"), row.getString("plan_id"), row.getInt("version"),
-                row.getObject("starts_on", LocalDate.class), row.getInt("cycle"), row.getObject("billing_anchor", LocalDate.class)),
+                row.getObject("starts_on", LocalDate.class), row.getObject("ends_on", LocalDate.class),
+                row.getInt("cycle"), row.getObject("billing_anchor", LocalDate.class)),
                 id, input.platformId());
         if (rows.isEmpty() || !input.version().equals(rows.getFirst().version())) {
             throw new ApiProblem(HttpStatus.CONFLICT, "VERSION_CONFLICT", "구독 일정이 변경되었습니다.");
@@ -192,6 +194,10 @@ class SubscriptionController {
                     """, id, plan.id());
             jdbc.update("DELETE FROM tier WHERE subscription_id = ?", id);
         }
+        // 이미 겹친 구독도 기간을 늘리지 않으면 종료하거나 정정할 수 있다.
+        boolean extendsPeriod = current == null || start.isBefore(current.start())
+                || current.end() != null && (end == null || end.isAfter(current.end()));
+        if (provider.equals("google") && extendsPeriod) checkStoragePlans(saved, plan.name());
         if (!custom.isEmpty()) {
             jdbc.batchUpdate("INSERT INTO subscription_reminder (subscription_id, provider, reminder_id, due_on) VALUES (?, ?, ?, ?)",
                     custom.entrySet().stream().map(e -> new Object[]{saved, provider, e.getKey(), e.getValue()}).toList());
@@ -206,6 +212,29 @@ class SubscriptionController {
         }
         activity.record(provider, saved, "계정 구독", id == null ? "등록" : "수정");
         return subscriptions.one(catalog.load(provider, plan.id()).getFirst(), saved);
+    }
+
+    private static final Pattern STORAGE_PLAN = Pattern.compile("(?i)Google (One|AI Pro)(?: [0-9]+(?:\\.[0-9]+)? ?(?:GB|TB))?");
+
+    private static String storagePlan(String name) {
+        var match = STORAGE_PLAN.matcher(name.replaceAll("(?U)\\s+", " "));
+        return match.matches() ? match.group(1) : "";
+    }
+
+    private void checkStoragePlans(String id, String name) {
+        var product = storagePlan(name);
+        if (product.isEmpty()) return;
+        var other = product.equalsIgnoreCase("One") ? "AI Pro" : "One";
+        var plans = jdbc.queryForList("""
+                SELECT p.name FROM subscription s
+                JOIN subscription o ON o.account_id = s.account_id AND o.provider = s.provider
+                    AND o.id <> s.id AND o.active_period && s.active_period
+                JOIN plan p ON p.id = o.plan_id WHERE s.id = ?
+                """, String.class, id);
+        if (plans.stream().map(SubscriptionController::storagePlan).anyMatch(other::equalsIgnoreCase)) {
+            throw new ApiProblem(HttpStatus.CONFLICT, "GOOGLE_STORAGE_OVERLAP",
+                    "같은 계정에서 Google AI Pro와 Google One의 구독 기간이 겹칩니다. 기존 구독의 실제 종료일 다음 날부터 새 구독을 등록하세요.");
+        }
     }
 
     private static BigDecimal cost(Input input, Plan plan, List<Tier> tiers) {

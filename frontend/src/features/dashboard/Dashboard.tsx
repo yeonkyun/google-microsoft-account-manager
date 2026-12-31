@@ -128,7 +128,7 @@ export function Dashboard() {
         <section aria-busy={seatsPending} className={`${d.supply} ${s.panel}`}>
           <div className={s.heading}><h2>상품별 배정 후보</h2><Link to="/quotes">금액 확인 ›</Link></div>
           {seatsPending ? <div className={d.plans}>
-            {[1,2,3,4].map(n => <div key={n}><Skeleton width="72%" /><Skeleton height={5} /><Skeleton width="48%" /></div>)}
+            {[1,2,3].map(n => <div key={n}><Skeleton width="72%" /><Skeleton height={5} /><Skeleton width="48%" /></div>)}
           </div> : seats.plans.length ? <div className={d.plans}>
             {seats.plans.map(p => <Link key={p.id} to={`/quotes?plan=${p.id}`}>
               <span title={p.name}>{p.name}</span><b>{p.count}석</b>

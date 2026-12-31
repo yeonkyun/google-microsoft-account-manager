@@ -10,14 +10,15 @@ export function createSubscriptions():Contract[] {
   const today = day()
   return Array.from({ length:19 },(_,i) => {
     const accountId = String(i < 16 ? i+1 : i-15)
-    const planId = String(i < 16 ? i%5+1 : 3+(i-16))
+    // 저장용량 상품이 있는 첫 세 계정에는 YouTube Premium만 추가한다.
+    const planId = String(i < 16 ? i%5+1 : [5,6,5][i-16])
     const deal = i === 0 ? 'student' : i === 7 ? 'trial' : 'regular'
     const nextBill = shiftDay(today,i === 0 ? 8 : i+1)
     return {
       id: String(i+1), version:0, platformId:'google', accountId, planId,
       start:shiftMonth(nextBill,-(i === 14 ? 12 : 1)), nextBill, paidThrough:shiftDay(nextBill,-1),
       maintainUntil:shiftDay(shiftMonth(nextBill,6),-1), endsOn:'', cycle:i === 14 ? 12 : 1,
-      cost:deal === 'regular' ? ['2900','29000','9500','1000','9500'][Number(planId)-1] : '0',
+      cost:deal === 'regular' ? ['2900','29000','9500','1000','9500','1000'][Number(planId)-1] : '0',
       deal, benefitEnd:deal === 'regular' ? '' : shiftDay(today,i === 0 ? 28 : 7), custom:{},
       sharing:i%4 !== 3, verified:i%4 !== 3 && i !== 0, workspaceName:'', tiers:[],
     }
@@ -48,6 +49,10 @@ export function projectSubscriptions(contracts:Contract[], accounts:Account[], p
   return rows
 }
 
+function storagePlan(name:string) {
+  return /^google (one|ai pro)(?: [0-9]+(?:\.[0-9]+)? ?(?:gb|tb))?$/.exec(name.toLowerCase().replace(/\s+/g,' '))?.[1]
+}
+
 export function saveSubscription(records:Contract[],accounts:Account[],plans:Plan[],charges:Charge[],id:string|undefined,input:SubscriptionInput) {
   const current = records.find(r => r.id === id)
   if (id && (!current || input.version !== current.version)) throw new ApiError('VERSION_CONFLICT','구독 일정이 변경되었습니다.',409)
@@ -74,6 +79,16 @@ export function saveSubscription(records:Contract[],accounts:Account[],plans:Pla
       new Set(tiers.map(t => t.name)).size !== tiers.length || tiers.some(t => !t.name || !Number.isSafeInteger(t.count) || t.count < 1)))) throw invalid
   if (current && nextBill && charges.some(c => c.subscriptionId === id && c.due >= nextBill)) {
     throw new ApiError('CHARGE_CONFLICT','다음 결제일은 이미 기록한 회차 기준일보다 늦어야 합니다.',409)
+  }
+  const extendsPeriod = !current || start < current.start || (current.endsOn && (!endsOn || endsOn > current.endsOn))
+  const product = platformId === 'google' && extendsPeriod && storagePlan(plan.name)
+  if (product) {
+    const other = product === 'one' ? 'ai pro':'one'
+    if (records.some(s => s !== current && s.platformId === platformId && s.accountId === accountId &&
+        (!endsOn || s.start <= endsOn) && (!s.endsOn || start <= s.endsOn) &&
+        storagePlan(plans.find(p => p.id === s.planId)?.name || '') === other)) {
+      throw new ApiError('GOOGLE_STORAGE_OVERLAP','같은 계정에서 Google AI Pro와 Google One의 구독 기간이 겹칩니다. 기존 구독의 실제 종료일 다음 날부터 새 구독을 등록하세요.',409)
+    }
   }
   const saved:Contract = { id:id || crypto.randomUUID(), version:current ? current.version+1 : 0, platformId, accountId,planId,
     billingAnchor:current?.start === start && current.cycle === cycle && (!nextBill || nextBill >= (current.billingAnchor || start)) ? current.billingAnchor:undefined,

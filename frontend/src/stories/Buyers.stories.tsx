@@ -125,7 +125,7 @@ export const Renew = meta.story({
   name:'두 구독 합산 연장',render:() => <Demo path="/buyers/buyer-00127" />,
   play:async ({canvas,userEvent}) => {
     await userEvent.click(await canvas.findByRole('button',{name:'이용 연장'}))
-    await userEvent.click(await canvas.findByRole('checkbox',{name:/Google One/}))
+    await userEvent.click(await canvas.findByRole('checkbox',{name:/YouTube Premium/}))
     await expect(canvas.getByRole('heading',{name:'연장 합계 7,800원'})).toBeVisible()
     await expect(canvas.getByRole('button',{name:'입금 및 연장 확정'})).toBeDisabled()
   },
@@ -147,7 +147,7 @@ export const Renewed = meta.story({
   name:'입금 확인 후 두 구독 연장', render:() => <Demo path="/buyers/buyer-00127" />,
   play:async ({canvas,userEvent}) => {
     await userEvent.click(await canvas.findByRole('button',{name:'이용 연장'}))
-    await userEvent.click(canvas.getByRole('checkbox',{name:/Google One/}))
+    await userEvent.click(canvas.getByRole('checkbox',{name:/YouTube Premium/}))
     await userEvent.click(canvas.getByRole('checkbox',{name:'입금을 확인했습니다'}))
     await userEvent.click(canvas.getByRole('button',{name:'입금 및 연장 확정'}))
     await expect(await canvas.findByText(/청구 합계 15,600원, 입금 합계 15,600원/)).toBeVisible()
