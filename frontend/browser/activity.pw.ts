@@ -7,7 +7,7 @@ test('열람 기록은 뒤집힌 날짜 범위와 조회 결과가 없는 기간
   const end = filters.getByLabel('종료일')
   const count = page.getByText(/^조회 결과 /)
   const alert = page.getByRole('alert')
-  const message = '종료일은 시작일보다 빠를 수 없습니다.'
+  const message = '종료일이 시작일보다 빠릅니다.'
   const positions = () => filters.locator('input,select,button:not([data-field] button)').evaluateAll(elements =>
     elements.map(el => el.getBoundingClientRect().toJSON()))
   await expect(count).toBeVisible()

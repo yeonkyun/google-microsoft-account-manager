@@ -46,7 +46,7 @@ export function ActivityLog() {
       [e.actor,item(e),e.item,e.target].some(field => field.toLowerCase().includes(search.trim().toLowerCase()))
   }) || []
   const summary = reversed
-    ? <Alert as="span" id={rangeId} className={s.error}>종료일은 시작일보다 빠를 수 없습니다.</Alert>
+    ? <Alert as="span" id={rangeId} className={s.error}>종료일이 시작일보다 빠릅니다.</Alert>
     : error ? undefined : `조회 결과 ${results.length.toLocaleString('ko-KR')}건`
   const time = (e:Activity) => <time dateTime={e.time}>{timestamp(e.time,'second')}</time>
   const badge = (e:Activity) => <StatusBadge tone={e.action === '삭제' ? 'danger' : 'neutral'}>{e.action}</StatusBadge>
