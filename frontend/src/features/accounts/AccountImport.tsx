@@ -3,6 +3,7 @@ import { useLocation } from 'react-router'
 import { Link } from '../../app/links'
 import { usePlatform } from '../../app/Platform'
 import { useSave } from '../../app/useSave'
+import { Alert } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
 import { SelectField } from '../../shared/ui/Field'
@@ -115,7 +116,7 @@ export function AccountImport() {
         </div>
       </>}
     </section>}
-    {(error || message) && <p className={s.error} role="alert">{error?.message || message}</p>}
+    {(error || message) && <Alert className={s.error}>{error?.message || message}</Alert>}
     {!!rows.length && <DataTable title={done ? '가져오기 결과' : '등록 미리보기'}
       description={done ? `${added}개 등록, ${rows.length-added-invalid}개 건너뜀, 오류 ${invalid}개`
         : `신규 ${selected.length}개, 제외 ${rows.length-selected.length}개 (오류 ${invalid}개 포함)`}

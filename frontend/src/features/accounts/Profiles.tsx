@@ -1,3 +1,4 @@
+import { Alert, Retry } from '../../shared/ui/Alert'
 import { LoadingField, Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -43,7 +44,7 @@ export function Assign({ ids, close }: { ids: Set<string>; close: () => void }) 
   }
 
   return <Dialog title="프로필에 배치" close={close} busy={busy}>
-    {error ? <Button onClick={() => refetch()}>다시 시도</Button>
+    {error ? <Retry message="프로필 목록을 불러오지 못했습니다." onClick={() => refetch()}>다시 시도</Retry>
       : !data ? <LoadingField label="대상 프로필" />
       : !profile ? <Link className={s.link} to="/profiles">먼저 프로필을 추가하세요</Link>
       : <>
@@ -52,7 +53,7 @@ export function Assign({ ids, close }: { ids: Set<string>; close: () => void }) 
         </SelectField>
         <p>선택한 {ids.size}개 중 {added.length}개 추가 (기존 배치 {ids.size-added.length}개 제외)</p>
         <details><summary>추가할 계정 번호 확인</summary><p>{added.join(', ') || '모두 배치되어 있습니다.'}</p></details>
-        {failure && <p role="alert" className={s.error}>{failure.message}</p>}
+        {failure && <Alert className={s.error}>{failure.message}</Alert>}
         <Button disabled={!added.length} loading={busy} onClick={assign}>{added.length}개 배치</Button>
       </>}
   </Dialog>
@@ -116,9 +117,9 @@ function Members({profile,draft,edit,refresh}:{
       ]}
       actions={profile && !locked ? <Link className={s.primary} to={`/accounts?platform=${profile.platformId}&target=${profile.id}`}>계정 배치</Link>
         : <Button disabled>계정 배치</Button>}
-      filters={error && <p role="alert" className={s.error}>{error.message}</p>} />
+      filters={error && <Alert className={s.error}>{error.message}</Alert>} />
     {selection && <Dialog title="계정 위치" close={() => select(undefined)}>
-      {selection.version !== profile?.version ? <p role="alert">배치가 바뀌었습니다. 최신 순서를 확인하세요.</p> : <>
+      {selection.version !== profile?.version ? <Alert>배치가 바뀌었습니다. 최신 순서를 확인하세요.</Alert> : <>
         <p>{members[selection.from].email}</p>
         <SelectField label="배치 위치" value={selection.to} onChange={e => select({...selection,to:Number(e.target.value)})}>
           {members.map((member,i) => <option key={member.id} value={i}>{i+1}번{i === selection.from ? ' (현재)':''}</option>)}
@@ -155,7 +156,7 @@ export function Profiles() {
     }
   }
   function choices() {
-    if (error) return <Button onClick={() => refetch()}>다시 시도</Button>
+    if (error) return <Retry message="프로필 목록을 불러오지 못했습니다." onClick={() => refetch()}>다시 시도</Retry>
     if (!profiles) return <div className={s.pickList}>
       {(compact ? [1] : [1,2,3,4]).map(id => <Skeleton key={id} height={44} />)}
     </div>
@@ -181,7 +182,7 @@ export function Profiles() {
       <form className={s.page} onSubmit={e => { e.preventDefault(); void add(e.currentTarget) }}>
         <SelectField label="구분" name="kind" defaultValue={kind === 'all' ? 'server' : kind}>{Object.entries(kinds).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</SelectField>
         <TextField required label="프로필 이름" name="name" maxLength={80} />
-        {failure && <p role="alert">{failure.message}</p>}
+        {failure && <Alert>{failure.message}</Alert>}
         <Button type="submit" loading={busy}>저장</Button>
       </form>
     </Dialog>}

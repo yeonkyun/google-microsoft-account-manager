@@ -76,6 +76,7 @@ npm run test:browser
 | [입금자로 동명이인 구분](http://127.0.0.1:6006/?path=/story/orbit-buyers--same-name) | 입금자와 가까운 만료일을 확인하고 행을 누르면 상세가 열린다. 목록으로 돌아오면 검색 조건이 유지된다. |
 | [받아 둔 연장료 연결](http://127.0.0.1:6006/?path=/story/orbit-buyers--prepaid) | 구매자와 입금을 대조한 뒤 연장한다. 기존 입금이 한 번만 합산된다. |
 | [기존 자리에 구독 추가](http://127.0.0.1:6006/?path=/story/orbit-buyers--existing-seat) | 등록을 확정하면 같은 자리에 두 구독이 연결된다. |
+| [오류 알림](http://127.0.0.1:6006/?path=/story/orbit-alert--stack) | 입력, 파일, 연결 오류를 차례로 누른다. 알림에 마우스를 올려 펼치거나 키보드로 닫아도 원래 위치의 안내가 남는다. [모바일 예시](previews/error-toast.png) |
 | [저장 후 응답 유실](http://127.0.0.1:6006/?path=/story/orbit-buyers--lost-response) | ‘같은 요청 재시도’를 누르면 한 건의 구매와 입금을 확인할 수 있다. |
 | [전액 환불한 신청 취소](http://127.0.0.1:6006/?path=/story/orbit-buyers--returned) | 사유를 입력해 변경한다. 입금·환불 기록은 남으며 자리 반환을 별도로 확인한다. |
 

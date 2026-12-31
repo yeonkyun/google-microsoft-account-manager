@@ -1,6 +1,7 @@
 // Lucian UX/UI Prompt #429 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#429
 import {type CSSProperties,type RefObject,useId,useLayoutEffect,useState} from 'react'
 import {useCollection} from '../../app/useCollection'
+import { Alert } from '../../shared/ui/Alert'
 import {Skeleton} from '../../shared/ui/Skeleton'
 import search from '../../shared/ui/icons/search.svg'
 import type {Buyer} from '../buyers/model'
@@ -94,7 +95,7 @@ export function SearchField({box,submit}:{box:RefObject<HTMLInputElement|null>;s
       }} />
     <kbd>{/Mac|iPad|iPhone/.test(navigator.platform) ? '⌘ K':'Ctrl K'}</kbd>
     {open && <div className={d.menu}>
-      {failed ? <p role="alert">추천어를 불러오지 못했습니다. 전체 검색을 실행해 주세요.</p> :
+      {failed ? <Alert>추천어를 불러오지 못했습니다. 전체 검색을 실행해 주세요.</Alert> :
         pending ? <div role="status" aria-busy="true" aria-label="추천어 불러오는 중" className={d.loading}>
           <Skeleton width="55%" /><Skeleton width="72%" />
         </div> : !items.length ? <p role="status">추천어가 없습니다. 전체 검색을 실행해 보세요.</p> : <>

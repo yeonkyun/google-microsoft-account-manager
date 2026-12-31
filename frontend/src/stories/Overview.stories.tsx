@@ -119,9 +119,11 @@ const meta = preview.meta({
 
 const sections = [
   ['계정 운영', '계정과 구독', [
-    ['accounts--list','계정 목록과 프로필'],
+    ['accounts--list','계정 목록'],
+    ['accounts--profiles','프로필 계정 순서 바꾸기'],
     ['accounts--preview','가져오기 전 중복 확인'],
     ['accounts--impact','인증이 필요한 계정'],
+    ['navigation--breadcrumbs','이동 경로에서 이전 화면 열기'],
     ['accounts--conflict','다른 화면의 수정과 내 메모 비교'],
     ['plans--benefit','혜택 종료와 결제 일정'],
     ['accounts--archived-billing','보관 계정의 결제 일정'],
@@ -137,6 +139,7 @@ const sections = [
     ['plans--on-accept','수락 시 좌석 차감'],
   ]],
   ['구매자 응대', '문의와 입금', [
+    ['search--suggestions','통합 검색 추천어 선택'],
     ['dashboard--search','같은 이름의 구매자 찾기'],
     ['buyers--quote','배정 후보와 일할 계산'],
     ['buyers--existing-seat','기존 자리에 구독 추가'],
@@ -146,6 +149,7 @@ const sections = [
     ['buyers--delayed','초대 차액 환불과 연장 차감'],
   ]],
   ['이용 기간', '만료와 연장', [
+    ['textfield--bounded-date','선택할 수 있는 날짜 범위'],
     ['dashboard--expiry','만료일별 구매자 확인'],
     ['buyers--expiring','만료 예정 구매자'],
     ['buyers--renew','연장할 두 구독 합산'],
@@ -157,9 +161,11 @@ const sections = [
   ]],
   ['운영 관리', '정산과 설정', [
     ['cash--overview','월별 입출금과 결제 예정'],
+    ['cash--trend','주간, 월간, 연간 입금 추이'],
     ['plans--expense','카드 청구액 확정'],
     ['plans--recorded','구독비 중복 등록 방지'],
     ['settings--platforms','플랫폼 추가'],
+    ['settings--platform-icon','플랫폼 아이콘 미리보기'],
     ['settings--channels','구매자 연락 채널 설정'],
     ['plans--reminders','종류별 알림 설정'],
     ['activity--history','열람과 변경 기록'],
@@ -167,6 +173,7 @@ const sections = [
   ['예외 상황', '다시 시작하기', [
     ['dashboard--empty','첫 사용과 비어 있는 목록'],
     ['dashboard--retry','조회 실패 후 다시 시도'],
+    ['alert--stack','오류 알림 펼치기와 닫기'],
     ['session--expired','세션 만료와 다시 로그인'],
     ['session--denied','접근 권한 다시 확인'],
     ['buyers--returned','전액 환불한 신청 취소'],

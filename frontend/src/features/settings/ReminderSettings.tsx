@@ -1,3 +1,4 @@
+import { Alert } from '../../shared/ui/Alert'
 import { Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { Link } from '../../app/links'
@@ -77,7 +78,7 @@ export function ReminderSettings() {
         <TextField label="알림 이름" name="name" defaultValue={current?.name} required maxLength={64} />
         <TextField label="며칠 전부터" name="days" type="number" min="0" required step="1" defaultValue={current?.days ?? 3} help="0을 입력하면 당일에 표시합니다." />
         <label className={s.check}>알림 사용<input name="active" type="checkbox" defaultChecked={current?.active ?? true} /></label>
-        {failure && <p role="alert" className={s.error}>{failure.message}</p>}
+        {failure && <Alert className={s.error}>{failure.message}</Alert>}
         <Button type="submit" loading={busy}>저장</Button>
       </form>
     </Dialog>}

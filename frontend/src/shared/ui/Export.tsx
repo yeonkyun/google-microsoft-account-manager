@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import { Alert } from './Alert'
 import {usePlatform} from '../../app/Platform'
 import {useSession} from '../../app/Session'
 import {day} from '../../shared/dates'
@@ -99,7 +100,7 @@ function ExportDialog({kind,rows,month,selection,close}:Options & {close:()=>voi
       </SelectField>
       <p className={s.muted}>인증 정보와 첨부 파일은 제외됩니다.{format === 'csv' && ' 번호 앞의 0을 유지하려면 엑셀을 선택하세요.'}</p>
       <Reconfirm />
-      {error && <p role="alert" className={s.error}>{error}</p>}
+      {error && <Alert className={s.error}>{error}</Alert>}
       <Button type="submit" disabled={!ids.length || !columns.length} loading={busy}>{ids.length}행 다운로드</Button>
     </form>}
   </Dialog>

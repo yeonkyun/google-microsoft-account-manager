@@ -1,3 +1,4 @@
+import { Alert, Retry } from '../../shared/ui/Alert'
 import { LoadingField } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -22,7 +23,7 @@ export function ContactFields({help}:{help?:string}) {
   const [selected,select] = useState('')
   const [adding,set] = useState(false)
   const current = data?.find(c => c.id === selected) || data?.[0]
-  if (error) return <Button variant="secondary" onClick={() => refetch()}>채널 다시 불러오기</Button>
+  if (error) return <Retry message="연락 채널을 불러오지 못했습니다." variant="secondary" onClick={() => refetch()}>채널 다시 불러오기</Retry>
   if (!data) return <LoadingContacts />
   return <>
     <SelectField label="연락 채널" help={help} name="channelId" value={current?.id} onChange={e => select(e.target.value)}>
@@ -48,7 +49,7 @@ export function ProfileDialog({buyer,contact,close}:{buyer:Buyer; contact:boolea
           help="이미 확인한 입금 내역의 이름은 유지됩니다." />
         <label className={s.page}>메모<textarea name="memo" rows={4} maxLength={1000} defaultValue={buyer.memo} /></label>
       </>}
-      {error && <p role="alert" className={s.error}>{error.message}</p>}
+      {error && <Alert className={s.error}>{error.message}</Alert>}
       <Button type="submit" loading={busy}>{contact ? '연락처 저장':'변경 저장'}</Button>
     </form>
   </Dialog>

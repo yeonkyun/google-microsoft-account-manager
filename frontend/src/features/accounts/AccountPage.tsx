@@ -1,3 +1,4 @@
+import { Alert } from '../../shared/ui/Alert'
 import { LoadingField, LoadingHeader, LoadingPanel } from '../../shared/ui/Skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -45,7 +46,7 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
   if (!account || account.platformId !== platform.id || (error && (!edit || unavailable))) return (
     <section className={s.panel}>
       <h1>계정을 열 수 없습니다</h1>
-      <p role="alert">선택한 플랫폼과 계정 상태를 확인하세요.</p>
+      <Alert>선택한 플랫폼과 계정 상태를 확인하세요.</Alert>
       <Link to="/accounts">목록으로</Link>
     </section>
   )
@@ -168,8 +169,8 @@ export function AccountForm({ account, refresh, refreshing }: { account?: Accoun
           <Button type="submit" disabled={conflict} loading={busy}>{account ? '변경 저장' : '계정 저장'}</Button>
         </div>
       </div>
-      {error && <div role="alert" className={s.panel}>
-        <p className={s.error}>{error.message}</p>
+      {error && <div className={s.panel}>
+        <Alert className={s.error}>{error.message}</Alert>
         {conflict && account && original && (refreshing || original.version === account.version ?
           <Button variant="secondary" loading={refreshing} onClick={refresh}>최신 정보 다시 불러오기</Button> :
           <>

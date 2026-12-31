@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createContext, type ReactNode, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Alert } from '../shared/ui/Alert'
 import { LoadingContent, Skeleton } from '../shared/ui/Skeleton'
 import { useViewport } from '../shared/ui/useViewport'
 import mark from '../shared/ui/icons/orbit.svg'
@@ -73,7 +74,7 @@ export function PlatformScope({ children }: { children: ReactNode }) {
     <SessionPanel>
       <h1>플랫폼을 불러오지 못했습니다</h1>
       <div className={s.page}>
-        <p role="alert">접근 권한과 서버 연결을 확인하세요.</p>
+        <Alert>접근 권한과 서버 연결을 확인하세요.</Alert>
         <div className={s.actions}>
           <Button onClick={() => refetch()}>다시 시도</Button>
           <Button variant="secondary" onClick={logout}>로그아웃</Button>

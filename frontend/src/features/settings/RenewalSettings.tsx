@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { usePlatform } from '../../app/Platform'
 import { useSave } from '../../app/useSave'
+import { Alert, Retry } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
 import { TextAreaField } from '../../shared/ui/Field'
 import { HelpHeading } from '../../shared/ui/Help'
@@ -40,7 +41,7 @@ export function RenewalSettings() {
   }
   return <div className={s.page}>
     <SettingsTabs />
-    {error && <Button variant="secondary" onClick={() => refetch()}>안내문 다시 불러오기</Button>}
+    {error && <Retry message="연장 안내문을 불러오지 못했습니다." variant="secondary" onClick={() => refetch()}>안내문 다시 불러오기</Retry>}
     {data ? <div className={s.split}>
       <form className={s.panel} onSubmit={e => { e.preventDefault(); void submit() }}>
         <div className={s.heading}>
@@ -60,7 +61,7 @@ export function RenewalSettings() {
             field.focus()
           }}>{token}</Button>
         })}</fieldset>
-        {failure && <p role="alert" className={s.error}>{failure.message}</p>}
+        {failure && <Alert className={s.error}>{failure.message}</Alert>}
         <div className={s.actions}>
           <Button type="submit" disabled={!draft || !!invalid} loading={busy}>안내문 저장</Button>
           {failure?.code === 'VERSION_CONFLICT' && <Button variant="secondary" onClick={async () => {

@@ -5,6 +5,7 @@ import {usePlatform,useView} from '../../app/Platform'
 import {useCollection} from '../../app/useCollection'
 import {day,shiftMonth} from '../../shared/dates'
 import {money,won} from '../../shared/money'
+import { Retry } from '../../shared/ui/Alert'
 import {Button} from '../../shared/ui/Button'
 import {ExportButton} from '../../shared/ui/Export'
 import {Skeleton} from '../../shared/ui/Skeleton'
@@ -40,7 +41,7 @@ export function Cash() {
   const data = useMemo(() => monthly(month,buyers.data || [],subs.data || [],charges.data || [],rates.data || [],today),
     [month,buyers.data,subs.data,charges.data,rates.data,today])
   const failed = [buyers,subs,charges,rates].find(q => q.error)
-  if (failed) return <div role="alert">정산 자료를 불러오지 못했습니다. <Button onClick={() => failed.refetch()}>다시 시도</Button></div>
+  if (failed) return <Retry message="정산 자료를 불러오지 못했습니다." onClick={() => failed.refetch()}>다시 시도</Retry>
   const loading = buyers.isPending || subs.isPending || charges.isPending || rates.isPending
   const all = subs.data || []
   const {rows,income,refund,expense,net,upcoming,overdue,forecast,unknown,pending} = data

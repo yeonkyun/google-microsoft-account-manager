@@ -1,4 +1,5 @@
 import { type ComponentPropsWithRef, useId } from 'react'
+import { Alert } from './Alert'
 import { DatePicker } from './DatePicker'
 import { Help } from './Help'
 import styles from './Controls.module.css'
@@ -47,9 +48,8 @@ function Field({ label, hint, help, error, compact, ...control }: FieldProps & (
           : <input {...control.input} {...attributes} />
         : 'select' in control ? <select {...control.select} {...attributes} />
         : <textarea {...control.textarea} {...attributes} />}
-      {message && (
-        <span id={`${id}-message`} role={error ? 'alert' : undefined}>{message}</span>
-      )}
+      {error ? <Alert as="span" id={`${id}-message`}>{error}</Alert> :
+        hint && <span id={`${id}-message`}>{hint}</span>}
     </div>
   )
 }

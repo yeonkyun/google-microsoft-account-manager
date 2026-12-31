@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ApiError, type Transport } from '../shared/http/request'
+import { Alert, ToastScope } from '../shared/ui/Alert'
 import { Button } from '../shared/ui/Button'
 import { LoadingField, LoadingStatus, Skeleton } from '../shared/ui/Skeleton'
 import { TextField } from '../shared/ui/Field'
@@ -101,7 +102,7 @@ export function Session({ children, demo = false, send }: {
 
   if (operator?.state === 'denied') return <SessionPanel>
     <h1>접근 권한이 없습니다</h1>
-    <p>현재 계정으로 이 화면을 열 수 없습니다. 권한을 변경했다면 다시 확인하거나 다른 계정으로 로그인하세요.</p>
+    <Alert>현재 계정으로 이 화면을 열 수 없습니다. 권한을 변경했다면 다시 확인하거나 다른 계정으로 로그인하세요.</Alert>
     <div className={styles.actions}>
       <Button onClick={() => { setOperator(undefined); setMessage(''); setChecking(true) }}>권한 다시 확인</Button>
       <Button variant="secondary" onClick={logout}>로그아웃</Button>
@@ -132,7 +133,7 @@ export function Session({ children, demo = false, send }: {
     <SessionPanel>
         {!operator ? (
           <>
-            <h1>{message}</h1>
+            <Alert as="h1">{message}</Alert>
             <Button onClick={() => { setMessage(''); setChecking(true) }}>다시 시도</Button>
           </>
         ) : (
@@ -161,7 +162,7 @@ export function Session({ children, demo = false, send }: {
               <TextField label="이메일" name="email" autoComplete="username" type="email" required />
               <TextField label="비밀번호" name="password" type="password" autoComplete="current-password" required />
             </>)}
-            {message && <p role="alert">{message}</p>}
+            {message && <Alert>{message}</Alert>}
             <Button size="large" type="submit" loading={busy}>
               {demo ? verify ? '체험 인증 완료' : '체험 시작' : verify ? '인증 후 계속' : '로그인'}
             </Button>
@@ -174,16 +175,16 @@ export function Session({ children, demo = false, send }: {
 }
 
 export function SessionPanel({children}:{children:ReactNode}) {
-  return <main className={styles.page}>
+  return <ToastScope><main className={styles.page}>
     <div className={styles.panel}>
       <div className={styles.brand}><img src={mark} alt="" />Orbit</div>
       {children}
     </div>
-  </main>
+  </main></ToastScope>
 }
 
 function Workspace({ client, children }: { client: Client; children: ReactNode }) {
   const [query] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }))
   useEffect(() => () => query.clear(), [query])
-  return <Context value={client}><QueryClientProvider client={query}>{children}</QueryClientProvider></Context>
+  return <Context value={client}><QueryClientProvider client={query}><ToastScope>{children}</ToastScope></QueryClientProvider></Context>
 }

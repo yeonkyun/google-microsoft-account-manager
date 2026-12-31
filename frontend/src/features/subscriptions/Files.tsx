@@ -1,3 +1,4 @@
+import { Alert, Retry } from '../../shared/ui/Alert'
 import { Skeleton, LoadingStatus } from '../../shared/ui/Skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -90,7 +91,7 @@ export function Files({ id }: { id:string }) {
       <Button variant="secondary" disabled={reading} onClick={() => { open(true); void choose() }}>파일 업로드</Button>
     </div>
     {demo && <p className={s.muted}>가상 자료만 사용하세요. 체험용 파일은 새로고침하면 사라집니다.</p>}
-    {error && <Button onClick={() => refetch()}>목록 다시 불러오기</Button>}
+    {error && <Retry message="첨부 목록을 불러오지 못했습니다." onClick={() => refetch()}>목록 다시 불러오기</Retry>}
     {isPending && <>
       <LoadingStatus>파일 목록을 확인합니다.</LoadingStatus>
       <div className={s.heading}><Skeleton width="45%" /><Skeleton width={132} height={40} /></div>
@@ -104,7 +105,7 @@ export function Files({ id }: { id:string }) {
         <Button size="small" variant="soft" disabled={reading} onClick={() => fetchFile(item,'download')}>다운로드</Button>
       </div>
     </div>)}
-    {message && !adding && <p role="alert" className={s.error}>{message}</p>}
+    {message && !adding && <Alert className={s.error}>{message}</Alert>}
     {adding && <Dialog title="증빙 파일 추가" busy={busy || reading}
       close={() => { warn(''); select(undefined); open(false) }}>
       <label className={s.drop} onDragOver={e => e.preventDefault()}
@@ -117,7 +118,7 @@ export function Files({ id }: { id:string }) {
       {file && <div className={s.heading}>
         <strong>{file.name}</strong><Button size="small" variant="soft" onClick={() => show({blob:file,name:file.name})}>선택 파일 보기</Button>
       </div>}
-      {(message || failure) && <p role="alert" className={s.error}>{message || failure?.message}</p>}
+      {(message || failure) && <Alert className={s.error}>{message || failure?.message}</Alert>}
       <Button disabled={!file || reading} loading={busy} onClick={upload}>업로드</Button>
     </Dialog>}
     {preview && <FilePreview file={preview} close={() => show(undefined)} />}

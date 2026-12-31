@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSave } from '../../app/useSave'
 import { won } from '../../shared/money'
+import { Alert } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
 import { Dialog } from '../../shared/ui/Dialog'
 import { TextField } from '../../shared/ui/Field'
@@ -59,7 +60,7 @@ export function AdjustmentPanel({buyer:b,term:t}:{buyer:Buyer;term:Term}) {
       <form className={s.page} onSubmit={e => {e.preventDefault();void submit(e.currentTarget)}}>
         <TextField label="합의 내용과 처리 사유" name="memo" required maxLength={300} />
         <label className={s.check}>적용 조건과 구매자 동의를 확인했습니다.<input type="checkbox" required name="agreed" /></label>
-        {error && <p className={s.error} role="alert">{error.message}</p>}
+        {error && <Alert className={s.error}>{error.message}</Alert>}
         <Button type="submit" loading={busy}>처리 방법 저장</Button>
       </form>
     </Dialog>}

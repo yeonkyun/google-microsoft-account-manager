@@ -1,3 +1,4 @@
+import { Alert, Retry } from '../../shared/ui/Alert'
 import { LoadingField, LoadingHeader, LoadingPanel } from '../../shared/ui/Skeleton'
 import { useRef, useState } from 'react'
 import { useLocation } from 'react-router'
@@ -121,9 +122,9 @@ export function EnrollmentPage() {
       {!mobile && <LoadingPanel title="청구 내역" />}
     </div>
   </div>
-  if (buyers.error || groups.error || plans.error) return <Button onClick={() => {
+  if (buyers.error || groups.error || plans.error) return <Retry message="구매자 등록 정보를 불러오지 못했습니다." onClick={() => {
     void buyers.refetch(); void groups.refetch(); void plans.refetch()
-  }}>등록 정보 다시 불러오기</Button>
+  }}>등록 정보 다시 불러오기</Retry>
   return <div className={`${s.page} ${s.wide}`}>
     <div className={s.heading}>
       <h1 ref={heading} tabIndex={-1}>구매자 등록</h1>
@@ -205,7 +206,7 @@ export function EnrollmentPage() {
       <p>{pending.payment ? `실제 입금 ${won(pending.payment.amount)} (${pending.payment.date})` :
         pending.lines.some(q => q.amount) ? '입금 대기':'입금 불필요'}</p>
       <p className={s.muted}>{existing ? '기존 초대와 가입 상태를 유지합니다.':'초대는 상세에서 별도로 기록합니다.'} 자리나 금액이 바뀌면 확인한 입금은 미배정으로 남깁니다.</p>
-      {error && <p role="alert" className={s.error}>{error.message}</p>}
+      {error && <Alert className={s.error}>{error.message}</Alert>}
       {error?.status === 409 ? <Button onClick={() => { void groups.refetch(); void buyers.refetch(); confirm(undefined) }}>다시 확인</Button> :
         <Button loading={busy} onClick={() => void submit(pending)}>등록 확정</Button>}
     </Dialog>}

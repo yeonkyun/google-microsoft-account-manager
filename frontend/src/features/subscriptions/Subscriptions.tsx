@@ -5,6 +5,7 @@ import { useView } from '../../app/Platform'
 import { useCollection } from '../../app/useCollection'
 import { day, shiftDay } from '../../shared/dates'
 import { money, won } from '../../shared/money'
+import { Retry } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
 import { SelectField, TextField } from '../../shared/ui/Field'
@@ -127,7 +128,7 @@ export function SubscriptionDetail() {
       <LoadingPanel title="구독 일정" />
     </div>
   </div>
-  if (error) return <Button onClick={() => void refetch()}>다시 시도</Button>
+  if (error) return <Retry message="구독 정보를 불러오지 못했습니다." onClick={() => void refetch()}>다시 시도</Retry>
   const row = data?.find(r => r.id === id)
   if (!row) return <Link to="/subscriptions">구독 목록으로 돌아가기</Link>
   const { plan } = row
@@ -175,7 +176,7 @@ export function SubscriptionDetail() {
         <section className={s.panel}>
           <h2>구독 일정</h2>
           {dates.map(d => <div key={d.id}><strong>{d.name} {d.date}</strong><p className={s.muted}>{d.from}부터 표시</p></div>)}
-          {rules.error ? <Button onClick={() => rules.refetch()}>알림 다시 불러오기</Button> :
+          {rules.error ? <Retry message="알림 설정을 불러오지 못했습니다." onClick={() => rules.refetch()}>알림 다시 불러오기</Retry> :
             rules.isPending ? <Skeleton width="65%" /> : !dates.length && <p>표시할 알림이 없습니다.</p>}
           <Link className={s.secondary} to="/settings/reminders">알림 설정</Link>
         </section>

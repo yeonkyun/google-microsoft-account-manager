@@ -1,3 +1,4 @@
+import { Alert, Retry } from '../../shared/ui/Alert'
 import { LoadingStatus, Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { Link } from '../../app/links'
@@ -17,8 +18,8 @@ import { type Group, invitations, type Member, occupied, shares, unlinkedGroups,
 function AddressCheck({buyerId,address}:{buyerId:string;address:string}) {
   const {data,error,refetch} = useCollection<Buyer>('/buyers')
   const groups = useCollection<Group>('/groups')
-  if (error) return <Button variant="secondary" onClick={() => refetch()}>구매자 다시 확인</Button>
-  if (groups.error) return <Button variant="secondary" onClick={() => groups.refetch()}>그룹 다시 확인</Button>
+  if (error) return <Retry message="구매자 정보를 불러오지 못했습니다." variant="secondary" onClick={() => refetch()}>구매자 다시 확인</Retry>
+  if (groups.error) return <Retry message="그룹 목록을 불러오지 못했습니다." variant="secondary" onClick={() => groups.refetch()}>그룹 다시 확인</Retry>
   if (!data || !groups.data) return <><LoadingStatus>기존 초대 이메일 확인 중</LoadingStatus><Skeleton width="65%" /></>
   const matches = data.filter(b => b.id !== buyerId && b.seats.some(m => usedAddress(m,address)))
   const manual = unlinkedGroups(groups.data,address)
@@ -80,7 +81,7 @@ export function MemberDialog({ group, member, close, initial }: {
         defaultValue={member?.access[sub.id] || 'unknown'}>
         {Object.entries(shares).map(([key,name]) => <option value={key} key={key}>{name}</option>)}
       </SelectField>)}
-      {error && <p role="alert" className={s.error}>{error.message}</p>}
+      {error && <Alert className={s.error}>{error.message}</Alert>}
       <Button type="submit" loading={busy}>기록 저장</Button>
     </form>}
     {!!member?.events.length && <>

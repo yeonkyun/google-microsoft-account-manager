@@ -4,6 +4,7 @@ import { shiftDay } from '../../shared/dates'
 import { won } from '../../shared/money'
 import styles from './BuyerPage.module.css'
 import r from './Renew.module.css'
+import { Alert, Retry } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
 import { Dialog } from '../../shared/ui/Dialog'
 import { TextField } from '../../shared/ui/Field'
@@ -103,14 +104,14 @@ export function Renew({buyer,groups,initialId,close}:{
         </div>
       </details>}
       {!invalid && <>
-        {notice.error ? <Button variant="secondary" onClick={() => notice.refetch()}>안내문 다시 불러오기</Button> :
+        {notice.error ? <Retry message="연장 안내문을 불러오지 못했습니다." variant="secondary" onClick={() => notice.refetch()}>안내문 다시 불러오기</Retry> :
           message ? <div className={r.preview}><Notice expanded key={message} text={message} /></div> : <Skeleton height={100} />}
         {total > 0 && <label className={s.check}>입금을 확인했습니다
           <input type="checkbox" required checked={paid} onChange={e => pay(e.target.checked)} />
         </label>}
       </>}
       {paid && total > 0 && <ReceiptFields b={buyer} total={total} id={paymentId} set={choose} />}
-      {error && <p role="alert" className={s.error}>{error.message}</p>}
+      {error && <Alert className={s.error}>{error.message}</Alert>}
       <div className={styles.renewActions}>
         <Button type="submit" loading={busy} disabled={invalid || (total > 0 && (!paid || missing))}>
           {total > 0 ? '입금 및 연장 확정':'연장 확정'}

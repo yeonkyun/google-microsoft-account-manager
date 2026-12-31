@@ -7,6 +7,7 @@ import { timestamp } from '../../shared/dates'
 import { AdjustmentPanel } from './AdjustmentPanel'
 import { Receipts } from './Receipts'
 import { Renew } from './Renew'
+import { Alert, Retry } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
 import styles from './BuyerPage.module.css'
 import { LoadingHeader, LoadingPanel, Skeleton } from '../../shared/ui/Skeleton'
@@ -33,7 +34,7 @@ export function BuyerPage() {
   const invite = target?.member
   const {save,error:failure,busy} = useSave()
   const buyer = data?.find(row => row.id === id)
-  if (error) return <Button onClick={() => refetch()}>구매자 다시 불러오기</Button>
+  if (error) return <Retry message="구매자 정보를 불러오지 못했습니다." onClick={() => refetch()}>구매자 다시 불러오기</Retry>
   if (isPending) return <div className={s.page}>
     <LoadingHeader title="구매자 상세" actions={['구매자 목록','추가 신청','기간 관리','이용 연장']} />
     <Summary buyer={undefined} />
@@ -99,6 +100,7 @@ export function BuyerPage() {
       <div className={s.page}>
         <section className={s.scrollPanel} aria-labelledby="buyer-invitations">
           <div className={s.heading}><h2 id="buyer-invitations">초대와 가입</h2>{single && inviteButton(single)}</div>
+          {groups.error && <Alert className={s.error}>그룹 목록을 불러오지 못했습니다.</Alert>}
           {refreshGroup && <Button loading={groups.isFetching} onClick={() => groups.refetch()}>그룹 다시 불러오기</Button>}
           {b.seats.map(m => <div key={m.id} className={styles.seat}>
             <div>
@@ -130,7 +132,7 @@ export function BuyerPage() {
                 onClick={() => void save(`/buyers/${b.id}/profile`,{version:b.version,primary:c.id},'PATCH')}>기본으로 지정</Button>}
             </div>
           </div>)}
-          {failure && <p role="alert" className={s.error}>{failure.message}</p>}
+          {failure && <Alert className={s.error}>{failure.message}</Alert>}
         </section>
         <section className={s.panel}><h2>최근 활동</h2>
           <ol className={styles.history} aria-label="최근 활동 목록">
