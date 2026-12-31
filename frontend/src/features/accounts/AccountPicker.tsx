@@ -10,6 +10,11 @@ type Props = {
   lockedEmail?: string
 }
 
+function revealActive(menu:HTMLElement) {
+  menu.scrollIntoView({block:'nearest'})
+  menu.querySelector('[data-active]')?.scrollIntoView({block:'nearest'})
+}
+
 export function AccountPicker({accounts,value,onChange,lockedEmail}:Props) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -22,7 +27,30 @@ export function AccountPicker({accounts,value,onChange,lockedEmail}:Props) {
   const selected = accounts.find(a => a.id === value)
   const target = open && matches[active] ? `${id}-${active}`:undefined
   useLayoutEffect(() => {
-    if (target) document.getElementById(target)?.scrollIntoView({block:'nearest'})
+    const menu = list.current?.parentElement
+    if (!open || !menu) return
+    const viewport = window.visualViewport ?? window
+    const dialog = menu.closest('dialog')
+    const place = () => {
+      const visible = window.visualViewport?.height ?? window.innerHeight
+      const height = dialog ? Math.min(visible,dialog.clientHeight) : visible
+      menu.style.setProperty('--visible-height',`${height}px`)
+      menu.toggleAttribute('data-compact',height <= 440)
+      revealActive(menu)
+    }
+    place()
+    // 목록이 다시 그려질 때 사용자가 직접 스크롤한 위치는 유지한다.
+    const resize = new ResizeObserver(() => menu.scrollIntoView({block:'nearest'}))
+    resize.observe(menu)
+    viewport.addEventListener('resize',place)
+    return () => {
+      resize.disconnect()
+      viewport.removeEventListener('resize',place)
+    }
+  },[open])
+  useLayoutEffect(() => {
+    const menu = list.current?.parentElement
+    if (target && menu) revealActive(menu)
   },[target])
 
   if (lockedEmail !== undefined) return <TextField label="관리 계정" required disabled value={lockedEmail} />
@@ -65,6 +93,9 @@ export function AccountPicker({accounts,value,onChange,lockedEmail}:Props) {
           if (!open) show()
           const last = matches.length - 1
           highlight(i => e.key === 'ArrowDown' ? Math.min(last,i+1):i <= 0 ? last:i-1)
+        } else if (open && !query && (e.key === 'Home' || e.key === 'End')) {
+          e.preventDefault()
+          highlight(e.key === 'Home' ? 0:matches.length-1)
         } else if (open && e.key === 'Enter') {
           e.preventDefault()
           const item = matches[active] || (query && matches.length === 1 && matches[0])
@@ -83,7 +114,7 @@ export function AccountPicker({accounts,value,onChange,lockedEmail}:Props) {
         {open && matches.map(({id:accountId,email},i) => {
           const start = email.toLowerCase().indexOf(query)
           return <button type="button" role="option" tabIndex={-1} key={accountId} id={`${id}-${i}`}
-            aria-label={email} aria-selected={accountId === value && search === undefined} data-active={i === active || undefined}
+            aria-label={email} title={email} aria-selected={accountId === value && search === undefined} data-active={i === active || undefined}
             onMouseDown={e => e.preventDefault()} onClick={() => choose(accountId)}>
             {query ? <>{email.slice(0,start)}<b>{email.slice(start,start+query.length)}</b>{email.slice(start+query.length)}</>:email}
           </button>

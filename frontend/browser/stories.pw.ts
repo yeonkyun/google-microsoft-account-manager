@@ -1009,6 +1009,18 @@ test('계정 가져오기에서 중복과 잘못된 주소를 빼고 한 건만 
   await expect(page.getByText('등록 완료',{exact:true}).first()).toBeVisible()
 })
 
+test('가로 화면에서 긴 안내문의 마지막 입력이 고정 메뉴 위에 보인다',async ({page}) => {
+  await page.setViewportSize({width:740,height:360})
+  await story(page,'settings--renewal')
+  const field = page.getByRole('textbox',{name:'안내문 내용'})
+  await field.fill('안내문 내용\n'.repeat(20))
+  await field.press('Enter')
+  await page.keyboard.type('Last line')
+  const dock = page.getByRole('navigation',{name:'빠른 이동'})
+  const top = await dock.evaluate(el => el.getBoundingClientRect().top)
+  await expect.poll(() => field.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(top)
+})
+
 test('모바일에서 Tab으로 이동한 계정 메모가 하단 메뉴에 가리지 않는다',async ({page}) => {
   await page.setViewportSize({width:390,height:844})
   await story(page,'accounts--edit')
@@ -1537,7 +1549,8 @@ test('배정 금액을 확인할 때 요금제 통화가 보이고 직접 입력
     await page.setViewportSize({width,height:844})
     await expect.poll(() => plan.evaluate((el:HTMLSelectElement) => {
       const style = getComputedStyle(el)
-      const canvas = document.createElement('canvas').getContext('2d')!
+      const canvas = document.createElement('canvas').getContext('2d')
+      if (!canvas) throw new Error('선택 항목의 글자 폭을 측정할 수 없습니다.')
       canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
       return canvas.measureText(el.selectedOptions[0].text).width + parseFloat(style.paddingInlineStart) +
         parseFloat(style.paddingInlineEnd) <= el.clientWidth
