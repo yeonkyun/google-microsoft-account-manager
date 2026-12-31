@@ -11,6 +11,7 @@ import { Button } from '../../shared/ui/Button'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import type { Reminder } from '../settings/reminders'
+import { AccountPicker } from '../accounts/AccountPicker'
 import { deals, reminderDates, seatCost, through } from './calendar'
 import { type Contract, modes, type Plan, planName, type SeatTier, type Subscription, type SubscriptionInput } from './model'
 
@@ -112,11 +113,8 @@ function Editor({ accounts,plans,rules,current }: {
       <div className={s.page}>
         <section className={s.panel}>
           <div className={s.fields}>
-            <SelectField label="관리 계정" required value={draft.accountId} disabled={!!current} onChange={e => update({accountId:e.target.value})}>
-              <option value="">계정을 선택하세요</option>
-              {current?.archived && <option value={current.accountId}>{current.email}</option>}
-              {accounts.map(a => <option key={a.id} value={a.id}>{a.email}</option>)}
-            </SelectField>
+            <AccountPicker accounts={accounts} value={draft.accountId} lockedEmail={current?.email}
+              onChange={accountId => update({accountId})} />
             <SelectField label="요금제" value={draft.planId} disabled={!!current} onChange={e => {
               const next = plans.find(p => p.id === e.target.value)
               if (next) set(initial(next,draft.accountId))
