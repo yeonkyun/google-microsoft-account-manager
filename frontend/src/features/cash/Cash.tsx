@@ -77,7 +77,7 @@ export function Cash() {
   const show = (type:string) => set({...view,type,search:'',page:1})
   return <div className={`${s.page} ${s.wide}`}>
     <div className={s.heading}>
-      <div><h1>월별 정산</h1><p className={s.muted}>{platform.name} · 실제 거래일 기준</p></div>
+      <div><h1>월별 정산</h1><p className={s.muted}>{platform.name} 거래 {loading ? <Skeleton width={40} /> : `${results.length}건`} (거래일 기준)</p></div>
       <div className={s.actions}>
         <SelectField compact label="정산 월" value={month} onChange={e => set({...view,month:e.target.value,page:1})}>
           {[...months].sort().reverse().map(m => <option value={m} key={m}>{m.slice(0,4)}년 {Number(m.slice(-2))}월</option>)}
@@ -101,26 +101,26 @@ export function Cash() {
     </MetricGroup>
     <div className={s.split}>
       <div className={s.page}>
-        <DataTable title="거래 내역" summary loading={loading} description={`${results.length}건 · ${month}`}
-          actions={<ExportButton kind="cash" month={month}
-            rows={results.map(r => ({id:r.id,label:`${r.date} · ${r.type} · ${won(r.value)} · ${r.target}`}))} />}
+        <DataTable title="거래 내역" heading="hidden" summary loading={loading}
+          rowAction={r => r.path ? {to:r.path,label:`${r.target} ${r.date} ${r.type} 상세`,title:`${r.target}\n${won(r.value)}`} : undefined}
           filters={<>
-            <TextField compact type="search" label="거래 검색" value={search} placeholder="구매자·입금자·계정" onChange={e => set({...view,search:e.target.value,page:1})} />
+            <TextField compact type="search" label="거래 검색" value={search} placeholder="구매자, 입금자, 계정" onChange={e => set({...view,search:e.target.value,page:1})} />
             <SelectField compact label="거래 구분" value={type} onChange={e => set({...view,type:e.target.value,page:1})}>
               <option value="">전체 거래</option><option>입금</option><option>환불</option><option>구독비</option>
             </SelectField>
+            <ExportButton kind="cash" month={month}
+              rows={results.map(r => ({id:r.id,label:`${r.date} ${r.type} ${won(r.value)} (${r.target})`}))} />
           </>} rows={results.slice((page-1)*10,page*10)}
           cardColumns={[
-            {header:'대상과 거래일',cell:r => {
-              const title = <><strong>{r.target}</strong><small><time dateTime={r.date}>{r.date.slice(5).replace('-','.')}</time> · {r.type}</small></>
-              return r.path ? <Link className={s.rowLink} to={r.path}>{title}</Link>:<div className={s.rowLink}>{title}</div>
-            }},
+            {header:'대상과 거래일',cell:r => <div className={s.rowLink}>
+              <strong>{r.target}</strong><small><time dateTime={r.date}>{r.date.slice(5).replace('-','.')}</time> {r.type}</small>
+            </div>},
             {header:'금액과 상태',cell:r => <div className={s.rowMeta}>{amount(r)}<small>{r.status}</small></div>},
           ]}
           columns={[
             {header:'거래일',min:80,max:153,cell:r => <time dateTime={r.date}>{r.date.slice(5).replace('-','.')}</time>},
             {header:'구분',min:82,max:132,cell:r => <StatusBadge tone={r.type === '입금' ? 'success':r.type === '환불' ? 'danger':'neutral'}>{r.type}</StatusBadge>},
-            {header:'대상',min:190,max:475,cell:r => r.path ? <Link title={r.target} to={r.path}>{r.target}</Link>:r.target},
+            {header:'대상',min:190,max:475,cell:r => <span title={r.target}>{r.target}</span>},
             {header:'거래 금액',min:110,max:182,align:'right',cell:amount},
             {header:'상태',min:95,max:144,align:'right',cell:r => r.status},
           ]} emptyText="조건에 맞는 거래가 없습니다."
@@ -133,29 +133,29 @@ export function Cash() {
           {pending.map(c => {
             const row = all.find(s => s.id === c.subscriptionId)
             return <div key={c.id} className={s.page}>
-              <div>{row?.email || c.name}<p className={s.muted}>{c.date} · {money(c.cost,c.currency)} 결제</p></div>
-              {row && <Button variant="soft" onClick={() => setEdit({row,charge:c})}>실제 청구액 입력</Button>}
+              <div>{row?.email || c.name}<p className={s.muted}>{c.date} {money(c.cost,c.currency)} 결제</p></div>
+              {row && <Button variant="soft" size="small" onClick={() => setEdit({row,charge:c})}>실제 청구액 입력</Button>}
             </div>
           })}
         </section>}
         {month >= now && <section className={s.panel} aria-busy={loading}>
           <h2>{month === now ? '월말까지':'선택한 달'} 결제 예정</h2>
-          {loading ? <><Skeleton width={130} height={18} /><Skeleton width="80%" /><Skeleton width="55%" /></> : <strong>{unknown === upcoming.length && unknown ? '환율 확인 필요':`약 ${won(forecast)}`} · {upcoming.length}건</strong>}
+          {loading ? <><Skeleton width={130} height={18} /><Skeleton width="80%" /><Skeleton width="55%" /></> : <strong>{unknown === upcoming.length && unknown ? '환율 확인 필요':`약 ${won(forecast)}`} ({upcoming.length}건)</strong>}
           {!loading && unknown > 0 && <p className={s.note}>환율 미확인 {unknown}건은 합계에서 제외했습니다.</p>}
           {!loading && upcoming.map(({s:row,value,rate}) => <div key={row.id}>
             <div className={s.heading}><Link to={`/subscriptions/${row.id}`}>{row.email}</Link>
               <strong>{value === null ? '미확인':won(value)}</strong></div>
-            <p className={s.muted}>{row.nextBill} · {money(row.cost,row.plan.currency)} {rate && `· ${rate.date} 환율`}</p>
-            {row.nextBill === today && <Button variant="soft" onClick={() => setEdit({row})}>결제 확인</Button>}
+            <p className={s.muted}>{row.nextBill} {money(row.cost,row.plan.currency)} {rate && `(${rate.date} 환율)`}</p>
+            {row.nextBill === today && <Button variant="soft" size="small" onClick={() => setEdit({row})}>결제 확인</Button>}
           </div>)}
           {currencies.map(c => <Button key={c} variant="secondary" onClick={() => setRate(current(c) || initialRate(c))}>
-            {current(c) ? `${current(c)?.unit} ${c}당 ${current(c)?.rate}원 · 변경`:`${c} 환율 입력`}
+            {current(c) ? `${current(c)?.unit} ${c}당 ${current(c)?.rate}원 변경`:`${c} 환율 입력`}
           </Button>)}
         </section>}
         {!loading && month === now && overdue.length > 0 && <section className={s.panel}><h2>기한 지난 결제 {overdue.length}건</h2>
           {overdue.map(row => <div className={s.heading} key={row.id}>
-            <div>{row.email}<p className={s.muted}>{row.nextBill} · {row.plan.name}</p></div>
-            <Button variant="secondary" onClick={() => setEdit({row})}>결제 확인</Button>
+            <div>{row.email}<p className={s.muted}>{row.nextBill} {row.plan.name}</p></div>
+            <Button variant="secondary" size="small" onClick={() => setEdit({row})}>결제 확인</Button>
           </div>)}
         </section>}
       </div>

@@ -150,7 +150,7 @@ export const Renewed = meta.story({
     await userEvent.click(canvas.getByRole('checkbox',{name:/Google One/}))
     await userEvent.click(canvas.getByRole('checkbox',{name:'입금을 확인했습니다'}))
     await userEvent.click(canvas.getByRole('button',{name:'입금 및 연장 확정'}))
-    await expect(await canvas.findByText(/청구 합계 15,600원 · 입금 합계 15,600원/)).toBeVisible()
+    await expect(await canvas.findByText(/청구 합계 15,600원, 입금 합계 15,600원/)).toBeVisible()
   },
 })
 export const Contact = meta.story({

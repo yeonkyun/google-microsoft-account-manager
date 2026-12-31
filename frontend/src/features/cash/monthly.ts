@@ -14,7 +14,7 @@ export function monthly(month:string,buyers:Buyer[],subs:Subscription[],charges:
   for (const b of buyers) {
     for (const p of b.payments) {
       const path = `/buyers/${b.id}`
-      const target = `${b.contacts[0]?.value || b.number} · ${p.payer}`
+      const target = `${b.contacts[0]?.value || b.number} (입금자 ${p.payer})`
       if (p.date.startsWith(month)) rows.push({id:`p-${p.id}`,date:p.date,type:'입금',target,path,value:p.amount,
         status:p.orderId ? '확인 완료':'미배정'})
       for (const r of p.refunds || []) {

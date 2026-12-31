@@ -15,7 +15,7 @@ export function createBuyers(groups:Family[],subs:Subscription[]) {
       const number = String(n === 2 ? 127 : n === 4 ? 381 : 410+n).padStart(5,'0')
       const id = `buyer-${number}`
       m.buyerId = id
-      const payer = n === 2 ? '이서진':n === 4 ? '김지우':`입금자 ${n}`
+      const payer = n === 2 ? '이서진':n === 4 ? '김지우':`예시${n}`
       const contacts = [{id:'1',channelId:n%2 ? 'market':'open',value:labels[n-1] || m.label}]
       m.label = contacts[0].value
       if (n === 2) contacts.push({id:'2',channelId:'market',value:'파랑'})

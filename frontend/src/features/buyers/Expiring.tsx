@@ -27,8 +27,14 @@ export function ExpiryTable({rows,groups,days,preview,filters,paging,loading}:{
   const page = Math.max(1,Math.min(paging?.page || 1,Math.ceil(rows.length/10)))
   const visible = paging ? rows.slice((page-1)*10,page*10):preview === 'overview' ? rows.slice(0,4):rows
   const today = day()
-  const name = ({b}:Expiration) => <Link to={`/buyers/${b.id}`} title={b.contacts[0].value}>
-    <strong>{b.contacts[0].value}</strong><small>{compact ? b.contacts[0].channel:b.number}</small></Link>
+  const name = ({b,t,next}:Expiration, card=false) => {
+    const title = card ? <>
+      <span className={s.caption}><span><strong>{b.contacts[0].value}</strong></span><span>{b.number}</span></span>
+      <small>{t.name}</small>
+    </> : <><strong>{b.contacts[0].value}</strong><small>{compact ? b.contacts[0].channel:b.number}</small></>
+    return next ? <Link to={`/buyers/${b.id}`} title={b.contacts[0].value}>{title}</Link>
+      : <div className={s.rowLink}>{title}</div>
+  }
   const expires = ({t}:Expiration) => {
     const soon = t.end === today || t.end === shiftDay(today,1)
     return <time dateTime={t.end} title={t.end}>
@@ -36,40 +42,37 @@ export function ExpiryTable({rows,groups,days,preview,filters,paging,loading}:{
         <StatusBadge tone={t.end === today ? 'danger':'warning'}>{t.end === today ? '오늘':'내일'}</StatusBadge></>:t.end}
     </time>
   }
-  const action = (r:Expiration) => r.next
-    ? <Button variant="soft" aria-label={`${r.b.number} ${r.t.name} 연장`} onClick={() => select(r)}>연장</Button>
-    : <Link className={s.secondary} to={`/buyers/${r.b.id}`} aria-label={`${r.b.number} ${r.t.name} 조회`}>조회</Link>
   const columns:TableColumn<Expiration>[] = [
     {header:'구매자',min:compact ? 148:116,max:compact ? 320:190,cell:name},
     {header:'요금제',min:145,max:compact ? 390:240,cell:({t}) => <span title={t.name}>{t.name}</span>},
-    {header:'만료일',min:compact ? 98:144,max:200,cell:expires},
-    {header:'동작',min:78,max:103,align:'right',cell:action},
+    {header:'만료일',min:compact ? 98:144,max:200,align:compact ? 'right':undefined,cell:expires},
   ]
   if (!compact) {
     columns.splice(1,0,{header:'기본 연락처',min:142,max:211,cell:({b}) => b.contacts[0].channel})
-    columns.splice(-1,0,
+    columns.push(
       {header:'1개월 연장 시',min:116,max:178,cell:r => r.next?.end || '확인 필요'},
       {header:'1개월 연장료',min:108,max:172,align:'right',cell:r => r.next ? won(r.next.amount):'—'})
   }
   return <>
     <DataTable title="만료 예정 구매자" heading={compact ? 'h2':'h1'} summary={compact}
-      description={`${people(rows)}명 · 구독 ${rows.length}건`}
+      description={`${people(rows)}명 (구독 ${rows.length}건)`}
       hint={!compact && <span className={s.period}>{loading ? <Skeleton width={136} /> : `${today} ~ ${shiftDay(today,days)}`}</span>}
       actions={compact ? <Link to="/buyers/expiring?show=all">전체 보기 ›</Link>:<Link className={s.secondary} to="/settings/reminders">알림 설정</Link>}
       filters={filters} rows={visible} columns={columns} loading={loading} loadingRows={compact ? 4 : undefined}
+      rowAction={r => r.next
+        ? {label:`${r.b.number} ${r.t.name} 연장`,title:`${r.t.name} (${r.t.end} 만료)`,onClick:() => select(r)}
+        : {label:`${r.b.number} ${r.t.name} 조회`,title:`${r.t.name} (${r.t.end} 만료)`,to:`/buyers/${r.b.id}`}}
       cardColumns={compact ? undefined : [
-        {header:'구매자와 연장 조건',cell:({b,t,next}) => <>
-          <Link className={next ? undefined:s.rowLink} to={`/buyers/${b.id}`} title={b.contacts[0].value}>
-            <span className={s.caption}><span><strong>{b.contacts[0].value}</strong></span><span>{b.number}</span></span>
-            <small>{t.name}</small>
-            <span className={s.caption}><span>{b.contacts[0].channel}</span></span>
-          </Link>
-          {next && <span className={s.caption}>
-            <span>1개월 {won(next.amount)}</span><time dateTime={next.end}>~{next.end}</time>
-          </span>}
-        </>},
+        {header:'구매자와 요금제',cell:r => <div className={s.rowLink}>
+          {name(r,true)}
+          <small>{r.b.contacts[0].channel}</small>
+        </div>},
         {header:'만료일과 연장',cell:r => <div className={s.rowMeta}>
-          {expires(r)}{r.next ? action(r):<small>연장 조건 확인 필요</small>}
+          {expires(r)}
+          {r.next ? <>
+            <small>1개월 연장 {won(r.next.amount)}</small>
+            <small><time dateTime={r.next.end}>{r.next.end}까지</time></small>
+          </> : <small>연장 조건 확인 필요</small>}
         </div>},
       ]}
       emptyText="선택한 기간에 만료 예정인 구매자가 없습니다."

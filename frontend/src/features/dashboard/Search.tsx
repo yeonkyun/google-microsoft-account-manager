@@ -70,8 +70,6 @@ const columns:TableColumn<Buyer>[] = [
     return terms.length > 1 ? `${terms[0].name} 외 ${terms.length-1}건`:terms[0]?.name || '—'
   }},
   {header:'가까운 만료일',min:119,max:160,cell:b => currentTerms(b)[0]?.end || '—'},
-  {header:'동작',min:83,max:108,align:'right',cell:b =>
-    <Link to={`/buyers/${b.id}`} aria-label={`${b.number} 상세 보기`}>상세 보기</Link>},
 ]
 
 function ResultsTable({query}:{query:string}) {
@@ -102,36 +100,37 @@ function ResultsTable({query}:{query:string}) {
   const total = accounts.data?.totalElements ?? 0
   const current = Math.max(1,Math.min(page,Math.ceil(buyers.length/8)))
   function names(a:Account) {
-    return a.plans.map(p => p.name).join(' · ') || '없음'
+    return a.plans.map(p => p.name).join(', ') || '없음'
   }
   return <div className={s.page}>
     <div className={s.heading}>
       <div><h1>‘{query}’ 검색 결과</h1><p role="status" className={s.muted}>
-        {isPending || accounts.isPending ? <Skeleton width={160} /> : `구매자 ${buyers.length}명 · 관리 계정 ${total}개`}
+        {isPending || accounts.isPending ? <Skeleton width={160} /> : `구매자 ${buyers.length}명, 관리 계정 ${total}개`}
       </p></div>
       <Link to="/" className={s.secondary}>대시보드</Link>
     </div>
     <DataTable title="구매자" loading={isPending} columns={tablet ? tabletBuyers : columns} cardColumns={buyerCards} rows={buyers.slice((current-1)*8,current*8)}
       actions={<Link to="/buyers">구매자 목록 ›</Link>} emptyText="일치하는 구매자가 없습니다."
+      rowAction={b => ({to:`/buyers/${b.id}`,label:`${b.number} 상세 보기`})}
       details={{openId:expanded,onChange:id => set({...state,expanded:id || ''}),render:b => <Summary buyer={b} />}}
       footer={<TablePagination page={current} size={8} totalElements={buyers.length}
         onPageChange={page => set({...state,page,expanded:''})} />} />
     <DataTable title="관리 계정" actions={<Link to="/accounts">계정 목록 ›</Link>} loading={accounts.isPending} rows={accounts.data?.items || []}
+      rowAction={a => ({to:`/accounts/${a.id}`,label:`${a.email} 상세`,title:`${a.email}\n${names(a)}`})}
       cardColumns={[
-        {header:'계정',cell:a => <Link to={`/accounts/${a.id}`} title={a.email}>
+        {header:'계정',cell:a => <div className={s.rowLink} title={a.email}>
           <span className={s.caption}><span><strong>{a.email}</strong></span></span>
           <AccountCaption account={a} />
           {a.memo?.toLowerCase().includes(query.toLowerCase()) && <small>{a.memo}</small>}
-        </Link>},
+        </div>},
         {header:'마지막 상태',cell:a => <AccountStatus status={a.accountStatus} />},
       ]}
       emptyText="일치하는 관리 계정이 없습니다." columns={[
-        {header:'계정',min:205,max:330,cell:a => <Link to={`/accounts/${a.id}`} title={a.email}>{a.email}</Link>},
-        {header:'브라우저 프로필',min:132,max:190,cell:a => a.positions.map(p => p.name).join(' · ') || '미배치'},
+        {header:'계정',min:205,max:330,cell:a => <strong title={a.email}>{a.email}</strong>},
+        {header:'브라우저 프로필',min:132,max:190,cell:a => a.positions.map(p => p.name).join(', ') || '미배치'},
         {header:'구독 요금제',min:152,max:258,cell:a => <span title={names(a)}>{names(a)}</span>},
         {header:'일치한 메모',min:166,max:325,cell:a => a.memo?.toLowerCase().includes(query.toLowerCase()) ? a.memo:'—'},
         {header:'마지막 상태',min:108,max:160,cell:a => <AccountStatus status={a.accountStatus} />},
-        {header:'동작',min:62,max:85,align:'right',cell:a => <Link to={`/accounts/${a.id}`} aria-label={`${a.email} 상세`}>상세</Link>},
       ]} footer={<TablePagination page={account} size={8} totalElements={total} onPageChange={account => set({...state,account})} />} />
   </div>
 }
