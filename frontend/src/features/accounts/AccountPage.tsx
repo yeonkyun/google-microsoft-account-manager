@@ -105,9 +105,9 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
           label:`자리 ${m.slot} ${m.label} ${m.buyerId ? '구매자' : '그룹'} 상세`,
         })}
         columns={[
-          {header:'자리',min:54,max:94,align:'center',cell:m => m.slot},
+          {header:'자리',min:54,max:94,cell:m => m.slot},
           {header:'구성원',min:150,max:980,cell:m => <strong title={m.label}>{m.label}</strong>},
-          {header:'가입 상태',min:134,max:225,align:'center',cell:m => status(m.status)},
+          {header:'가입 상태',min:134,max:225,cell:m => status(m.status)},
         ]}
         cardColumns={[
           {header:'자리와 구성원',cell:m => <div className={s.rowLink}>

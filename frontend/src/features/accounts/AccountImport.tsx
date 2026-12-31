@@ -122,13 +122,13 @@ export function AccountImport() {
         : `신규 ${selected.length}개, 제외 ${rows.length-selected.length}개 (오류 ${invalid}개 포함)`}
       rows={rows.slice((page-1)*size,page*size)}
       columns={[
-        { header:'행', min:48, max:82, align:'center', cell:r => r.id },
+        { header:'행', min:48, max:82, cell:r => r.id },
         { header:'계정 이메일', min:198, max:368, cell:r => r.email || '누락' },
         { header:'복구 이메일', min:207, max:344, cell:r => r.recoveryEmail || '—' },
         { header:'전화번호', min:137, max:223, cell:r => r.phone || '—' },
         { header:'이름', min:106, max:170, cell:r => r.name || '—' },
-        { header:'국가', min:71, max:204, align:'center', cell:r => r.country || '—' },
-        { header:'처리 결과', min:137, max:186, align:'center', cell:r =>
+        { header:'국가', min:71, max:204, cell:r => r.country || '—' },
+        { header:'처리 결과', min:137, max:186, cell:r =>
           r.status === '중복' && !done ? <label>{r.id}행 사용 (중복) <input aria-label={`${r.id}행 사용`} type="radio"
             name={`select-${r.email.toLowerCase()}`} checked={picked(r)} disabled={busy}
             onChange={() => choose({ ...choices, [r.email.toLowerCase()]: r.id })} /></label>

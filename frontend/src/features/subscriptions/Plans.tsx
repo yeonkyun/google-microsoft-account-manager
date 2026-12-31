@@ -101,11 +101,11 @@ export function Plans() {
     ]}
     columns={[
       { header:'요금제', min:175, max:334, cell:p => <strong>{p.name}</strong> },
-      { header:'통화', min:75, max:147, align:'center', cell:p => <StatusBadge tone={p.currency === 'KRW' ? 'neutral':'selected'}>{p.currency}</StatusBadge> },
-      { header:'주기', min:72, max:90, align:'center', cell:cycle },
+      { header:'통화', min:75, max:147, cell:p => <StatusBadge tone={p.currency === 'KRW' ? 'neutral':'selected'}>{p.currency}</StatusBadge> },
+      { header:'주기', min:72, max:90, cell:cycle },
       { header:'공급사 기본 요금', min:158, max:210, align:'right', cell:cost },
       { header:'월 이용료', min:95, max:175, align:'right', cell:monthly },
-      { header:'공유 방식', min:108, max:186, align:'center', cell:sharing },
+      { header:'공유 방식', min:108, max:186, cell:sharing },
       { header:'연결된 알림', min:150, max:290, cell:reminders },
       { header:'계정 수', min:72, max:124, align:'center', cell:p => `${p.accountCount}개` },
     ]} />

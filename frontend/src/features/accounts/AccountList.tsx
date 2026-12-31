@@ -77,7 +77,7 @@ export function AccountList() {
       cell: choice,
     },
     {
-      header: '프로필 순서', min: 112, max: 196, align: 'center', cell: row => {
+      header: '프로필 순서', min: 112, max: 196, cell: row => {
         const positions = profileLabels(row)
         const i = row.positions.findIndex(p => p.id === filters.profileId)
         return <span title={positions.join(', ')}>{positions[Math.max(0, i)] || '미배정'}
@@ -85,7 +85,7 @@ export function AccountList() {
       },
     },
     {
-      header: '상태', min: 96, max: 142, align: 'center',
+      header: '상태', min: 96, max: 142,
       sort: sort === 'accountStatus' ? 'ascending' : undefined,
       cell: row => <AccountStatus status={row.accountStatus} />,
     },
@@ -96,7 +96,7 @@ export function AccountList() {
       </span>
     ) },
     { header: '자리 사용', min: 74, max: 110, align: 'center', cell: row => row.capacity ? `${row.used} / ${row.capacity}` : '—' },
-    { header: '신규 배정', min: 72, max: 104, align: 'center', cell: row => row.allowNew ? '허용' : '중지' },
+    { header: '신규 배정', min: 72, max: 104, cell: row => row.allowNew ? '허용' : '중지' },
   ]
   return (
     <>

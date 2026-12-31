@@ -104,10 +104,10 @@ export function Cash() {
           ]}
           columns={[
             {header:'거래일',min:80,max:153,cell:r => <time dateTime={r.date}>{r.date.slice(5).replace('-','.')}</time>},
-            {header:'구분',min:82,max:132,align:'center',cell:r => <StatusBadge tone={r.type === '입금' ? 'success':r.type === '환불' ? 'danger':'neutral'}>{r.type}</StatusBadge>},
+            {header:'구분',min:82,max:132,cell:r => <StatusBadge tone={r.type === '입금' ? 'success':r.type === '환불' ? 'danger':'neutral'}>{r.type}</StatusBadge>},
             {header:'대상',min:190,max:475,cell:r => <span title={r.target}>{r.target}</span>},
             {header:'거래 금액',min:110,max:182,align:'right',cell:amount},
-            {header:'상태',min:95,max:144,align:'center',cell:r => r.status},
+            {header:'상태',min:95,max:144,cell:r => r.status},
           ]} emptyText="조건에 맞는 거래가 없습니다."
           footer={<TablePagination page={page} totalElements={results.length} size={10} onPageChange={page => set({...view,page})} />} />
         <p className={s.muted}>메모로 남긴 반환이나 미확정 구독비가 있으면 실제 잔액과 다를 수 있습니다.</p>

@@ -92,13 +92,13 @@ function Members({profile,draft,edit,refresh}:{
       move={to => void move(index,to)} open={() => profile && select({from:index,to:index,version:profile.version})} />
   }
   const columns: TableColumn<Member>[] = [
-    {header:'순서',min:72,max:80,align:'center',cell:m => <span className={d.order}>{handle(m)}<span>{members.indexOf(m)+1}</span></span>},
+    {header:'순서',min:82,max:88,cell:m => <span className={d.order}>{handle(m)}<span>{members.indexOf(m)+1}</span></span>},
     {header:'계정 이메일',min:190,max:461,cell:m => m.email},
     {header:'구독',min:266,max:670,cell:m => {
       const plans = subscriptions(m)
       return <span title={plans}>{plans}</span>
     }},
-    {header:'상태',min:94,max:108,align:'center',cell:m => <AccountStatus status={m.accountStatus} />},
+    {header:'상태',min:94,max:108,cell:m => <AccountStatus status={m.accountStatus} />},
   ]
   return <>
     <DataTable title={profile?.name || '프로필 계정'} loading={!profile} loadingRows={10}
@@ -186,7 +186,7 @@ export function Profiles() {
         <Button type="submit" loading={busy}>저장</Button>
       </form>
     </Dialog>}
-    <div className={s.master}>
+    <div className={`${s.master} ${d.profiles}`}>
       <section className={s.panel}>
         <div className={s.tabs} role="tablist" aria-label="프로필 구분">
           {tabs.map(([key,label],i) => <button type="button" key={key} id={`profile-${key}`}

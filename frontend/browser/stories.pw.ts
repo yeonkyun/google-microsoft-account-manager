@@ -160,6 +160,7 @@ test('목록의 머리글과 데이터 정렬이 일치하고 화면 폭에 따�
       const cells = Array.from(t.querySelectorAll('tbody tr:first-child > td'))
       return cells.length === headings.length && cells.every((cell,i) => {
         const head = headings[i]
+        if (/상태|순서|배정|입금|가입|공유 확인/.test(head.textContent) && getComputedStyle(head).textAlign !== 'left') return false
         return getComputedStyle(cell).textAlign === getComputedStyle(head).textAlign &&
           Math.abs(head.getBoundingClientRect().x-cell.getBoundingClientRect().x)<1
       })
@@ -181,6 +182,14 @@ test('나란히 놓인 프로필 패널은 계정 10행에 맞추고 낮은 창�
   await expect(rows).toHaveCount(10)
   await page.evaluate(() => document.fonts.ready)
   await page.setViewportSize({width:1280,height:945})
+  const orderOffsets = await table.locator('thead th:first-child, tbody button + span').evaluateAll(elements =>
+    elements.map(element => {
+      const text = document.createRange()
+      text.selectNodeContents(element)
+      return text.getBoundingClientRect().x
+    }))
+  expect(orderOffsets).toHaveLength(11)
+  expect(Math.max(...orderOffsets)-Math.min(...orderOffsets)).toBeLessThan(1)
   const plans = await rows.nth(2).locator('td').nth(2).innerText()
   expect(await rows.nth(2).getByRole('link').getAttribute('title')).toContain(plans)
   const grip = page.getByRole('button',{name:/orbit.001.*순서 이동/})
