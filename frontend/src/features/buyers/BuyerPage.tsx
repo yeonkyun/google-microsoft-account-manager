@@ -9,7 +9,7 @@ import { Receipts } from './Receipts'
 import { Renew } from './Renew'
 import { Button } from '../../shared/ui/Button'
 import styles from './BuyerPage.module.css'
-import { Skeleton } from '../../shared/ui/Skeleton'
+import { LoadingHeader, LoadingPanel, Skeleton } from '../../shared/ui/Skeleton'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { CopyValue } from '../../shared/ui/CopyValue'
 import s from '../../shared/ui/Page.module.css'
@@ -33,7 +33,28 @@ export function BuyerPage() {
   const {save,error:failure,busy} = useSave()
   const buyer = data?.find(row => row.id === id)
   if (error) return <Button onClick={() => refetch()}>구매자 다시 불러오기</Button>
-  if (isPending) return <p role="status">구매자 정보를 불러오는 중입니다.</p>
+  if (isPending) return <div className={s.page}>
+    <LoadingHeader title="구매자 상세" actions={['구매자 목록','추가 신청','기간 관리','이용 연장']} />
+    <Summary buyer={undefined} />
+    <div className={s.split}>
+      <div className={s.page}>
+        <section className={s.panel} aria-busy="true">
+          <h2>초대와 가입</h2>
+          <div className={styles.seat}>
+            <div><Skeleton width={110} /><Skeleton width={62} height={25} /></div>
+            <dl>
+              <dt>관리 계정</dt><dd><Skeleton width={152} /></dd>
+              <dt>초대 이메일</dt><dd><Skeleton width={118} /></dd>
+            </dl>
+            <Button disabled variant="secondary">초대 관리</Button>
+          </div>
+        </section>
+        <LoadingPanel title="입금 내역" />
+        <LoadingPanel title="메모" />
+      </div>
+      <div className={s.page}><LoadingPanel title="연락처" /><LoadingPanel title="최근 활동" /></div>
+    </div>
+  </div>
   const back = <Link to="/buyers" className={s.secondary}>구매자 목록</Link>
   if (!buyer) return <p>구매자를 찾을 수 없습니다. {back}</p>
   const seats = buyer.seats.map(seat => {

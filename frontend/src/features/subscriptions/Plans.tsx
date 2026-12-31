@@ -1,3 +1,4 @@
+import { LoadingHeader, LoadingPanel, LoadingField, Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { Link, useNavigate } from '../../app/links'
@@ -43,7 +44,7 @@ export function Plans() {
       { header:'공유 방식', min:108, max:186, cell:p => p.workspace ? '워크스페이스' : modes[p.mode] },
       { header:'연결된 알림', min:150, max:290, cell:p => {
         const names = rules.data?.filter(r => p.reminderIds.includes(r.id)).map(r => r.name).join(', ')
-        return <span title={names}>{rules.error ? '확인 필요' : names || '—'}</span>
+        return rules.isPending ? <Skeleton width="68%" /> : <span title={names}>{rules.error ? '확인 필요' : names || '—'}</span>
       } },
       { header:'계정 수', min:72, max:124, align:'right', cell:p => `${p.accountCount}개` },
       { header:'동작', min:83, max:102, cell:p => <Link className={s.secondary} to={`/plans/${p.id}/edit`}>수정</Link> },
@@ -52,9 +53,21 @@ export function Plans() {
 }
 
 export function PlanEditor() {
+  const { platform } = usePlatform()
   const { id } = useParams()
   const { data, isPending, error, refetch } = useCollection<Plan>('/plans')
-  if (isPending) return <p role="status">요금제를 확인하고 있습니다.</p>
+  if (isPending) return <div className={s.page}>
+    <LoadingHeader title={id ? '요금제 수정':'요금제 등록'} subtitle={platform.name} actions={['취소',id ? '변경 저장':'요금제 저장']} />
+    <div className={s.split}>
+      <section className={s.panel}>
+        <h2>상품 정보</h2>
+        <LoadingField label="요금제 이름" />
+        <div className={s.fields}><LoadingField label="공급사 결제 통화" /><LoadingField label="기본 결제 주기" /></div>
+        <h2>공유 설정</h2><LoadingField label="공유 방식" />
+      </section>
+      <div className={s.page}><LoadingPanel title="선택 미리보기" /><LoadingPanel title="연결할 알림" /></div>
+    </div>
+  </div>
   if (error) return <Button onClick={() => void refetch()}>다시 시도</Button>
   const item = data?.find(p => p.id === id)
   if (id && !item) return <Link to="/plans">요금제 목록으로 돌아가기</Link>
@@ -134,6 +147,7 @@ function PlanForm({ item }: { item?:Plan }) {
         <p>{modes[mode]} · {plan.cycle === 1 ? '매월':'매년'} {perSeat ? '좌석별 과금': valid && money(cost,currency)}</p>
         {mode !== 'none' && !workspace && <p>구매자 월 이용료 · {won(plan.monthlyWon)}</p>}
         <div className={s.heading}><h2>연결할 알림</h2><Link className={s.link} to="/settings/reminders">알림 설정</Link></div>
+        {rules.isPending && <Skeleton width="72%" />}
         {rules.error && <Button variant="secondary" onClick={() => rules.refetch()}>알림 다시 불러오기</Button>}
         {rules.data?.filter(r => r.kind !== 'buyer').map(r => <label key={r.id} className={s.check}>
           {r.name} · {r.active ? `${r.days}일 전`:'꺼짐'}

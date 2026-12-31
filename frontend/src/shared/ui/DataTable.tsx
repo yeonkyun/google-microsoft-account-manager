@@ -128,6 +128,7 @@ export function DataTable<Row extends { id: number | string }>({
                   <div>
                     <Skeleton width={`${[56, 74, 48][(row + index) % 3]}%`} />
                     {condensed && index === 0 && <Skeleton width="48%" height={9} />}
+                    {condensed && index === 0 && typeof footer === 'string' && <Skeleton width="82%" height={9} />}
                   </div>
                 </td>
               ))}
@@ -164,6 +165,7 @@ export function DataTable<Row extends { id: number | string }>({
           })}
         </tbody>
       </table>
+      {loading && typeof footer === 'string' && <div className={styles.footnote}><Skeleton width={204} /></div>}
       {ready && (typeof footer === 'string' ? <div className={styles.footnote}>{footer}</div> : footer)}
       {!ready && !loading && (
         error

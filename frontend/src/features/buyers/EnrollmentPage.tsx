@@ -1,3 +1,4 @@
+import { LoadingField, LoadingHeader, LoadingPanel } from '../../shared/ui/Skeleton'
 import { useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { Link, useNavigate } from '../../app/links'
@@ -101,7 +102,23 @@ export function EnrollmentPage() {
     if (saved) showBuyer(saved)
   }
   const unresolved = recovery(showBuyer)
-  if (buyers.isPending || groups.isPending || plans.isPending) return <p role="status">등록 정보를 불러오는 중입니다.</p>
+  if (buyers.isPending || groups.isPending || plans.isPending) return <div className={`${s.page} ${s.wide}`}>
+    <LoadingHeader title="구매자 등록" actions={mobile ? ['취소']:['취소','금액 확인']} />
+    {mobile && <div className={styles.progress} aria-hidden="true"><span data-complete="true" /><span /><span /></div>}
+    <div className={s.split}>
+      <div className={s.page}>
+        <section className={s.panel}>
+          <h2>구매자 정보</h2>
+          <LoadingField label="기존 구매자 검색" />
+          <div className={s.fields}>
+            {['연락 채널','연락처','입금자명','초대 이메일'].map(label => <LoadingField key={label} label={label} />)}
+          </div>
+        </section>
+        {!mobile && <LoadingPanel title="구독 및 자리 배정" />}
+      </div>
+      {!mobile && <LoadingPanel title="청구 내역" />}
+    </div>
+  </div>
   if (buyers.error || groups.error || plans.error) return <Button onClick={() => {
     void buyers.refetch(); void groups.refetch(); void plans.refetch()
   }}>등록 정보 다시 불러오기</Button>

@@ -5,6 +5,8 @@ const meta = preview.meta({ title:'Orbit/Plans', parameters:{ layout:'fullscreen
 export const Staff = meta.story({ name:'발송할 때 좌석 차감', render:() => <Demo path="/subscriptions/team" team="send" /> })
 export const OnAccept = meta.story({ name:'수락할 때 좌석 차감', render:() => <Demo path="/subscriptions/team" team="accept" /> })
 export const AddSubscription = meta.story({ name:'계정에서 구독 추가', render:() => <Demo path="/subscriptions/new?account=25" /> })
+export const SchedulesLoading = meta.story({name:'구독 일정 불러오는 중',render:() => <Demo path="/subscriptions/1" loading />})
+export const EditorLoading = meta.story({name:'계정과 결제 일정 불러오는 중',render:() => <Demo path="/subscriptions/1/edit" loading />})
 export const EditSubscription = meta.story({ name:'학생 혜택과 유지 계획', render:() => <Demo path="/subscriptions/1/edit" /> })
 export const Subscriptions = meta.story({ name:'계정별 구독 일정', render:() => <Demo path="/subscriptions" /> })
 export const Files = meta.story({

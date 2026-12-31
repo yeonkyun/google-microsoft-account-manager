@@ -29,6 +29,36 @@ test.each([
   expect(document.querySelector('main')?.textContent).not.toMatch(/0[건개석명원]|배정 가능한 상품과 날짜를 확인하세요/)
 })
 
+test.each([
+  ['/accounts/1','계정 정보','브라우저 프로필'],
+  ['/accounts/1/edit','계정 수정','기본 정보'],
+  ['/profiles','브라우저 프로필','전체 계정 보기'],
+  ['/subscriptions/1','결제와 제공 기간','구독 일정'],
+  ['/subscriptions/new','구독 추가','결제와 혜택 일정'],
+  ['/subscriptions/new','구독 추가','Google에 이미 등록한 구독과 결제 일정을 기록합니다.'],
+  ['/subscriptions/1/edit','구독 수정','결제와 혜택 일정'],
+  ['/plans/1/edit','요금제 수정','상품 정보'],
+  ['/plans/new','요금제 등록','연결할 알림'],
+  ['/groups/1','구성원과 배정','자리 사용'],
+  ['/buyers/buyer-00127','초대와 가입','입금 내역'],
+  ['/buyers/new','구매자 등록','구매자 정보'],
+])('%s 응답 전에도 상세나 등록 화면의 구조가 보인다',async (path,title,label) => {
+  render(<Demo path={path} loading />)
+  await screen.findByRole('heading',{name:title})
+  expect(screen.getByText(label)).toBeTruthy()
+  expect(document.querySelector('main [aria-busy=true]')).toBeTruthy()
+  expect(document.querySelector('main button[type=submit]:enabled')).toBeNull()
+  expect(document.querySelector('main')?.textContent).not.toMatch(/없습니다|찾을 수 없|0명|0원/)
+})
+
+test('구매자 상세의 조회 중에도 초대 및 결제 영역에서 금액을 추측하거나 저장을 허용하지 않는다',async () => {
+  render(<Demo path="/buyers/buyer-00127" loading />)
+  expect((await screen.findByRole('table',{name:'입금자'})).getAttribute('aria-busy')).toBe('true')
+  expect(screen.queryByRole('button',{name:'이용 연장'})).toBeNull()
+  expect((screen.getByRole('button',{name:'초대 관리'}) as HTMLButtonElement).disabled).toBe(true)
+  expect(document.querySelector('main')?.textContent).not.toMatch(/0원|미등록|발송 전/)
+})
+
 test('대시보드 로딩 중 패널과 링크는 유지하고 결과가 없는 것처럼 안내하지 않는다',async () => {
   render(<Demo loading />)
   const metrics = await screen.findByRole('region',{name:'운영 현황'})

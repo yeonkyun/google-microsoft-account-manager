@@ -116,6 +116,8 @@ export const Transfer = meta.story({
     await userEvent.type(amount,'2760')
   },
 })
+export const ProfileLoading = meta.story({name:'구매자 상세 불러오는 중',render:() => <Demo path="/buyers/buyer-00127" loading />})
+export const EnrollLoading = meta.story({name:'등록 양식 불러오는 중',render:() => <Demo path="/buyers/new" loading />})
 export const Profile = meta.story({ name:'한 번 입금한 두 구독',render:() => <Demo path="/buyers/buyer-00127" /> })
 export const Renew = meta.story({
   name:'두 구독 합산 연장',render:() => <Demo path="/buyers/buyer-00127" />,

@@ -1,4 +1,4 @@
-import { Skeleton } from '../../shared/ui/Skeleton'
+import { LoadingHeader, LoadingPanel, Skeleton } from '../../shared/ui/Skeleton'
 import { useParams } from 'react-router'
 import { Link } from '../../app/links'
 import { useView } from '../../app/Platform'
@@ -97,7 +97,17 @@ export function SubscriptionDetail() {
   const { id } = useParams()
   const { data, isPending, error, refetch } = useCollection<Subscription>('/subscriptions')
   const rules = useCollection<Reminder>('/reminders')
-  if (isPending) return <p role="status">구독을 불러오는 중입니다.</p>
+  if (isPending) return <div className={s.page}>
+    <LoadingHeader title="구독 상세" subtitle={<Skeleton width={176} />} actions={['구독 목록','요금제 보기','구독 수정']} />
+    <div className={s.split}>
+      <div className={s.page}>
+        <LoadingPanel title="결제와 제공 기간" labels={['공유 방식','구독 시작일','확보한 이용일','다음 결제일','공급사 비용','유지 계획','실제 종료일']} />
+        <LoadingPanel title="구독비 내역" />
+        <LoadingPanel title="증빙 파일" />
+      </div>
+      <LoadingPanel title="구독 일정" />
+    </div>
+  </div>
   if (error) return <Button onClick={() => void refetch()}>다시 시도</Button>
   const row = data?.find(r => r.id === id)
   if (!row) return <Link to="/subscriptions">구독 목록으로 돌아가기</Link>
@@ -146,7 +156,7 @@ export function SubscriptionDetail() {
           <h2>구독 일정</h2>
           {dates.map(d => <div key={d.id}><strong>{d.name} · {d.date}</strong><p className={s.muted}>{d.from}부터 표시</p></div>)}
           {rules.error ? <Button onClick={() => rules.refetch()}>알림 다시 불러오기</Button> :
-            !dates.length && <p>표시할 알림이 없습니다.</p>}
+            rules.isPending ? <Skeleton width="65%" /> : !dates.length && <p>표시할 알림이 없습니다.</p>}
           <Link className={s.secondary} to="/settings/reminders">알림 설정</Link>
         </section>
       </div>

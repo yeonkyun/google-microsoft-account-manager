@@ -2,6 +2,7 @@ import preview from '../../.storybook/preview'
 import { Demo } from './Demo'
 
 const meta = preview.meta({ title:'Orbit/Groups', parameters:{ layout:'fullscreen' } })
+export const MembersLoading = meta.story({name:'그룹 명단 불러오는 중',render:() => <Demo path="/groups/1" loading />})
 export const List = meta.story({ name:'가족 그룹과 정원', render:() => <Demo path="/groups" /> })
 export const PerPlan = meta.story({
   name:'상품별 배정 제외 사유',render:() => <Demo path="/groups" />,
