@@ -72,9 +72,13 @@
   .stack:hover .timer { animation-play-state: paused; }
 }
 @media (max-width:767px) {
-  .stack { top: calc(8px + env(safe-area-inset-top)); bottom: auto; right: 16px; }
-  .item { transform: translateY(calc(var(--offset) * var(--index))) scale(calc(1 - var(--shrink) * var(--index))); }
-  .item:not(:first-child)::after { inset: -8px 0 100%; }
+  .stack { right: 16px; bottom: calc(8px + env(safe-area-inset-bottom)); }
+  :not(dialog[data-recovery]) > .stack {
+    top: calc(8px + env(safe-area-inset-top));
+    bottom: auto;
+    .item { transform: translateY(calc(var(--offset) * var(--index))) scale(calc(1 - var(--shrink) * var(--index))); }
+    .item:not(:first-child)::after { inset: -8px 0 100%; }
+  }
 }
 :global([data-theme="dark"]) .stack {
   --orbit-white: #22253a;
