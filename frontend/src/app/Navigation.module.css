@@ -144,6 +144,10 @@
 .content :where(:focus-within:not(dialog *)) {
   scroll-margin-block: calc(var(--top) + 8px) calc(var(--dock, 0px) + 8px);
 }
+.content textarea:not(dialog *) {
+  /* 위아래 메뉴 사이에 도움말이 있는 라벨 한 줄과 초점 여백을 남긴다. */
+  max-height: max(64px, calc(100dvh - var(--top) - var(--dock, 0px) - 44px - 16px));
+}
 .sheet {
   padding: 24px;
   max-width: 1000px;
