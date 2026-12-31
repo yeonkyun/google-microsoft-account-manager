@@ -86,7 +86,7 @@ export function Files({ id }: { id:string }) {
   return <section className={s.panel}>
     <div className={s.heading}>
       <h2>증빙 파일 {data ? `${data.length}개`:''}</h2>
-      <Button variant="secondary" disabled={reading} onClick={() => { open(true); void choose() }}>파일 업로드</Button>
+      <Button size="small" variant="secondary" disabled={reading} onClick={() => { open(true); void choose() }}>파일 업로드</Button>
     </div>
     {demo && <p className={s.muted}>가상 자료만 사용하세요. 체험용 파일은 새로고침하면 사라집니다.</p>}
     {error && <Button onClick={() => refetch()}>목록 다시 불러오기</Button>}
@@ -99,8 +99,8 @@ export function Files({ id }: { id:string }) {
     {rows.map(item => <div className={s.heading} key={item.id}>
       <div><strong>{item.name}</strong><p className={s.muted}>{Math.ceil(item.size/1024)} KB</p></div>
       <div className={s.actions}>
-        <Button variant="secondary" disabled={reading} onClick={() => fetchFile(item,'preview')}>미리보기</Button>
-        <Button variant="soft" disabled={reading} onClick={() => fetchFile(item,'download')}>다운로드</Button>
+        <Button size="small" variant="secondary" disabled={reading} onClick={() => fetchFile(item,'preview')}>미리보기</Button>
+        <Button size="small" variant="soft" disabled={reading} onClick={() => fetchFile(item,'download')}>다운로드</Button>
       </div>
     </div>)}
     {message && !adding && <p role="alert" className={s.error}>{message}</p>}
@@ -114,7 +114,7 @@ export function Files({ id }: { id:string }) {
           onChange={e => { void choose(e.target.files?.[0]); e.target.value = '' }} />
       </label>
       {file && <div className={s.heading}>
-        <strong>{file.name}</strong><Button variant="soft" onClick={() => show({blob:file,name:file.name})}>선택 파일 보기</Button>
+        <strong>{file.name}</strong><Button size="small" variant="soft" onClick={() => show({blob:file,name:file.name})}>선택 파일 보기</Button>
       </div>}
       <p className={s.muted}>현재 구독에 첨부됩니다. 목록 내보내기에는 포함되지 않습니다.</p>
       {(message || failure) && <p role="alert" className={s.error}>{message || failure?.message}</p>}

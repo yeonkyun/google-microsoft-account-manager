@@ -50,10 +50,10 @@ export function BuyerPage() {
             <Button disabled variant="secondary">초대 관리</Button>
           </div>
         </section>
-        <LoadingPanel title="입금 내역" />
-        <LoadingPanel title="메모" />
+        <LoadingPanel title="입금 내역" action="미배정 입금 등록" />
+        <LoadingPanel title="메모" action="메모 수정" />
       </div>
-      <div className={s.page}><LoadingPanel title="연락처" /><LoadingPanel title="최근 활동" /></div>
+      <div className={s.page}><LoadingPanel title="연락처" action="연락처 추가" /><LoadingPanel title="최근 활동" /></div>
     </div>
   </div>
   const back = <Link to={state?.activeBuyers ? '/buyers?show=active':'/buyers'} className={s.secondary}>구매자 목록</Link>
@@ -112,17 +112,17 @@ export function BuyerPage() {
         </section>
         <Receipts buyer={b} />
         <section className={s.panel}>
-          <div className={s.heading}><h2>메모</h2><Button variant="secondary" onClick={() => set('memo')}>메모 수정</Button></div>
+          <div className={s.heading}><h2>메모</h2><Button size="small" variant="secondary" onClick={() => set('memo')}>메모 수정</Button></div>
           <p>{b.memo || '기록한 메모가 없습니다.'}</p>
         </section>
       </div>
       <div className={s.page}>
         <section className={s.panel}>
-          <div className={s.heading}><h2>연락처</h2><Button variant="secondary" onClick={() => set('add')}>연락처 추가</Button></div>
+          <div className={s.heading}><h2>연락처</h2><Button size="small" variant="secondary" onClick={() => set('add')}>연락처 추가</Button></div>
           {b.contacts.map((c,i) => <div key={c.id}>
             <CopyValue value={c.value} label={c.channel} />
             <div className={s.heading}><small>{c.channel}{i === 0 ? ' · 기본':''}</small>
-              {i > 0 && <Button variant="secondary" disabled={busy} aria-label={`${c.value} 기본으로 지정`}
+              {i > 0 && <Button size="small" variant="secondary" disabled={busy} aria-label={`${c.value} 기본으로 지정`}
                 onClick={() => void save(`/buyers/${b.id}/profile`,{version:b.version,primary:c.id},'PATCH')}>기본으로 지정</Button>}
             </div>
           </div>)}

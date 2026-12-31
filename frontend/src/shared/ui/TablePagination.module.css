@@ -10,14 +10,11 @@
   font: 400 13px/19px var(--orbit-font);
   letter-spacing: -0.12px;
 }
-.footer > button { padding: 0 var(--space-12); min-height: 34px; }
 .footer nav { margin-left: auto; }
-.footer nav button {
-  min-height: 36px;
-  min-width: 36px;
+.footer nav button[data-size] {
+  min-width: 32px;
   padding: 0 var(--space-4);
   border: none;
-  font-size: 13px;
 }
 .footer nav button[data-variant="secondary"] { border: 0; background: none; }
 .footer nav button:enabled:hover { background: var(--orbit-lav); }
@@ -25,7 +22,7 @@
 .pages span { text-align: center; width: 24px; }
 .position { display: none; }
 @media (max-width: 1279px), (pointer: coarse) {
-  .footer > button, .footer nav button { min-height: 44px; min-width: 44px; }
+  .footer > button[data-size], .footer nav button[data-size] { min-height: 44px; min-width: 44px; }
 }
 @container (max-width: 460px) {
   .footer > span { width: 100%; }

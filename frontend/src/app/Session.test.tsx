@@ -78,6 +78,16 @@ test('로그인 상태 조회의 권한 거부와 연결 장애를 구분한다'
   expect(send.mock.calls[1][0]).toBe('/session/logout')
 })
 
+test('로그인과 추가 인증의 주 동작만 큰 버튼으로 표시한다', async () => {
+  const send = vi.fn().mockResolvedValueOnce({ state: 'anonymous' }).mockResolvedValueOnce({ state: 'verify' })
+  render(<MemoryRouter><Session send={send} demo><Protected /></Session></MemoryRouter>)
+  const login = await screen.findByRole('button', { name: '체험 시작' })
+  expect(login.dataset.size).toBe('large')
+  fireEvent.click(login)
+  expect((await screen.findByRole('button', { name: '체험 인증 완료' })).dataset.size).toBe('large')
+  expect(screen.getByRole('button', { name: '다른 계정으로 로그인' }).dataset.size).not.toBe('large')
+})
+
 test('추가 인증 전에는 업무를 표시하지 않고 만료 시 다시 로그인한다', async () => {
   const send = vi.fn()
     .mockResolvedValueOnce({ state: 'verify' })

@@ -25,7 +25,7 @@ export function LoadingPanel({title, labels, action}: {title: string; labels?: s
   return <section className={s.panel} aria-busy="true">
     <div className={s.heading}>
       <h2>{title}</h2>
-      {action && <Button variant="secondary" disabled aria-hidden="true">{action}</Button>}
+      {action && <Button size="small" variant="secondary" disabled aria-hidden="true">{action}</Button>}
     </div>
     {labels ? <dl className={s.values}>{labels.map(label =>
       <div key={label}><dt>{label}</dt><dd><Skeleton width={146} /></dd></div>

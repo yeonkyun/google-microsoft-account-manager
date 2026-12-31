@@ -85,14 +85,14 @@ export function Costs({row}:{row:Subscription}) {
   const records = data?.filter(c => c.subscriptionId === row.id).sort((a,b) => b.date.localeCompare(a.date))
   return <section className={s.panel}>
     <div className={s.heading}><h2>구독비 내역</h2>
-      {!row.deleted && <Button variant="secondary" disabled={row.plan.currency !== 'KRW' && rates.isPending} onClick={() => setEdit({row})}>구독비 기록</Button>}</div>
+      {!row.deleted && <Button size="small" variant="secondary" disabled={row.plan.currency !== 'KRW' && rates.isPending} onClick={() => setEdit({row})}>구독비 기록</Button>}</div>
     {error ? <Button onClick={() => refetch()}>다시 불러오기</Button> :
       !records ? <><LoadingStatus>결제 내역을 불러오는 중입니다.</LoadingStatus>
         <div className={s.heading}><Skeleton width="42%" /><Skeleton width="22%" /></div></> :
         !records.length && <p className={s.muted}>기록한 결제가 없습니다.</p>}
     {records?.map(c => <div className={s.heading} key={c.id}>
       <span>{c.date} · {money(c.cost,c.currency)}</span>
-      {c.won === null ? <Button variant="soft" onClick={() => setEdit({row,charge:c})}>카드 청구액 입력</Button>:<strong>확정 {won(c.won)}</strong>}
+      {c.won === null ? <Button size="small" variant="soft" onClick={() => setEdit({row,charge:c})}>카드 청구액 입력</Button>:<strong>확정 {won(c.won)}</strong>}
     </div>)}
     {edit && <CostDialog {...edit}
       defaultRate={rates.data?.find(r => r.currency === edit.row.plan.currency)} close={() => setEdit(undefined)} />}

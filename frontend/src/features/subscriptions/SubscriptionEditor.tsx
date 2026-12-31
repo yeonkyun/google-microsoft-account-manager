@@ -134,13 +134,13 @@ function Editor({ accounts,plans,rules,current }: {
         </section>
         {workspace && <section className={s.panel}>
           <div className={s.heading}><h2>구매한 좌석</h2>
-            <Button variant="secondary" onClick={() => update({tiers:[...draft.tiers,tier('')]})}>등급 추가</Button></div>
+            <Button size="small" variant="secondary" onClick={() => update({tiers:[...draft.tiers,tier('')]})}>등급 추가</Button></div>
           {draft.tiers.map((t,i) => <div className={s.fields} key={t.id}>
             <TextField required label={`좌석 등급 ${i+1}`} name="tierName" value={t.name} onChange={e => price(t.id,{ name:e.target.value })} />
             <TextField required type="number" label={`구매 수량 ${i+1}`} min={1} step={1} name="quantity" value={t.count || ''} onChange={e => price(t.id,{count:Number(e.target.value)})} />
             {perSeat && <TextField required label={`좌석 단가 ${i+1} (${currency})`} name="unitCost" inputMode="decimal" value={t.cost}
               onChange={e => price(t.id,{cost:e.target.value})} error={validCost(t.cost,currency) ? '' : '단가를 확인하세요.'} />}
-            {draft.tiers.length > 1 && <Button variant="secondary" onClick={() => update({tiers:draft.tiers.filter(other => t.id !== other.id)})}>등급 제거</Button>}
+            {draft.tiers.length > 1 && <Button size="small" variant="secondary" onClick={() => update({tiers:draft.tiers.filter(other => t.id !== other.id)})}>등급 제거</Button>}
           </div>)}
         </section>}
         <section className={s.panel}>

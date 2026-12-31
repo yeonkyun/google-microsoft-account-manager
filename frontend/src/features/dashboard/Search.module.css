@@ -12,6 +12,9 @@
   .date { padding-right: 16px; border-right: 1px solid var(--orbit-line); color: var(--orbit-muted); }
 }
 .shortcut { display: none; }
+@media (max-width: 1279px), (pointer: coarse) {
+  .search button, .shortcut { height: 44px; }
+}
 @media (max-width: 1279px) {
   .date, .search kbd { display: none; }
   .search { flex: 1; }

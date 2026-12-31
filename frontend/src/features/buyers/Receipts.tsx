@@ -42,7 +42,7 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
   return <section className={s.panel}>
     <div className={s.heading}>
       <h2>입금 내역</h2>
-      <Button variant="secondary" onClick={() => set('')}>미배정 입금 등록</Button>
+      <Button size="small" variant="secondary" onClick={() => set('')}>미배정 입금 등록</Button>
     </div>
     {id !== undefined && <Recorder b={b} orderId={id} close={() => set(undefined)} />}
     {refund && <RefundDialog buyer={b} payment={refund} close={() => open(undefined)} />}
@@ -62,7 +62,7 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
       const status = pendingRefund(p)?.status
       return <article key={p.id}>
         <div className={styles.payment}><span>{p.date} · {p.payer}</span><strong>{won(p.amount)}</strong>
-          {refundable(b,p) > 0 && <Button variant="secondary" aria-describedby={`receipt-${p.id}`} onClick={() => open(p)}>
+          {refundable(b,p) > 0 && <Button size="small" variant="secondary" aria-describedby={`receipt-${p.id}`} onClick={() => open(p)}>
             {status === 'confirmed' ? '송금 확인':status === 'requested' ? '환불 금액 확인':'환불 접수'}
           </Button>}
         </div>
