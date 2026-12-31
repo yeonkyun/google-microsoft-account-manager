@@ -18,8 +18,9 @@ import { inUse } from './usage'
 import { useChannels } from '../settings/channels'
 import { type Buyer, type Term, currentTerms, matches, unpaid } from './model'
 import { balance } from './refunds'
+import styles from './Buyers.module.css'
 
-const initial = { search:'', channel:'', filter:'', sort:'number', page:1, expanded:'' }
+const initial = { search:'', channel:'', filter:'', sort:'number', page:1 }
 const closest = (b:Buyer) => currentTerms(b)[0]?.end || ''
 const activeSeat = (b:Buyer) => b.seats.find(m => m.status !== 'released')
 
@@ -62,21 +63,51 @@ export const buyerCards:CardColumn<Buyer>[] = [
   }},
 ]
 
-export const buyerColumns:TableColumn<Buyer>[] = [
+const contact:TableColumn<Buyer> = { header:'기본 연락처',min:140,max:225,cell:b => b.contacts[0].channel }
+const payment:TableColumn<Buyer> = { header:'입금',min:88,max:144,cell:b => b.payments.some(p => !p.orderId && balance(p) > 0) ? <StatusBadge tone="warning">미배정</StatusBadge>
+    :unpaid(b).length ? <StatusBadge tone="warning">대기</StatusBadge>:<StatusBadge tone="success">{b.payments.length ? '완료':'무료'}</StatusBadge> }
+
+export const tabletBuyers:TableColumn<Buyer>[] = [
   { header:'구매자',min:132,max:274,cell:b => <><strong>{b.contacts[0].value}</strong><small>{b.number}</small></> },
-  { header:'기본 연락처',min:140,max:225,cell:b => b.contacts[0].channel },
-  { header:'초대 이메일',min:205,max:357,cell:b => activeSeat(b)?.email || '미등록' },
+  contact,
   { header:'가까운 만료일',min:120,max:185,cell:b => closest(b) || '이용 종료' },
-  { header:'입금',min:88,max:144,cell:b => b.payments.some(p => !p.orderId && balance(p) > 0) ? <StatusBadge tone="warning">미배정</StatusBadge>
-    :unpaid(b).length ? <StatusBadge tone="warning">대기</StatusBadge>:<StatusBadge tone="success">{b.payments.length ? '완료':'무료'}</StatusBadge> },
-  { header:'초대 및 가입',min:120,max:194,cell:b => {
-    const seat = activeSeat(b)
-    return seat ? seat.email ? invitations[seat.status]:'이메일 미등록':'배정 없음'
-  } },
+  payment,
   { header:'동작',min:82,max:122,cell:b => <Link to={`/buyers/${b.id}`} aria-label={`${b.number} 상세 보기`}>상세 보기</Link> },
 ]
 
-export const tabletBuyers = buyerColumns.filter(c => c.header !== '초대 이메일' && c.header !== '초대 및 가입')
+function BuyerLink({buyer:b,card=false}:{buyer:Buyer;card?:boolean}) {
+  const [params] = useSearchParams()
+  const {value,channel} = b.contacts[0]
+  return <Link className={`${s.rowLink} ${styles.buyer}`} to={`/buyers/${b.id}`} state={{activeBuyers:params.get('show') === 'active'}}>
+    {card ? <>
+      <span className={s.caption}><span><strong>{value}</strong></span><small>{b.number}</small></span>
+      <small title={`입금자 ${b.payer} · ${channel}`}><span className={styles.payerLabel}>입금자 </span>{b.payer} · {channel}</small>
+    </> : <><strong>{value}</strong><small>{b.number}</small></>}
+  </Link>
+}
+
+function expiry(b:Buyer) {
+  const terms = currentTerms(b)
+  return <div className={styles.expiry}>{terms[0]?.end || '이용 종료'}<small>구독 {terms.length}건</small></div>
+}
+
+const buyerColumns:TableColumn<Buyer>[] = [
+  {header:'구매자',min:126,max:254,cell:b => <BuyerLink buyer={b} />},
+  {header:'입금자',min:90,max:160,cell:b => b.payer},
+  {...contact,header:'연락 채널'},
+  { header:'초대 이메일',min:205,max:357,cell:b => activeSeat(b)?.email || '미등록' },
+  {header:'가까운 만료일',min:120,max:185,cell:expiry},
+  payment,
+  { header:'초대 및 가입',min:132,max:194,cell:b => {
+    const seat = activeSeat(b)
+    return seat ? seat.email ? invitations[seat.status]:'이메일 미등록':'배정 없음'
+  } },
+]
+const compact = buyerColumns.filter(c => c.header !== '초대 이메일' && c.header !== '초대 및 가입')
+const cards:CardColumn<Buyer>[] = [
+  {header:'구매자',cell:b => <BuyerLink buyer={b} card />},
+  {header:'가까운 만료일',cell:expiry},
+]
 
 export function Buyers() {
   const tablet = useViewport() === 'tablet'
@@ -95,7 +126,7 @@ export function Buyers() {
     }
   },[views])
   const activeOnly = params.get('show') === 'active'
-  const {search,channel,filter,sort,expanded} = activeOnly ? {...initial,filter:'active'}:view
+  const {search,channel,filter,sort} = activeOnly ? {...initial,filter:'active'}:view
   const today = day()
   const rows = (data || []).filter(b => (!channel || b.contacts.some(c => c.channelId === channel)) &&
     (!filter || (filter === 'waiting' ? unpaid(b).length : filter === 'active'
@@ -106,7 +137,7 @@ export function Buyers() {
   const page = activeOnly ? 1:Math.max(1,Math.min(view.page,Math.ceil(rows.length/size)))
   function change(next:Partial<typeof view>) {
     if (activeOnly) { params.delete('show'); replace(params,{replace:true}) }
-    set({search,channel,filter,sort,page:1,expanded:'',...next})
+    set({search,channel,filter,sort,page:1,...next})
   }
   return <div className={s.page}>
     <DataTable title="구매자 관리" heading="h1" description={`전체 ${data?.length || 0}명 · 검색 결과 ${rows.length}명`}
@@ -116,8 +147,7 @@ export function Buyers() {
         <Link className={s.secondary} to="/quotes">배정 후보</Link>
         <Link className={s.primary} to="/buyers/new">구매자 등록</Link>
       </>}
-      rows={rows.slice((page-1)*size,page*size)} columns={tablet ? tabletBuyers : buyerColumns} cardColumns={buyerCards}
-      details={{openId:expanded,onChange:id => change({page,expanded:id || ''}),render:b => <Summary buyer={b} />}}
+      rows={rows.slice((page-1)*size,page*size)} columns={tablet ? compact : buyerColumns} cardColumns={cards}
       loading={isPending || channels.isPending || groups.isPending} emptyText={data?.length ? '일치하는 구매자가 없습니다.':'등록한 구매자가 없습니다.'}
       error={error || channels.error || groups.error ? {message:'구매자와 그룹, 채널 목록을 확인하세요.',retry:() => { void refetch(); void channels.refetch(); void groups.refetch() }}:undefined}
       filters={<>

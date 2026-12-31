@@ -61,6 +61,7 @@ npm run test:browser
 | 예시 | 확인할 결과 |
 | --- | --- |
 | [관리 계정 검색](http://127.0.0.1:6006/?path=/story/orbit-plans--account-search) | 구독 추가와 그룹 추가에서 목록을 열거나 이메일 일부를 입력한다. 방향키와 Enter로 계정을 선택하고 Esc로 검색을 취소한다. |
+| [입금자로 동명이인 구분](http://127.0.0.1:6006/?path=/story/orbit-buyers--same-name) | 입금자와 가까운 만료일을 확인하고 행을 누르면 상세가 열린다. 목록으로 돌아오면 검색 조건이 유지된다. |
 | [받아 둔 연장료 연결](http://127.0.0.1:6006/?path=/story/orbit-buyers--prepaid) | 구매자와 입금을 대조한 뒤 연장한다. 기존 입금이 한 번만 합산된다. |
 | [기존 자리에 구독 추가](http://127.0.0.1:6006/?path=/story/orbit-buyers--existing-seat) | 등록을 확정하면 같은 자리에 두 구독이 연결된다. |
 | [저장 후 응답 유실](http://127.0.0.1:6006/?path=/story/orbit-buyers--lost-response) | ‘같은 요청 재시도’를 누르면 한 건의 구매와 입금을 확인할 수 있다. |
@@ -86,7 +87,7 @@ npm run test:browser
 
 ![가상 계정 128개 중 첫 페이지와 선택 범위](previews/pagination.png)
 
-[구매자 요약 예시](http://127.0.0.1:6006/?path=/story/orbit-datatable--details)에서 같은 이름의 두 구매자를 번갈아 선택해 본다. 만료일 정렬이나 화면 폭이 바뀌어도 같은 구매자의 구독과 입금 합계를 표시한다. 새로 검색하면 요약을 닫는다.
+[통합 검색의 구매자 요약 예시](http://127.0.0.1:6006/?path=/story/orbit-datatable--details)에서 같은 이름의 두 구매자를 번갈아 선택해 본다. 만료일 정렬이나 화면 폭이 바뀌어도 같은 구매자의 구독과 입금 합계를 표시한다. 새로 검색하면 요약을 닫는다.
 
 `details`를 지정하면 첫 번째 열이 펼침 버튼이 된다. 첫 셀에는 이름과 번호처럼 읽을 내용만 넣는다. 호출 화면에서 `openId`와 정렬을 관리하고 정렬 기준 열에 `sort`를 지정한다. 긴 이메일은 펼친 영역의 [CopyValue](src/shared/ui/CopyValue.tsx)에서 원문을 확인하고 복사할 수 있다.
 

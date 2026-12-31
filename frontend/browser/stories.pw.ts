@@ -1169,25 +1169,52 @@ test('계정 목록의 제목과 검색, 첫 열의 시작선을 맞춘다',asyn
   }
 })
 
-test('동명이인 요약은 모바일 전환과 상세 화면 왕복 후에도 유지된다',async ({page}) => {
+test('구매자 목록에서는 입금자와 구독을 확인하고 행 전체에서 상세로 이동한다',async ({page}) => {
   await story(page,'buyers--list')
   const search = page.getByRole('searchbox',{name:'구매자 검색'})
   await search.fill('하늘')
-  const selected = page.getByRole('button',{name:/하늘.*00127/})
-  await selected.click()
-  for (const width of [1280,1279,768,767,390]) {
+  const table = page.getByRole('table',{name:'구매자 관리'})
+  const link = table.getByRole('link',{name:/하늘.*00127/})
+  const row = table.getByRole('row').filter({has:page.getByRole('link',{name:/하늘.*00127/})})
+  for (const width of [1920,1280,1279,820,768,767,390,320]) {
     await page.setViewportSize({width,height:844})
-    await expect(selected).toHaveAttribute('aria-expanded','true')
+    await expect(table.getByRole('link')).toHaveCount(2)
+    await expect(table.getByRole('button')).toHaveCount(0)
+    await expect(row).toContainText('이서진')
+    await expect(row).toContainText('구독 2건')
+    await expect(table).toContainText('김지우')
+    await expect(table).not.toContainText('상세 보기')
+    await expect(table.getByRole('columnheader',{name:'동작'})).toHaveCount(0)
   }
-  const row = page.getByRole('row').filter({has:selected})
-  await expect(row).toContainText('카카오톡 오픈채팅')
-  expect(await row.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(84)
-  await row.getByRole('link',{name:'00127 상세 보기'}).click()
-  await expect(page.getByText('최근 활동')).toBeVisible()
+  await row.scrollIntoViewIfNeeded()
+  const box = await row.getByText('구독 2건').evaluate(el => el.getBoundingClientRect())
+  await page.mouse.click(box.x + box.width/2,box.y + box.height/2)
+  await expect(page.getByRole('heading',{name:/입금자 이서진/})).toBeVisible()
   await page.getByRole('link',{name:'구매자 목록'}).click()
   await expect(search).toHaveValue('하늘')
-  await expect(selected).toHaveAttribute('aria-expanded','true')
   await checkLayout(page)
+  await page.setViewportSize({width:1440,height:945})
+  await link.press('Enter')
+  await expect(page.getByText('최근 활동')).toBeVisible()
+})
+
+test('대시보드 이용 중인 구매자 목록에서 상세를 확인하고 돌아와도 필터가 남는다',async ({page}) => {
+  await story(page,'buyers--active')
+  await page.getByRole('table',{name:'구매자 관리'}).getByRole('link').first().click()
+  await page.getByRole('link',{name:'구매자 목록'}).click()
+  await expect(page.getByRole('combobox',{name:'상태'})).toHaveValue('active')
+})
+
+test('통합 검색에서는 구매자 요약을 계속 열고 닫을 수 있다',async ({page}) => {
+  await story(page,'dashboard--search')
+  const selected = page.getByRole('button',{name:/하늘.*00127/})
+  await expect(selected).toHaveAttribute('aria-expanded','true')
+  for (const width of [1280,820,390]) {
+    await page.setViewportSize({width,height:844})
+    await expect(page.getByRole('heading',{name:/입금자 이서진/})).toBeVisible()
+  }
+  await selected.click()
+  await expect(selected).toHaveAttribute('aria-expanded','false')
 })
 
 test('모바일 구매자 등록은 단계와 화면 폭이 바뀌어도 입력을 보존하고 마지막에만 금액을 확인한다',async ({page}) => {

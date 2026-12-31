@@ -146,4 +146,4 @@ function PagedAccounts() {
 }
 
 export const Pages = meta.story({ name: '페이지 이동과 범위 선택', render: () => <PagedAccounts /> })
-export const Details = meta.story({ name: '구매자 요약 펼치기', render: () => <BuyerResults /> })
+export const Details = meta.story({ name: '통합 검색에서 구매자 요약 펼치기', render: () => <BuyerResults /> })

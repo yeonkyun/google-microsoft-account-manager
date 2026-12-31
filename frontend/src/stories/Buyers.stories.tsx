@@ -159,10 +159,9 @@ export const Contact = meta.story({
     await userEvent.selectOptions(canvas.getByLabelText('연락 채널'),'market')
   },
 })
-export const Expanded = meta.story({
-  name:'동명이인 구분',render:() => <Demo path="/buyers" />,
+export const SameName = meta.story({
+  name:'입금자로 동명이인 구분',render:() => <Demo path="/buyers" />,
   play:async ({canvas,userEvent}) => {
     await userEvent.type(await canvas.findByRole('searchbox',{name:'구매자 검색'}),'하늘')
-    await userEvent.click(await canvas.findByRole('button',{name:/하늘.*00127/}))
   },
 })
