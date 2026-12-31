@@ -1260,7 +1260,7 @@ test('열람 기록 필터는 태블릿까지 한 줄에 맞고 모바일에서�
   await filters.getByLabel('시작일').fill('2026-01-01')
   for (const width of [1920,1280,820,768,390,320]) {
     await page.setViewportSize({width,height:945})
-    const boxes = await filters.locator('input,select,button').evaluateAll(controls =>
+    const boxes = await filters.locator('input,select,button:not([data-field] button)').evaluateAll(controls =>
       controls.map(c => c.getBoundingClientRect().toJSON()))
     expect(boxes).toHaveLength(5)
     expect(new Set(boxes.map(b => b.top)).size).toBe(width >= 768 ? 1 : 3)
