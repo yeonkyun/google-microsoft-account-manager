@@ -24,6 +24,19 @@
   color: var(--orbit-white);
 }
 
+.button[data-size="small"] {
+  min-height: 32px;
+  padding-inline: var(--space-12);
+  font-size: 13px;
+  line-height: 19px;
+}
+.button[data-size="large"] {
+  min-height: 48px;
+  padding-inline: var(--space-20);
+  font-size: 16px;
+  line-height: 24px;
+}
+
 .button[data-variant="secondary"] {
   border: 1px solid var(--orbit-edge);
   color: var(--orbit-body);
@@ -153,6 +166,7 @@
 
 @media (max-width: 1279px), (pointer: coarse) {
   .button, .field[data-compact] :is(input, select) { min-height: 44px; }
+  .button[data-size="small"] { min-height: 44px; min-width: 44px; }
   .copy button { width: 44px; height: 44px; }
 }
 @media (max-width: 767px) {

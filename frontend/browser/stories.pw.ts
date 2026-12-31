@@ -17,6 +17,19 @@ async function checkLayout(page:Page) {
   expect(violations.map(v => [v.id,v.nodes.map(n => n.target)])).toEqual([])
 }
 
+test('버튼 세 크기를 비교하고 좁은 화면에서도 누를 영역을 유지한다',async ({page}) => {
+  await page.setViewportSize({width:1920,height:945})
+  await story(page,'button--sizes')
+  const buttons = page.getByRole('button',{name:'구매자 등록'})
+  await expect(buttons).toHaveCount(3)
+  const heights = () => buttons.evaluateAll(items => items.map(el => el.getBoundingClientRect().height))
+  expect(await heights()).toEqual([32,40,48])
+  await checkLayout(page)
+  await page.setViewportSize({width:320,height:720})
+  expect(await heights()).toEqual([44,44,48])
+  await checkLayout(page)
+})
+
 test('접속 상태를 기다리는 동안 로그인 카드 위치가 유지되고 업무 링크를 노출하지 않는다',async ({page}) => {
   for (const width of [320,390,820,1920]) {
     await page.setViewportSize({width,height:width === 820 ? 1180 : 945})
