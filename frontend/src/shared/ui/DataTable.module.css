@@ -21,6 +21,7 @@
   padding: var(--space-8) var(--inset);
 }
 .list header { justify-content: space-between; min-height: 76px; }
+.list header > a:where(:not([class])) { display: flex; align-items: center; min-height: 44px; margin-block: -4px; }
 .list header > button { min-width: 88px; }
 .list h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -0.6px; }
 .list header p, .notice { margin: 3px 0 0; font-size: 13px; line-height: 19px; color: var(--orbit-muted); }

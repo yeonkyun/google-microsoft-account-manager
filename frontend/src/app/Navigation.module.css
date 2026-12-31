@@ -214,6 +214,7 @@
   .grid .signOut { display: inline-flex; }
   .demo { position: absolute; left: 52px; top: 45px; font-size: 10px; padding: 0 4px; }
 }
+.compact .brand { min-height: 44px; }
 @media (max-width: 409px) {
   .compact .platform > button { padding-inline: 4px; gap: 4px; font-size: 13px; }
 }

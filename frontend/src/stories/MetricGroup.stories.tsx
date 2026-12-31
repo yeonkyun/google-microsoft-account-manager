@@ -3,7 +3,7 @@ import preview from '../../.storybook/preview'
 import {won} from '../shared/money'
 import {Metric,MetricGroup} from '../shared/ui/MetricGroup'
 
-const meta = preview.meta({title:'Orbit/MetricGroup'})
+const meta = preview.meta({title:'Orbit/MetricGroup',parameters:{layout:'padded'}})
 const counts = ['전체 그룹','신규 배정 후보','초대 수락 대기','가입 확인 필요']
 
 function Counts({loading=false}) {

@@ -17,13 +17,13 @@ async function checkLayout(page:Page) {
   expect(violations.map(v => [v.id,v.nodes.map(n => n.target)])).toEqual([])
 }
 
-test('도움말은 키보드와 마우스, 터치로 열고 닫을 수 있다',async ({page,browser,baseURL}) => {
+test('도움말은 키보드와 마우스, 터치로 열고 닫을 수 있다',async ({page,browser,baseURL,browserName}) => {
   const help = (p:Page) => p.getByRole('button',{name:'상품별 배정 후보 도움말'})
   await story(page,'help--default')
   const tip = page.getByRole('tooltip')
   await expect(help(page)).toHaveAccessibleDescription('같은 자리가 여러 상품에 포함될 수 있습니다.')
   await expect(tip).toBeHidden()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab')
   await expect(help(page)).toBeFocused()
   await expect(tip).toBeVisible()
   await page.keyboard.press('Escape')
@@ -561,6 +561,20 @@ test('모바일 홈과 전체 목록은 같은 할 일에 같은 순서로 대�
   }
 })
 
+test('요약 필터 예시에서 긴 금액을 한 줄로 읽을 수 있다',async ({page}) => {
+  await story(page,'metricgroup--selectable')
+  const group = page.getByRole('region',{name:'금액별 필터'})
+  const amounts = group.locator('strong')
+  await expect(amounts).toHaveCount(4)
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [1366,820,390,320]) {
+    await page.setViewportSize({width,height:844})
+    expect(await amounts.evaluateAll(values => values.every(el =>
+      el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)) && el.scrollWidth <= el.clientWidth
+    ))).toBe(true)
+  }
+})
+
 test('운영 요약은 네 화면 모두 한 패널에서 같은 열과 여백을 사용한다',async ({page}) => {
   const pages = [
     ['dashboard--default','운영 현황'],['cash--overview','입출금 요약'],
@@ -971,6 +985,23 @@ test('30일 알림의 구간은 1280px에서 한 줄이고 선택한 구간만 �
     .evaluateAll(nodes => nodes.map(t => (t as HTMLTimeElement).dateTime))
   expect(ends).toHaveLength(Number(await bars.nth(1).locator('strong').innerText()))
   expect(ends.every(d => d >= dates[1].start && d < dates[2].start)).toBe(true)
+})
+
+test('작은 화면에서 계정 상태와 표 상단 링크는 44px 이상이며 가장자리까지 누를 수 있다',async ({page}) => {
+  await story(page,'dashboard--default')
+  const links = page.getByRole('link',{name:/^(정상 124|인증 필요 3|정지 1|전체 보기|금액 확인)/})
+  await expect(links).toHaveCount(6)
+  for (const width of [320,390,820]) {
+    await page.setViewportSize({width,height:844})
+    for (const link of await links.all()) {
+      await link.scrollIntoViewIfNeeded()
+      await expect.poll(() => link.evaluate(el => {
+        const r = el.getBoundingClientRect()
+        return r.width >= 44 && r.height >= 44 && [r.left+2,r.right-2].every(x =>
+          el.contains(document.elementFromPoint(x,r.top + r.height/2)))
+      })).toBe(true)
+    }
+  }
 })
 
 test('대시보드에서 화면 너비를 바꾼 후 인증 필요 계정으로 이동한다',async ({page}) => {
@@ -1532,9 +1563,10 @@ test('통합 검색에서는 구매자 요약을 계속 열고 닫을 수 있다
   await story(page,'dashboard--search')
   const selected = page.getByRole('button',{name:/하늘.*이서진.*요약/})
   await expect(selected).toHaveAttribute('aria-expanded','true')
-  for (const width of [1280,820,390]) {
+  for (const width of [1280,820,390,320]) {
     await page.setViewportSize({width,height:844})
     await expect(page.getByRole('heading',{name:/입금자 이서진/})).toBeVisible()
+    await checkLayout(page)
   }
   await selected.click()
   await expect(selected).toHaveAttribute('aria-expanded','false')

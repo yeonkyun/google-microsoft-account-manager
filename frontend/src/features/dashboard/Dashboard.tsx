@@ -105,7 +105,7 @@ export function Dashboard() {
       <div>
         <Link to="/accounts?status=all"><Metric label="계정" value={accounts.data?.length ?? 0} unit="개" loading={accounts.isPending} /></Link>
         <div className={d.flags}>{accounts.isPending ? caption : flags.filter(f => f.count || f.status === 'active').map(f =>
-          <Link key={f.status} data-status={f.status} to={`/accounts?status=${f.status}`}>{f.name} {f.count}</Link>)}</div>
+          <Link key={f.status} data-status={f.status} to={`/accounts?status=${f.status}`}>{f.name} <span>{f.count}</span></Link>)}</div>
       </div>
       <Link to="/buyers/expiring?show=all">
         <Metric label={rules.isPending ? '만료 예정' : days ? `${days}일 내 만료 예정`:'오늘 만료 예정'}
@@ -127,7 +127,7 @@ export function Dashboard() {
             <section className={s.panel}><h2>만료 예정 구매자</h2><Link to="/settings/reminders">만료 알림이 꺼져 있습니다. 알림 설정 열기</Link></section>}
         </div>
         <section aria-busy={seatsPending} className={`${d.supply} ${s.panel}`}>
-          <div className={s.heading}><HelpHeading title="상품별 배정 후보">같은 자리가 여러 상품에 포함될 수 있습니다.</HelpHeading><Link to="/quotes">금액 확인 ›</Link></div>
+          <div className={s.heading}><HelpHeading title="상품별 배정 후보">같은 자리가 여러 상품에 포함될 수 있습니다.</HelpHeading><Link className={s.textLink} to="/quotes">금액 확인 ›</Link></div>
           {seatsPending ? <div className={d.plans}>
             {[1,2,3].map(n => <div key={n}><Skeleton width="72%" /><Skeleton height={5} /><Skeleton width="48%" /></div>)}
           </div> : seats.plans.length ? <div className={d.plans}>
@@ -136,7 +136,7 @@ export function Dashboard() {
               <i><i style={{width:`${p.count*100/seats.count}%`}} /></i>
               <small>후보 그룹 {p.groups}개</small>
             </Link>)}
-          </div> : <p>배정 가능한 자리가 없습니다. <Link to="/groups"><u>가족 그룹 확인</u></Link></p>}
+          </div> : <p>배정 가능한 자리가 없습니다. <Link className={s.textLink} to="/groups"><u>가족 그룹 확인</u></Link></p>}
         </section>
       </div>
       <div className={d.stack}>

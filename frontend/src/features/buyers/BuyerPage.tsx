@@ -105,7 +105,7 @@ export function BuyerPage() {
           {refreshGroup && <Button loading={groups.isFetching} onClick={() => groups.refetch()}>그룹 다시 불러오기</Button>}
           {b.seats.map(m => <div key={m.id} className={styles.seat}>
             <div>
-              <Link to={`/groups/${m.groupId}`}>{m.group} (자리 {m.slot})</Link>
+              <Link className={s.textLink} to={`/groups/${m.groupId}`}>{m.group} (자리 {m.slot})</Link>
               <StatusBadge tone={m.status === 'joined' ? 'success' : 'neutral'}>{invitations[m.status]}</StatusBadge>
             </div>
             <dl>
@@ -136,7 +136,14 @@ export function BuyerPage() {
           {failure && <Alert className={s.error}>{failure.message}</Alert>}
         </section>
         <section className={s.panel}><h2>최근 활동</h2>
-          <ol className={styles.history} aria-label="최근 활동 목록">
+          <ol className={styles.history} aria-label="최근 활동 목록" ref={list => {
+            if (!list || !window.ResizeObserver) return
+            const observer = new ResizeObserver(() => {
+              list.tabIndex = list.scrollHeight > list.clientHeight ? 0 : -1
+            })
+            observer.observe(list)
+            return () => observer.disconnect()
+          }}>
             {events.map(e => <li key={e.time+e.title}><p>{e.title}</p><small className={s.muted}>{timestamp(e.time)}</small></li>)}
           </ol>
         </section>

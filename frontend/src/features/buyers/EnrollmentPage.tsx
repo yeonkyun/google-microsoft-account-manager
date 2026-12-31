@@ -175,7 +175,7 @@ export function EnrollmentPage() {
                 onChange={e => add(e.target.checked ? [...more,sub.id] : more.filter(i => i !== sub.id))} />
             </label>)}
           </> : existing && !available.length ? <p className={s.note}>이 자리에 추가할 수 있는 구독이 없습니다. 기존 구독은 상세에서 연장하세요.</p> :
-            <p className={s.note}>해당 기간에 배정 가능한 계정을 선택하세요. <Link to="/quotes">후보와 제외 사유 확인</Link></p>}
+            <p className={s.note}>해당 기간에 배정 가능한 계정을 선택하세요. <Link to="/quotes"><u>후보와 제외 사유 확인</u></Link></p>}
           {mobile && !invalid && <div className={s.heading}>예상 청구액<strong className={styles.position}>{won(total)}</strong></div>}
         </section>
       </div>

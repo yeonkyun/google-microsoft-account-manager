@@ -129,7 +129,7 @@ export function AccountImport() {
         { header:'이름', min:106, max:170, cell:r => r.name || '—' },
         { header:'국가', min:71, max:204, cell:r => r.country || '—' },
         { header:'처리 결과', min:137, max:186, cell:r =>
-          r.status === '중복' && !done ? <label>{r.id}행 사용 (중복) <input aria-label={`${r.id}행 사용`} type="radio"
+          r.status === '중복' && !done ? <label className={s.check}>{r.id}행 사용 (중복) <input aria-label={`${r.id}행 사용`} type="radio"
             name={`select-${r.email.toLowerCase()}`} checked={picked(r)} disabled={busy}
             onChange={() => choose({ ...choices, [r.email.toLowerCase()]: r.id })} /></label>
             : <span className={r.status.endsWith('오류') ? s.error : r.status.startsWith('이미') || r.status === '중복' ? s.muted : s.success}>{r.status}</span> },
