@@ -74,7 +74,7 @@ const accounts = Array.from({ length: 128 }, (_, index) => ({
   id: index + 1,
   email: `orbit.${String(index + 1).padStart(3, '0')}@example.com`,
   profile: `프로필 ${String(Math.floor(index / 10) + 1).padStart(2, '0')}`,
-  plan: ['Google AI Pro', 'Google One 2TB', '구독 없음'][index % 3],
+  plan: ['Google AI Pro 5TB', 'Google One 2TB', '구독 없음'][index % 3],
   seats: (index + 3) % 6,
   status: index === 127 ? '정지' : index % 40 === 7 ? '인증 필요' : '정상',
 }))

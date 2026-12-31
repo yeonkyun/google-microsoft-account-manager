@@ -41,7 +41,7 @@ export const ArchivedBilling = meta.story({
   play:async context => {
     await Blocked.play(context)
     const {canvas,userEvent} = context
-    await userEvent.click(await canvas.findByRole('link',{name:'Google AI Pro (KRW)'}))
+    await userEvent.click(await canvas.findByRole('link',{name:'Google AI Pro 5TB (KRW)'}))
     await canvas.findByText(/보관한 계정의 구독/)
   },
 })

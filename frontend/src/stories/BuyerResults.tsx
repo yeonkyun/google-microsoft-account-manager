@@ -9,8 +9,8 @@ const buyers = [
   {
     id: '00127', name: '하늘', channel: '카카오톡 오픈채팅', payer: '이서진', paid: 7800, email: 'sky.127@example.com',
     plans: [
-      { id: 'Google AI Pro', start: '2026-07-01', end: '2026-07-31', fee: 4800 },
-      { id: 'Google One 2TB', start: '2026-07-10', end: '2026-08-09', fee: 3000 },
+      { id: 'Google AI Pro 5TB', start: '2026-07-01', end: '2026-07-31', fee: 4800 },
+      { id: 'YouTube Premium', start: '2026-07-10', end: '2026-08-09', fee: 3000 },
     ],
   },
   {

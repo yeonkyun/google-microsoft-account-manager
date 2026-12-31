@@ -4,11 +4,12 @@ import { validCost } from '../shared/money'
 
 export function createPlans(): Plan[] {
   return [
-    { name:'Google AI Pro', currency:'JPY', cost:'2900', monthlyWon:4800 },
-    { name:'Google AI Pro', currency:'KRW', cost:'29000', monthlyWon:4800 },
+    { name:'Google AI Pro 5TB', currency:'JPY', cost:'2900', monthlyWon:4800 },
+    { name:'Google AI Pro 5TB', currency:'KRW', cost:'29000', monthlyWon:4800 },
     { name:'Google One 2TB', currency:'KRW', cost:'9500', monthlyWon:3000 },
     { name:'Google One 2TB', currency:'JPY', cost:'1000', monthlyWon:3000 },
     { name:'YouTube Premium', currency:'KRW', cost:'9500', monthlyWon:4800 },
+    { name:'YouTube Premium', currency:'JPY', cost:'1000', monthlyWon:3000 },
   ].map((item,i) => ({ ...item, id: String(i+1), platformId:'google', cycle:1, accountCount:0,hasSubscriptions:false,
     reminderIds:i === 0 ? ['billing','benefit'] : ['billing','trial'],
     mode:'group', workspace:false, perSeat:false, version:0 }))
