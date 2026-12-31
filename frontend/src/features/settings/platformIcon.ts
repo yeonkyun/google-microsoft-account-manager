@@ -8,10 +8,11 @@ export function isPlatformIcon(value:unknown):value is string {
     /^data:image\/(?:png;base64,iVBORw0KGgo|jpeg;base64,\/9j\/)[A-Za-z0-9+/]+={0,2}$/.test(value)
 }
 
-export async function readPlatformIcon(file:File) {
+export async function readPlatformIcon(file:File, progress:(fraction:number) => void) {
   if (file.size > maxBytes || !['image/png','image/jpeg'].includes(file.type) || !await validFile(file)) return null
   const data = await new Promise<string>((resolve,reject) => {
     const reader = new FileReader()
+    reader.onprogress = e => { if (e.total) progress(e.loaded/e.total) }
     reader.onload = () => resolve(String(reader.result))
     reader.onerror = () => reject(reader.error)
     reader.readAsDataURL(file)

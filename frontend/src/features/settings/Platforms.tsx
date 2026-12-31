@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { Help } from '../../shared/ui/Help'
 import { SettingsTabs } from './SettingsTabs'
 import { type Platform, PlatformIcon, usePlatform } from '../../app/Platform'
 import { useSession } from '../../app/Session'
@@ -10,6 +9,7 @@ import { DataTable, type TableColumn } from '../../shared/ui/DataTable'
 import { TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
+import { IconDrop } from './IconDrop'
 import { iconHint, readPlatformIcon } from './platformIcon'
 import styles from './Platforms.module.css'
 
@@ -19,15 +19,14 @@ export function Platforms() {
   const query = useQueryClient()
   const [edit, setEdit] = useState<Platform>()
   const [name, setName] = useState('')
-  const [icon, setIcon] = useState('')
+  const [{icon, fileName}, setIcon] = useState({icon:'',fileName:''})
   const [iconError, setIconError] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
-  const [reading, setReading] = useState(false)
-  const busy = saving || reading
+  const [progress, setProgress] = useState<number>()
+  const busy = saving || progress !== undefined
   const input = useRef<HTMLInputElement>(null)
-  const file = useRef<HTMLInputElement>(null)
   const iconChanged = icon !== (edit?.icon || '')
   const dirty = name !== (edit?.name || '') || iconChanged
 
@@ -35,26 +34,28 @@ export function Platforms() {
     if (item && item.id === edit?.id) return input.current?.focus()
     setEdit(item)
     setName(item?.name || '')
-    setIcon(item?.icon || '')
+    setIcon({icon:item?.icon || '',fileName:''})
     setIconError('')
     setNotice('')
     setError('')
     input.current?.focus()
   }
 
-  async function selectIcon(next?:File) {
-    if (!next || busy) return
-    setReading(true)
-    setIconError('')
+  async function selectIcon(files:FileList) {
+    if (!files.length || busy) return
     setNotice('')
+    if (files.length !== 1) return setIconError('아이콘 파일을 한 개만 선택하세요.')
+    const next = files[0]
+    setProgress(0)
+    setIconError('')
     try {
-      const data = await readPlatformIcon(next)
-      if (data) setIcon(data)
+      const data = await readPlatformIcon(next,setProgress)
+      if (data) setIcon({icon:data,fileName:next.name})
       else setIconError(iconHint)
     } catch {
       setIconError('이미지를 읽지 못했습니다. 다른 파일을 선택하세요.')
     } finally {
-      setReading(false)
+      setProgress(undefined)
     }
   }
 
@@ -99,17 +100,9 @@ export function Platforms() {
             placeholder="예) OpenAI" disabled={busy} help={edit ? '이름을 바꿔도 연결된 계정과 구독은 유지됩니다.' : '이름만 입력하면 바로 계정을 등록할 수 있습니다.'}
             onChange={event => { setName(event.currentTarget.value); setError(''); setNotice('') }} />
           <div className={styles.icon}>
-            <div className={s.actions}>
-              <PlatformIcon id={edit?.id || ''} name={name} icon={icon} preview />
-              <Help label="플랫폼 아이콘">{iconHint}</Help>
-              <input type="file" ref={file} hidden aria-label="플랫폼 아이콘 파일" accept="image/png,image/jpeg" disabled={busy}
-                onChange={e => { void selectIcon(e.currentTarget.files?.[0]); e.currentTarget.value = '' }} />
-              <Button variant="secondary" size="small" disabled={busy} loading={reading} onClick={() => file.current?.click()}>
-                {icon ? '아이콘 변경':'아이콘 선택'}
-              </Button>
-              {icon && <Button variant="soft" size="small" disabled={busy} aria-label="아이콘 제거"
-                onClick={() => { setIcon(''); setIconError('') }}>제거</Button>}
-            </div>
+            <IconDrop id={edit?.id || ''} name={name} icon={icon} fileName={fileName}
+              progress={progress} busy={busy} select={selectIcon}
+              remove={() => { setIcon({icon:'',fileName:''}); setIconError('') }} />
             {iconError && <p className={s.error} role="alert">{iconError}</p>}
           </div>
           <div className={s.actions}>
