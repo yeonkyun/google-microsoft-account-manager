@@ -15,7 +15,10 @@
 .sizes code { margin-left: var(--space-4); color: var(--orbit-muted); font: 400 13px monospace; }
 .sizes dd { display: flex; align-items: center; min-height: 48px; margin: 0; }
 
-@media (max-width: 639px) {
+@media (max-width: 1023px) {
+  .sizes > div { padding-inline: var(--space-16); }
+}
+@media (max-width: 767px) {
   .sizes { grid-template-columns: 1fr; }
   .sizes > div { grid-template-columns: 1fr auto; align-items: center; justify-items: start; padding: var(--space-16) 0; }
   .sizes > div + div { border-left: 0; border-top: 1px solid var(--orbit-line); }

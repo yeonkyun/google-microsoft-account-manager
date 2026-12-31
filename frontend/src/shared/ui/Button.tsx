@@ -8,7 +8,7 @@ type ButtonProps = ComponentPropsWithRef<'button'> & {
 }
 
 export function Button({
-  variant = 'primary', size = 'medium', loading = false, disabled, type = 'button', className, children, ...props
+  variant = 'primary', size, loading = false, disabled, type = 'button', className, children, ...props
 }: ButtonProps) {
   return (
     <button

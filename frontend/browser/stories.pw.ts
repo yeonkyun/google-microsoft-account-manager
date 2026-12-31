@@ -17,17 +17,24 @@ async function checkLayout(page:Page) {
   expect(violations.map(v => [v.id,v.nodes.map(n => n.target)])).toEqual([])
 }
 
-test('버튼 세 크기를 비교하고 좁은 화면에서도 누를 영역을 유지한다',async ({page}) => {
-  await page.setViewportSize({width:1920,height:945})
+test('버튼 크기는 PC 미리보기 폭에 영향받지 않고 터치 기기에서만 커진다',async ({page,browser,baseURL}) => {
+  const heights = (p:Page) => p.getByRole('button',{name:'구매자 등록'})
+    .evaluateAll(items => items.map(el => el.getBoundingClientRect().height))
   await story(page,'button--sizes')
-  const buttons = page.getByRole('button',{name:'구매자 등록'})
-  await expect(buttons).toHaveCount(3)
-  const heights = () => buttons.evaluateAll(items => items.map(el => el.getBoundingClientRect().height))
-  expect(await heights()).toEqual([32,40,48])
+  for (const width of [1920,1140,320]) {
+    await page.setViewportSize({width,height:945})
+    await expect.poll(() => heights(page)).toEqual([32,40,48])
+  }
   await checkLayout(page)
-  await page.setViewportSize({width:320,height:720})
-  expect(await heights()).toEqual([44,44,48])
-  await checkLayout(page)
+  const context = await browser.newContext({baseURL,hasTouch:true,viewport:{width:320,height:720}})
+  try {
+    const touch = await context.newPage()
+    await story(touch,'button--sizes')
+    await expect.poll(() => heights(touch)).toEqual([44,44,48])
+    await checkLayout(touch)
+  } finally {
+    await context.close()
+  }
 })
 
 test('접속 상태를 기다리는 동안 로그인 카드 위치가 유지되고 업무 링크를 노출하지 않는다',async ({page}) => {

@@ -41,7 +41,7 @@ npm run test:browser
 
 ![입력 오류와 읽기 전용 필드, 버튼과 상태 표시를 비교하는 화면](previews/controls.png)
 
-[Button → 크기 비교](http://127.0.0.1:6006/?path=/story/orbit-button--sizes)에서 문구와 스타일을 바꾸면 세 크기에 함께 적용된다. 개별 예시에서는 Controls의 `size`로 선택한다. PC 최소 높이는 `small` 32px, `medium` 40px, `large` 48px이다. 크기를 생략하면 `medium`을 쓴다. [1279px 이하 또는 터치 환경](previews/button-sizes-mobile.png)에서는 작은 버튼과 기본 버튼의 높이를 최소 44px로 맞춘다.
+[Button → 크기 비교](http://127.0.0.1:6006/?path=/story/orbit-button--sizes)에서 문구와 스타일을 바꾸면 세 크기에 함께 적용된다. 개별 예시에서는 Controls의 `size`로 선택한다. PC에서 `size`를 지정하면 미리보기 너비와 관계없이 `small` 32px, `medium` 40px, `large` 48px의 최소 높이를 유지한다. [터치 기기](previews/button-sizes-mobile.png)에서는 작은 버튼과 기본 버튼을 최소 44px로 표시한다. `size`를 생략하면 기존 반응형 규칙을 적용해 PC 40px, 1279px 이하 또는 터치 기기 44px로 표시한다.
 
 ![작게, 기본, 크게 세 가지 버튼 크기 비교](previews/button-sizes.png)
 
