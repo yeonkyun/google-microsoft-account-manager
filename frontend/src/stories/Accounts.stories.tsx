@@ -18,7 +18,7 @@ export const Export = meta.story({
   name:'페이지를 넘겨 선택한 계정 내보내기',render:() => <Demo path="/accounts" />,
   play:async ({canvas,userEvent}) => {
     await canvas.findByRole('link',{name:/orbit.001.*상세/})
-    await userEvent.click(canvas.getByRole('button',{name:'선택'}))
+    await userEvent.click(canvas.getByRole('button',{name:'계정 선택'}))
     await userEvent.click(await canvas.findByRole('checkbox',{name:/orbit.001/}))
     await userEvent.click(canvas.getByRole('button',{name:'다음 페이지'}))
     await userEvent.click(await canvas.findByRole('checkbox',{name:/orbit.011/}))

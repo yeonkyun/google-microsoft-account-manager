@@ -170,7 +170,7 @@ async function enterRecords(page:Page) {
   await expect(list.getByRole('link',{name:`${email} 상세`})).toBeVisible()
   await expect(list.getByRole('checkbox')).toHaveCount(0)
   expect(await columns()).toEqual(before)
-  await click('선택')
+  await click('계정 선택')
   await expect(list.getByRole('checkbox',{name:email})).toBeVisible()
 
   await page.goto('/plans/new')

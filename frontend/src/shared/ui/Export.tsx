@@ -81,7 +81,7 @@ function ExportDialog({kind,rows,month,selection,close}:Options & {close:()=>voi
           <Button size="small" variant="secondary" onClick={() => choose(new Set(snapshot.map(r => r.id)))}>검색 결과 전체</Button>
           {kind !== 'accounts' && <Button size="small" variant="secondary" onClick={() => choose(new Set())}>모두 해제</Button>}
         </div>
-        {kind === 'accounts' ? <p className={s.muted}>계정 목록에서 ‘선택’을 누르면 여러 페이지에 걸쳐 계정을 고를 수 있습니다.</p>:
+        {kind === 'accounts' ? <p className={s.muted}>‘계정 선택’으로 여러 페이지에서 계정을 고를 수 있습니다.</p>:
           <details><summary>개별 행 선택</summary>
             <div className={e.rows}>{snapshot.map(row => <label key={row.id} className={s.check}>
               <span title={row.label}>{row.label}</span>

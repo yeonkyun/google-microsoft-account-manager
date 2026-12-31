@@ -518,17 +518,18 @@ test('독립 목록의 페이지 제목은 표 패널 위에 놓고 왼쪽을 �
   }
 })
 
-test('관리 목록은 검색부터 등록까지 같은 작업 영역에서 폭을 나눠 쓴다',async ({page}) => {
+test('관리 목록은 검색과 목록 도구가 같은 작업 영역에서 폭을 나눠 쓴다',async ({page}) => {
   for(const [id,name] of [['buyers--list','구매자'],['accounts--list','계정']]) {
     await story(page,id)
     const search = page.getByRole('searchbox',{name:`${name} 검색`,exact:true})
-    const add = page.getByRole('main').getByRole('link',{name:`${name} 등록`})
-    await expect(add).toBeVisible()
+    const action = name === '계정' ? page.getByRole('button',{name:'내보내기'})
+      : page.getByRole('main').getByRole('link',{name:'구매자 등록'})
+    await expect(action).toBeVisible()
     for(const width of [1920,1440,1280,820,767,430,390,360,320]) {
       await page.setViewportSize({width,height:844})
       await expect.poll(async () => {
         const box = await search.evaluate(el => el.getBoundingClientRect())
-        const end = await add.evaluate(el => el.getBoundingClientRect())
+        const end = await action.evaluate(el => el.getBoundingClientRect())
         const panel = await page.getByRole('table',{name:`${name} 관리`}).locator('..').evaluate(el => el.getBoundingClientRect())
         return box.x === panel.x + (width >= 1280 ? 20:16) && (width >= 1440 ? box.y === end.y : box.y <= end.y) &&
           (width >= 768 || Math.abs(box.right-end.right) < 1)
@@ -1441,7 +1442,7 @@ test('작은 화면에서 계정 요약을 한 행으로 읽고 창을 넓혀도
   await expect(row).toContainText('+1')
   await expect(row.getByRole('link',{name:/상세/})).toBeVisible()
   expect(await row.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(84)
-  await page.getByRole('button',{name:'선택',exact:true}).click()
+  await page.getByRole('button',{name:'계정 선택',exact:true}).click()
   await first.check()
   for (const width of [320,767,768,1279,1280,390]) {
     await page.setViewportSize({width,height:844})
