@@ -125,6 +125,8 @@ test('구매자 상세 작업은 작은 화면에서 두 개씩 정렬하고 초
   await page.getByRole('button',{name:'등록 확정'}).click()
   const register = page.getByRole('button',{name:'이메일 등록'})
   await expect(register).toBeEnabled()
+  await expect(register).toHaveAttribute('data-variant','primary')
+  await expect(page.getByRole('button',{name:'이용 연장'})).toHaveAttribute('data-variant','secondary')
   const actions = page.getByRole('heading',{level:1}).locator('..').locator('a,button')
   for (const width of [390,320,428,520,767]) {
     await page.setViewportSize({width,height:844})
@@ -643,9 +645,35 @@ test('환불 철회에서 돌아오면 입력값을 유지하고 철회 이력�
   await expect(detail).toContainText('2,800원')
 })
 
+test('연장 확정 버튼은 좁은 화면에서도 보이고 키보드 입력을 가리지 않는다',async ({page}) => {
+  await story(page,'buyers--renew')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('heading',{name:'연장 합계 7,800원'})).toBeVisible()
+  const confirm = dialog.getByRole('button',{name:'입금 및 연장 확정'})
+  await expect(confirm).toBeDisabled()
+  await dialog.getByRole('checkbox',{name:'입금을 확인했습니다'}).check()
+  for (const [width,height] of [[390,844],[320,720],[820,1180],[1280,720],[1920,945]]) {
+    await page.setViewportSize({width,height})
+    await dialog.evaluate(el => { el.scrollTop = 0 })
+    await expect(confirm).toBeInViewport({ratio:1})
+    const memo = dialog.getByLabel(/^입금 메모/)
+    await memo.focus()
+    await expect.poll(async () => {
+      const top = await confirm.evaluate(el => el.getBoundingClientRect().top)
+      return memo.evaluate((el,y) => el.getBoundingClientRect().bottom <= y,top)
+    }).toBe(true)
+    await memo.press('Tab')
+    await expect(confirm).toBeFocused()
+  }
+  await checkLayout(page)
+})
+
 test('두 구독을 한 번에 연장해도 한 건의 합산 입금만 기록한다',async ({page}) => {
   await story(page,'buyers--renewed')
   await expect(page.getByText(/청구 합계 15,600원 · 입금 합계 15,600원/)).toBeVisible()
+  for (const kind of ['신규','연장']) {
+    await expect(page.getByText(new RegExp(`^${kind} · [0-9-]+ ~ [0-9-]+`))).toHaveCount(2)
+  }
   await checkLayout(page)
 })
 

@@ -66,6 +66,8 @@ export function BuyerPage() {
   const refreshGroup = groups.error || (!groups.isPending && seats.some(m => m.status !== 'released' && !m.edit))
   const b = {...buyer,seats}
   const terms = latestTerms(b)
+  const pendingInvite = seats.find(m => m.status === 'ready' && m.edit && terms.some(t =>
+    t.memberId === m.id && b.payments.some(p => p.orderId === t.orderId && balance(p) > 0)))
   const withoutTerms = (memberId:string) => !terms.some(t => t.memberId === memberId)
   const events = [...b.events,...b.seats.flatMap(m => m.events.map(e => ({
       title:`${invitations[e.status]} · ${e.email || '이메일 미등록'}${e.sentOn ? ` · 발송일 ${e.sentOn}`:''}${e.previous ? ` · 이전 주소 ${e.previous} · ${e.reason} · ${e.confirmation}`:''}`,
@@ -81,7 +83,7 @@ export function BuyerPage() {
       <div className={s.actions}>{back}<Link className={s.secondary} to="/buyers/new" state={{buyer:b.id}}>추가 신청</Link>
         {terms.length > 0 && <Button variant="secondary" onClick={() => manage(true)}>기간 관리</Button>}
         {terms.some(t => !t.declined && b.seats.some(m => m.id === t.memberId && m.status !== 'released')) &&
-          <Button disabled={!groups.data} onClick={() => open(true)}>이용 연장</Button>}
+          <Button variant={pendingInvite ? 'secondary':'primary'} disabled={!groups.data} onClick={() => open(true)}>이용 연장</Button>}
       </div>
     </div>
     {b.payments.some(p => !p.orderId && balance(p) > 0) && <p role="status" className={s.note}>미배정 입금이 있습니다. 배정 조건을 확인한 뒤 기존 입금을 연결하거나 환불을 기록하세요.</p>}
@@ -102,7 +104,7 @@ export function BuyerPage() {
               <dt>초대 이메일</dt>
               <dd>{m.email ? <CopyValue label="초대 이메일" value={m.email} /> : '미등록'}</dd>
             </dl>
-            {m.status !== 'released' && <Button variant="secondary" onClick={() => select(m.edit)} disabled={!m.edit}>
+            {m.status !== 'released' && <Button variant={m === pendingInvite ? 'primary':'secondary'} onClick={() => select(m.edit)} disabled={!m.edit}>
               {withoutTerms(m.id) ? '자리 반환 확인':!m.email ? '이메일 등록':m.status === 'ready' ? '직접 발송 기록':'초대 관리'}
             </Button>}
           </div>)}

@@ -30,13 +30,13 @@ export function Duration({months,onChange}:{months:number;onChange:(n:number) =>
   </>
 }
 
-export function PriceSummary({item:q}:{item:Quote}) {
+export function PriceSummary({item:q,showAmount=true}:{item:Quote;showAmount?:boolean}) {
   return <div className={s.page}>
     <div className={s.heading}><strong>{q.name}</strong>{q.months}개월</div>
-    <div className={s.heading}>월 {won(q.monthlyWon)} × {q.months}개월<strong>{won(q.base)}</strong></div>
-    <div className={s.heading}>첫 회차 {q.days}일 차감<strong>−{won(q.deduction)}</strong></div>
+    <div className={s.heading}>월 {won(q.monthlyWon)} × {q.months}개월{q.deduction > 0 && <strong>{won(q.base)}</strong>}</div>
+    {q.deduction > 0 && <div className={s.heading}>첫 회차 {q.days}일 차감<strong>−{won(q.deduction)}</strong></div>}
     <p className={s.muted}>{q.start} ~ {q.end} · 첫 회차 {q.firstEnd} 종료</p>
-    <h2>안내 금액 {won(q.amount)}</h2>
+    {showAmount && <h2>안내 금액 {won(q.amount)}</h2>}
   </div>
 }
 

@@ -13,6 +13,17 @@
 .seat dd { margin: 0; display: grid; justify-items: start; }
 .payment { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 4px 16px; }
 .payment strong { font-variant-numeric: tabular-nums; }
+.renewActions { display: grid; }
+@media (min-height: 540px) {
+  dialog:has(.renewActions) { scroll-padding-bottom: 76px; }
+  .renewActions {
+    position: sticky;
+    bottom: 0;
+    padding-block: var(--space-12);
+    background: var(--orbit-white);
+    border-top: 1px solid var(--orbit-line);
+  }
+}
 @media (max-width: 767px) {
   .seat { grid-template-columns: minmax(0,1fr); gap: 12px; }
   .seat > div { justify-content: space-between; }
