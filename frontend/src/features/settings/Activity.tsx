@@ -33,8 +33,9 @@ export function ActivityLog() {
   }) || []
   const badge = (e:Activity) => <StatusBadge tone={e.action === '삭제' ? 'danger' : 'neutral'}>{e.action}</StatusBadge>
   return <div className={s.page}>
-    <SettingsTabs description="열람 이력을 한국 시간 기준으로 확인합니다." />
-    <DataTable title="열람 기록" heading="hidden" summary
+    <SettingsTabs />
+    <DataTable title="열람 기록" heading="hidden" summary hint="한국 시간 기준"
+      help="대상 번호와 항목만 기록하고 실제 값은 저장하지 않습니다."
       rows={results.slice((page-1)*size, page*size)} loading={isPending} emptyText="조건에 맞는 기록이 없습니다."
       error={error ? { message:'기록을 가져오지 못했습니다.', retry:() => void refetch() } : undefined}
       filters={<search aria-label="열람 기록 필터" className={styles.filters}>
@@ -67,6 +68,5 @@ export function ActivityLog() {
       ]}
       footer={<TablePagination page={page} size={size} totalElements={results.length} onPageChange={move} />}
     />
-    <p className={s.muted}>대상 번호와 항목만 기록하고 실제 값은 저장하지 않습니다.</p>
   </div>
 }

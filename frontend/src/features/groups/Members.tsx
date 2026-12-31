@@ -110,7 +110,7 @@ export function Members({group}:{group:Group | undefined}) {
   const rows = !group ? [] : history ? group.members.filter(m => m.status === 'released') : occupied(group)
   return <>
     {group && selected && <MemberDialog group={group} member={selected === 'new' ? undefined:selected} close={() => select(undefined)} />}
-    <DataTable title={history ? '반환한 자리':'구성원과 배정'} rows={rows} loading={!group}
+    <DataTable title={history ? '반환한 자리':'구성원과 배정'} rows={rows} loading={!group} description={group?.email ?? ''}
       rowAction={m => ({label:`${m.label} ${history ? '반환 이력':'관리'}`,onClick:() => select(m)})}
       actions={<div className={s.actions}>
         <Button variant="secondary" disabled={!group} onClick={() => view(!history)}>{history ? '현재 명단':'반환 이력'}</Button>
@@ -131,6 +131,6 @@ export function Members({group}:{group:Group | undefined}) {
         {header:'초대 이메일',min:200,max:440,cell:m => m.email || '미등록'},
         {header:'가입 상태',min:134,max:225,align:'center',cell:status},
         {header:'공유 확인',min:122,max:210,align:'center',cell:sharing},
-      ]} footer="초대 만료와 이용 종료는 별도로 기록합니다. 반환을 확인한 자리만 다시 배정합니다." />
+      ]} help="초대 만료와 이용 종료는 별도로 기록합니다. 반환을 확인한 자리만 다시 배정합니다." />
   </>
 }

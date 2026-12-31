@@ -11,6 +11,7 @@ import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
+import { HelpHeading } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
 import { RateDialog } from '../cash/CostDialog'
 import { cardRate, estimate, rateLabel, type Rate } from '../cash/costs'
@@ -68,7 +69,9 @@ export function Plans() {
   const sharing = (p:Plan) => p.workspace ? '워크스페이스' : modes[p.mode]
   const reminderNames = (p:Plan) => rules.data?.filter(r => p.reminderIds.includes(r.id)).map(r => r.name).join(', ')
   const reminders = (p:Plan) => rules.isPending ? <Skeleton width="68%" /> : rules.error ? '확인 필요' : reminderNames(p) || '—'
-  return <><DataTable title="요금제" heading="h1" summary hint={`${platform.name} 요금제는 결제 통화별로 등록할 수 있습니다.`}
+  return <><DataTable title="요금제" heading="h1" summary
+    description={`${platform.name} 요금제 ${rows.length}개`}
+    help="요금제는 결제 통화별로 등록할 수 있습니다. 월 이용료 변경은 새 신청과 연장에 적용됩니다. 이미 확정한 금액과 기간은 유지합니다."
     rowAction={p => ({to:`/plans/${p.id}/edit`,label:`${planName(p)} 수정`,title:[planName(p),cost(p),reminderNames(p)].filter(Boolean).join('\n')})}
     actions={<Link className={s.primary} to="/plans/new">요금제 등록</Link>}
     filters={<>
@@ -104,8 +107,7 @@ export function Plans() {
       { header:'공유 방식', min:108, max:186, align:'center', cell:sharing },
       { header:'연결된 알림', min:150, max:290, cell:reminders },
       { header:'계정 수', min:72, max:124, align:'center', cell:p => `${p.accountCount}개` },
-    ]}
-    footer="월 이용료 변경은 새 신청과 연장에 적용됩니다. 이미 확정한 금액과 기간은 유지합니다." />
+    ]} />
     {calculator && <RateCalculator initial={values.currency} rates={rates.data || []} close={() => setCalculator(false)} />}
   </>
 }
@@ -115,10 +117,10 @@ export function PlanEditor() {
   const { id } = useParams()
   const { data, isPending, error, refetch } = useCollection<Plan>('/plans')
   if (isPending) return <div className={s.page}>
-    <LoadingHeader title={id ? '요금제 수정':'요금제 등록'} subtitle={platform.name} actions={['취소',id ? '변경 저장':'요금제 저장']} />
+    <LoadingHeader title={id ? '요금제 수정':'요금제 등록'} actions={['취소',id ? '변경 저장':'요금제 저장']} />
     <div className={s.split}>
       <section className={s.panel}>
-        <h2>상품 정보</h2>
+        <div className={s.heading}><h2>상품 정보</h2><span className={s.muted}>{platform.name}</span></div>
         <LoadingField label="요금제 이름" />
         <div className={s.fields}>
           <LoadingField label="공급사 결제 통화" /><LoadingField label="기본 결제 주기" />
@@ -160,14 +162,14 @@ function PlanForm({ item }: { item?:Plan }) {
   }
   return <form className={s.page} onSubmit={e => { e.preventDefault(); void submit() }}>
     <div className={s.heading}>
-      <div><h1>요금제 {item ? '수정' : '등록'}</h1><p className={s.muted}>{platform.name}</p></div>
+      <div><h1>요금제 {item ? '수정' : '등록'}</h1></div>
       <div className={s.actions}><Link className={s.secondary} to="/plans">취소</Link>
         <Button loading={busy} disabled={!perSeat && !valid} type="submit">{item ? '변경 저장':'요금제 저장'}</Button></div>
     </div>
     {error && <p role="alert" className={s.error}>{error.message}</p>}
     <div className={s.split}>
       <section className={s.panel}>
-        <h2>상품 정보</h2>
+        <div className={s.heading}><h2>상품 정보</h2><span className={s.muted}>{platform.name}</span></div>
         <TextField label="요금제 이름" required maxLength={100} value={plan.name} onChange={e => update({name:e.target.value})} />
         <div className={s.fields}>
           <SelectField label="공급사 결제 통화" value={currency} disabled={locked} onChange={e => update({currency:e.target.value})}>
@@ -181,7 +183,10 @@ function PlanForm({ item }: { item?:Plan }) {
           {mode !== 'none' && !workspace && <TextField label="구매자 월 이용료 (원)" name="monthlyWon" type="number"
             required min="0" step="1" defaultValue={plan.monthlyWon} onChange={e => update({ monthlyWon:Number(e.target.value) })} />}
         </div>
-        <h2>공유 설정</h2>
+        <HelpHeading title="공유 설정">
+          {mode === 'none' ? '결제일과 비용만 관리합니다.' : workspace ? '좌석 수와 등급은 구독을 등록할 때 입력합니다.' :
+            mode === 'group' ? '그룹에 속한 모든 구성원에게 적용합니다.' : '구성원마다 실제 공유 상태를 기록합니다.'}
+        </HelpHeading>
         <div className={s.fields}>
           <SelectField label="공유 방식" value={mode} disabled={locked} onChange={e =>
             update({mode:e.target.value as Plan['mode'], workspace:false, perSeat:false})}>
@@ -200,9 +205,7 @@ function PlanForm({ item }: { item?:Plan }) {
             </SelectField>
           </>}
         </div>
-        <p className={s.muted}>{locked ? '이 요금제를 선택한 구독이 있습니다. 통화나 공유 조건이 다르면 새 요금제로 등록하세요.' :
-          mode === 'none' ? '결제일과 비용만 관리합니다.' : workspace ? '좌석 수와 등급은 구독을 등록할 때 입력합니다.' :
-          mode === 'group' ? '그룹에 속한 모든 구성원에게 적용합니다.' : '구성원마다 실제 공유 상태를 기록합니다.'}</p>
+        {locked && <p className={s.muted}>이 요금제를 선택한 구독이 있습니다. 통화나 공유 조건이 다르면 새 요금제로 등록하세요.</p>}
       </section>
       <section className={s.panel}>
         <h2>선택 미리보기</h2><strong>{plan.name ? planName(plan):'요금제 이름을 입력하세요.'}</strong>

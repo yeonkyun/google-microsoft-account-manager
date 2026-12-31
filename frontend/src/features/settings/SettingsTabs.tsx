@@ -2,10 +2,10 @@ import type { ReactNode } from 'react'
 import { NavLink } from '../../app/links'
 import s from '../../shared/ui/Page.module.css'
 
-export function SettingsTabs({description,action}:{description:string;action?:ReactNode}) {
+export function SettingsTabs({action}:{action?:ReactNode}) {
   return <>
-    <div className={s.heading}>
-      <div><h1>설정</h1><p className={s.muted}>{description}</p></div>
+    <div className={s.settingsHeading}>
+      <h1>설정</h1>
       {action}
     </div>
     <nav className={s.tabs} aria-label="설정">

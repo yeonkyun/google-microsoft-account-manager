@@ -1,9 +1,11 @@
 import { type ComponentPropsWithRef, useId } from 'react'
+import { Help } from './Help'
 import styles from './Controls.module.css'
 
 type FieldProps = {
   label: string
   hint?: string
+  help?: string
   error?: string
   compact?: boolean
 }
@@ -15,7 +17,7 @@ type TextProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'size'> & {
 type AreaProps = ComponentPropsWithRef<'textarea'>
 type SelectProps = Omit<ComponentPropsWithRef<'select'>, 'multiple' | 'size'>
 
-function Field({ label, hint, error, compact, ...control }: FieldProps & (
+function Field({ label, hint, help, error, compact, ...control }: FieldProps & (
   { input: TextProps } | { select: SelectProps } | { textarea: AreaProps }
 )) {
   const generatedId = useId()
@@ -33,7 +35,11 @@ function Field({ label, hint, error, compact, ...control }: FieldProps & (
 
   return (
     <div className={styles.field} data-field data-compact={compact || undefined}>
-      {emptyDate ? <div className={styles.dateLabel}>{title}<span aria-hidden="true">미설정</span></div> : title}
+      {emptyDate || help ? <div className={styles.dateLabel}>
+        {title}
+        {help && <Help label={label}>{help}</Help>}
+        {emptyDate && <span aria-hidden="true">미설정</span>}
+      </div> : title}
       {'input' in control
         ? <input {...control.input} {...attributes} />
         : 'select' in control ? <select {...control.select} {...attributes} />
@@ -45,14 +51,14 @@ function Field({ label, hint, error, compact, ...control }: FieldProps & (
   )
 }
 
-export function TextField({ label, hint, error, compact, ...input }: FieldProps & TextProps) {
-  return <Field {...{ label, hint, error, compact, input }} />
+export function TextField({ label, hint, help, error, compact, ...input }: FieldProps & TextProps) {
+  return <Field {...{ label, hint, help, error, compact, input }} />
 }
 
-export function TextAreaField({ label, hint, error, compact, ...textarea }: FieldProps & AreaProps) {
-  return <Field {...{ label, hint, error, compact, textarea }} />
+export function TextAreaField({ label, hint, help, error, compact, ...textarea }: FieldProps & AreaProps) {
+  return <Field {...{ label, hint, help, error, compact, textarea }} />
 }
 
-export function SelectField({ label, hint, error, compact, ...select }: FieldProps & SelectProps) {
-  return <Field {...{ label, hint, error, compact, select }} />
+export function SelectField({ label, hint, help, error, compact, ...select }: FieldProps & SelectProps) {
+  return <Field {...{ label, hint, help, error, compact, select }} />
 }

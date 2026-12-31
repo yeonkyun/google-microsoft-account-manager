@@ -103,7 +103,7 @@ async function enterRecords(page:Page) {
   }
 
   await page.goto('/settings/platforms')
-  await page.getByLabel(/^플랫폼 이름/).fill('Orbit Demo')
+  await page.getByRole('textbox',{name:/^플랫폼 이름/}).fill('Orbit Demo')
   const icon = await page.getByRole('heading',{name:'플랫폼 추가'}).screenshot()
   await page.getByLabel('플랫폼 아이콘 파일').setInputFiles({name:'icon.png',mimeType:'image/png',buffer:icon})
   await expect(page.getByAltText('플랫폼 아이콘 미리보기')).toBeVisible()

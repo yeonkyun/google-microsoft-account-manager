@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from '../../app/links'
 import { Button } from './Button'
+import { Help } from './Help'
 import { LoadingStatus, Skeleton } from './Skeleton'
 import styles from './DataTable.module.css'
 import s from './Page.module.css'
@@ -51,6 +52,7 @@ type TableProps<Row extends { id: string | number }> = {
   heading?: 'h1'|'h2'|'hidden'
   description?: ReactNode
   hint?: ReactNode
+  help?: string
   actions?: ReactNode
   tools?: ReactNode
   filters?: ReactNode
@@ -74,7 +76,7 @@ type TableProps<Row extends { id: string | number }> = {
 }
 
 export function DataTable<Row extends { id: number | string }>({
-  title, heading:Heading = 'h2', description, hint, actions, tools, filters, footer, columns, cardColumns, rows, summary, rowState, rowAction, details,
+  title, heading:Heading = 'h2', description, hint, help, actions, tools, filters, footer, columns, cardColumns, rows, summary, rowState, rowAction, details,
   loading, loadingRows, error, emptyText = '표시할 항목이 없습니다.',
 }: TableProps<Row>) {
   const heading = useId()
@@ -118,12 +120,12 @@ export function DataTable<Row extends { id: number | string }>({
   const fields = filters && <div className={styles.filters}>{filters}</div>
   const ready = !loading && !error && rows.length > 0
   const isPage = Heading === 'h1'
-  const titleBar = Heading !== 'hidden' && (
+  const info = help && <Help label={title}>{help}</Help>
+  const label = Heading !== 'hidden' && <div className={s.withHelp}><Heading id={heading}>{title}</Heading>{!isPage && info}</div>
+  const detailsText = (caption || hint) && <span>{caption} {hint}</span>
+  const titleBar = label && (
     <header className={isPage ? s.heading : undefined}>
-      <div>
-        <Heading id={heading}>{title}</Heading>
-        {(caption || hint) && <p className={isPage ? s.muted : undefined}>{caption} {hint}</p>}
-      </div>
+      {isPage ? label : <div>{label}{detailsText && <p>{detailsText}</p>}</div>}
       {actions}
     </header>
   )
@@ -131,6 +133,7 @@ export function DataTable<Row extends { id: number | string }>({
     <section className={styles.list} data-cards={cards || undefined} data-condensed={condensed ? true : undefined}
       data-summary={summary || undefined} data-expandable={details ? true : undefined}>
       {!isPage && titleBar}
+      {Heading !== 'h2' && (detailsText || info) && <p className={s.listSummary}>{detailsText}{info}</p>}
       {tools ? <div className={styles.toolbar}>
         {fields}
         <div className={styles.tools}>{tools}</div>

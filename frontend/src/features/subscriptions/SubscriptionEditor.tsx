@@ -9,6 +9,7 @@ import { day, shiftDay, shiftMonth } from '../../shared/dates'
 import { money, validCost, won } from '../../shared/money'
 import { Button } from '../../shared/ui/Button'
 import { SelectField, TextField } from '../../shared/ui/Field'
+import { HelpHeading } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
 import type { Reminder } from '../settings/reminders'
 import { AccountPicker } from '../accounts/AccountPicker'
@@ -19,10 +20,7 @@ type Owner = { id:string; email:string }
 type Draft = Contract & { plan:Plan }
 const tier = (name:string):SeatTier => ({ id:crypto.randomUUID(), name, count:1, cost:'0' })
 
-const formHint = (name:string) => `${name}에 이미 등록한 구독과 결제 일정을 기록합니다.`
-
 export function SubscriptionEditor() {
-  const { platform } = usePlatform()
   const { id } = useParams()
   const accounts = useCollection<Owner>('/account-options')
   const plans = useCollection<Plan>('/plans')
@@ -31,7 +29,7 @@ export function SubscriptionEditor() {
   const queries = [accounts,plans,rules,items]
   if (queries.some(q => q.error)) return <Button onClick={() => queries.forEach(q => { void q.refetch() })}>다시 시도</Button>
   if (!accounts.data || !plans.data || !rules.data || !items.data) return <div className={s.page}>
-    <LoadingHeader title={id ? '구독 수정':'구독 추가'} subtitle={formHint(platform.name)} actions={['취소',id ? '변경 저장':'구독 저장']} />
+    <LoadingHeader title={id ? '구독 수정':'구독 추가'} actions={['취소',id ? '변경 저장':'구독 저장']} />
     <div className={s.split}>
       <div className={s.page}>
         <section className={s.panel}>
@@ -102,7 +100,7 @@ function Editor({ accounts,plans,rules,current }: {
 
   return <form className={s.page} onSubmit={e => { e.preventDefault(); void submit() }}>
     <div className={s.heading}>
-      <div><h1>구독 {current ? '수정':'추가'}</h1><p className={s.muted}>{formHint(platform.name)}</p></div>
+      <HelpHeading level="h1" title={current ? '구독 수정':'구독 추가'}>이미 등록한 구독과 결제 일정을 기록합니다.</HelpHeading>
       <div className={s.actions}>
         <Link className={s.secondary} to={current ? `/subscriptions/${current.id}`:'/subscriptions'}>취소</Link>
         <Button type="submit" loading={busy} disabled={!valid}>{current ? '변경 저장':'구독 저장'}</Button>
@@ -122,7 +120,7 @@ function Editor({ accounts,plans,rules,current }: {
               {plans.map(p => <option key={p.id} value={p.id}>{planName(p.id === plan.id ? plan : p)}</option>)}
             </SelectField>
           </div>
-          <p className={s.muted}>{modes[plan.mode]} ({perSeat ? '좌석별 과금' : money(plan.cost,currency)})
+          <p className={s.muted}>{platform.name} {modes[plan.mode]} ({perSeat ? '좌석별 과금' : money(plan.cost,currency)})
             {!workspace && plan.mode !== 'none' && `, 구매자 월 ${won(plan.monthlyWon)}`}
           </p>
           {linked.length > 0 && <p className={s.muted}>알림 {linked.map(r => r.name).join(', ')}</p>}
@@ -168,11 +166,12 @@ function Editor({ accounts,plans,rules,current }: {
       </div>
       <aside className={s.panel} aria-label="구독 미리보기">
         {plan.mode !== 'none' && <>
-          <h2>{workspace ? '구독 비용 예상':'제공 가능 기한'}</h2>
+          <HelpHeading title={workspace ? '구독 비용 예상':'제공 가능 기한'}>
+            {workspace ? '구매한 전체 좌석을 합산합니다. 저장해도 실제 좌석 수는 바뀌지 않습니다.'
+              : '유지 계획과 확인한 혜택 한도, 종료일을 함께 반영합니다.'}
+          </HelpHeading>
           <strong>{workspace ? `${draft.tiers.reduce((sum,t) => sum+t.count,0)}석 (${valid ? money(cost,currency):'단가 확인'})`
             : through(preview) || '확인 필요'}</strong>
-          <p className={s.muted}>{workspace ? '구매한 전체 좌석을 합산합니다. 저장해도 실제 좌석 수는 바뀌지 않습니다.'
-            : '유지 계획과 확인한 혜택 한도, 종료일을 함께 반영합니다.'}</p>
         </>}
         <h2>오늘 할 일 표시</h2>
         {dates.map(d => <p key={d.id}>{d.name} ({d.from}부터)</p>)}

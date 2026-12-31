@@ -21,9 +21,7 @@ export function Guide() {
   const {demo} = useSession()
   return <div className={s.page}>
     <div className={s.heading}>
-      <div><h1>이용 안내</h1>
-        <p className={s.muted}>통합 검색은 입력칸 밖에서 / 키를 눌러 열 수 있습니다.</p>
-      </div>
+      <h1>이용 안내</h1>
       <Link className={s.secondary} to="/tasks">오늘 할 일 보기</Link>
     </div>
     {demo && <p className={s.note}><strong>체험용 데이터</strong>에는 가상 정보만 입력하세요. 새로고침하면 변경 내용이 사라집니다. 실제 초대나 송금은 이루어지지 않습니다.</p>}
@@ -38,6 +36,9 @@ export function Guide() {
     </div>
     <section className={s.panel}>
       <h2>자주 묻는 질문</h2>
+      <details><summary>통합 검색 단축키가 있나요?</summary>
+        <p>입력칸 밖에서 / 키를 누르면 통합 검색이 열립니다.</p>
+      </details>
       <details><summary>빈자리가 있는데 배정 후보에 나오지 않아요.</summary>
         <p>계정의 신규 배정 허용과 상태, 구독의 공유 설정과 제공 기한, 그룹의 정원과 외부 점유 수를 확인하세요. 팀 좌석은 구독 상세에서 별도로 관리합니다.</p>
       </details>

@@ -17,6 +17,55 @@ async function checkLayout(page:Page) {
   expect(violations.map(v => [v.id,v.nodes.map(n => n.target)])).toEqual([])
 }
 
+test('도움말은 키보드와 마우스, 터치로 열고 닫을 수 있다',async ({page,browser,baseURL}) => {
+  const help = (p:Page) => p.getByRole('button',{name:'상품별 배정 후보 도움말'})
+  await story(page,'help--default')
+  const tip = page.getByRole('tooltip')
+  await expect(help(page)).toHaveAccessibleDescription('같은 자리가 여러 상품에 포함될 수 있습니다.')
+  await expect(tip).toBeHidden()
+  await page.keyboard.press('Tab')
+  await expect(help(page)).toBeFocused()
+  await expect(tip).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(tip).toBeHidden()
+  await expect(help(page)).toBeFocused()
+  await help(page).hover()
+  await expect(tip).toBeVisible()
+  await tip.hover()
+  await expect(tip).toBeVisible()
+  await page.mouse.move(0,0)
+  await expect(tip).toBeHidden()
+  const context = await browser.newContext({baseURL,hasTouch:true,viewport:{width:320,height:720}})
+  try {
+    const touch = await context.newPage()
+    await story(touch,'dashboard--default')
+    const message = touch.getByRole('tooltip')
+    await help(touch).tap()
+    await expect(message).toHaveText('같은 자리가 여러 상품에 포함될 수 있습니다.')
+    await expect(message).toBeInViewport({ratio:1})
+    await help(touch).tap()
+    await expect(message).toBeHidden()
+    await help(touch).tap()
+    await touch.getByRole('heading',{name:'상품별 배정 후보'}).tap()
+    await expect(message).toBeHidden()
+  } finally {
+    await context.close()
+  }
+})
+
+test('창 안에서는 Escape로 도움말만 먼저 닫는다',async ({page}) => {
+  await story(page,'settings--channels')
+  await page.getByRole('button',{name:'채널 추가'}).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button',{name:'입력 항목 도움말'}).click()
+  await expect(dialog.getByRole('tooltip')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog.getByRole('tooltip')).toBeHidden()
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})
+
 test('버튼 크기는 PC 미리보기 폭에 영향받지 않고 터치 기기에서만 커진다',async ({page,browser,baseURL}) => {
   const heights = (p:Page) => p.getByRole('button',{name:'구매자 등록'})
     .evaluateAll(items => items.map(el => el.getBoundingClientRect().height))
@@ -104,6 +153,7 @@ test('목록의 머리글과 데이터 정렬이 일치하고 화면 폭에 따�
     if (id === 'dashboard--default') {
       await expect(table.getByRole('columnheader')).toHaveText(['구매자','연락 채널','요금제','만료일','1개월 연장료'])
       await expect(rows.first()).toContainText('4,800원')
+      await expect(rows.last()).toContainText('확인 필요')
     }
     await expect.poll(() => table.evaluate(t => {
       const headings = Array.from(t.querySelectorAll('thead th'))
@@ -194,7 +244,9 @@ test('플랫폼 이름을 수정할 때 취소와 저장을 같은 줄에 놓고
   const cancel = page.getByRole('button',{name:'취소',exact:true})
   const actions = page.getByRole('button',{name:/^(취소|변경 저장)$/})
   await expect(actions).toHaveText(['취소','변경 저장'])
-  await expect(page.getByText('이름을 바꿔도 연결된 계정과 구독은 유지됩니다.')).toBeVisible()
+  await page.getByRole('button',{name:'플랫폼 이름 도움말'}).click()
+  await expect(page.getByRole('tooltip')).toHaveText('이름을 바꿔도 연결된 계정과 구독은 유지됩니다.')
+  await page.keyboard.press('Escape')
   for (const width of [320,390,820,1920]) {
     await page.setViewportSize({width,height:844})
     await expect.poll(() => actions.evaluateAll(([cancel,save]) => {
@@ -331,7 +383,7 @@ test('대시보드 미리보기 행이 채워져도 할 일과 입출금 패널�
 test('대시보드에서 할 일은 한 줄로 표시하고 설명과 두 열의 하단을 유지한다',async ({page}) => {
   await story(page,'dashboard--default')
   const tasks = page.getByRole('table',{name:'오늘 할 일'})
-  const supply = page.getByRole('heading',{name:'상품별 배정 후보'}).locator('../..')
+  const supply = page.locator('section').filter({has:page.getByRole('heading',{name:'상품별 배정 후보'})}).last()
   const ledger = page.getByRole('region',{name:'이번 달 입출금'})
   const row = tasks.locator('tbody tr').filter({hasText:'orbit.003@'})
   await expect(row).toBeVisible()
@@ -431,14 +483,17 @@ test('독립 목록의 페이지 제목은 표 패널 위에 놓고 왼쪽을 �
     const main = page.getByRole('main')
     const title = main.getByRole('heading',{level:1})
     await expect(title).toBeVisible()
+    await expect(main.locator('header:has(h1) p')).toHaveCount(0)
     const table = main.getByRole('table',{name:await title.innerText(),exact:true})
+    await expect(table.locator('..').locator(':scope > p')).toBeVisible()
     await expect(table).toBeVisible()
     for (const width of [1920,1280,820,390,320]) {
       await page.setViewportSize({width,height:844})
       await expect.poll(async () => {
         const panel = await table.locator('..').evaluate(el => el.getBoundingClientRect())
         const heading = await title.evaluate(el => el.getBoundingClientRect())
-        return heading.left === panel.left && heading.bottom < panel.top
+        const lineHeight = await title.evaluate(el => parseFloat(getComputedStyle(el).lineHeight))
+        return heading.left === panel.left && heading.bottom < panel.top && heading.height <= lineHeight + 1
       },{message:`${id} ${width}`}).toBe(true)
       if (id === 'plans--catalog' && width < 768) {
         const action = await main.getByRole('link',{name:'요금제 등록'}).evaluate(el => el.getBoundingClientRect())
@@ -1670,11 +1725,20 @@ test('플랫폼 아이콘을 미리 보고 저장한 뒤 제거하면 선택기�
   await expect(preview).toBeVisible()
   const selected = `data:image/png;base64,${buffer.toString('base64')}`
   await expect(preview).toHaveAttribute('src',selected)
+  await page.setViewportSize({width:320,height:844})
+  const lines = (nodes:Element[]) => new Set(nodes.map(node => Math.round(node.getBoundingClientRect().top))).size
+  const tabs = page.getByRole('navigation',{name:'설정',exact:true}).getByRole('link')
+  await expect(tabs).toHaveCount(5)
+  expect(await tabs.evaluateAll(lines)).toBe(1)
+  const controls = page.getByRole('button',{name:/^아이콘 (변경|제거)$/})
+  await expect(controls).toHaveCount(2)
+  expect(await controls.evaluateAll(lines)).toBe(1)
   await expect(picker).toHaveAttribute('src',original)
   await save.click()
   await expect(picker).toHaveAttribute('src',selected)
   await edit.click()
   await page.getByRole('button',{name:'아이콘 제거'}).click()
+  await expect(page.getByRole('tooltip')).toBeHidden()
   await save.click()
   await expect(picker).toHaveAttribute('src',original)
 })

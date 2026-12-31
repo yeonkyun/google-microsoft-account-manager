@@ -6,6 +6,7 @@ import { useSave } from '../../app/useSave'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
 import { SelectField } from '../../shared/ui/Field'
+import { HelpHeading } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
 import { TablePagination } from '../../shared/ui/TablePagination'
 import { mapAccounts, parseTable, type Preview, readFile } from './import'
@@ -70,7 +71,7 @@ export function AccountImport() {
 
   return <div className={s.page}>
     <div className={s.heading}>
-      <div><h1>계정 가져오기</h1><p className={s.muted}>계정 정보만 가져옵니다. 기존 계정은 보관함까지 확인해 건너뜁니다.</p></div>
+      <HelpHeading level="h1" title="계정 가져오기">계정 정보만 가져옵니다. 기존 계정은 보관함까지 확인해 건너뜁니다.</HelpHeading>
       <div className={s.actions}>
         <Link className={s.secondary} to={`/accounts${target}`}>목록으로</Link>
         {!done && rows.length > 0 && <Button loading={busy} disabled={!selected.length} onClick={commit}>{selected.length}개 등록</Button>}

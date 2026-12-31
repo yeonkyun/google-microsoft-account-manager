@@ -10,6 +10,7 @@ import {useViewport} from '../../shared/ui/useViewport'
 import plus from '../../shared/ui/icons/plus.svg'
 import search from '../../shared/ui/icons/search.svg'
 import {Metric,MetricGroup} from '../../shared/ui/MetricGroup'
+import { HelpHeading } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
 import {statuses,type Account} from '../accounts/model'
 import {ExpiryTable} from '../buyers/Expiring'
@@ -126,7 +127,7 @@ export function Dashboard() {
             <section className={s.panel}><h2>만료 예정 구매자</h2><Link to="/settings/reminders">만료 알림이 꺼져 있습니다. 알림 설정 열기</Link></section>}
         </div>
         <section aria-busy={seatsPending} className={`${d.supply} ${s.panel}`}>
-          <div className={s.heading}><h2>상품별 배정 후보</h2><Link to="/quotes">금액 확인 ›</Link></div>
+          <div className={s.heading}><HelpHeading title="상품별 배정 후보">같은 자리가 여러 상품에 포함될 수 있습니다.</HelpHeading><Link to="/quotes">금액 확인 ›</Link></div>
           {seatsPending ? <div className={d.plans}>
             {[1,2,3].map(n => <div key={n}><Skeleton width="72%" /><Skeleton height={5} /><Skeleton width="48%" /></div>)}
           </div> : seats.plans.length ? <div className={d.plans}>
@@ -136,8 +137,6 @@ export function Dashboard() {
               <small>후보 그룹 {p.groups}개</small>
             </Link>)}
           </div> : <p>배정 가능한 자리가 없습니다. <Link to="/groups"><u>가족 그룹 확인</u></Link></p>}
-          {seatsPending ? <small>{caption}</small> : seats.plans.reduce((sum,p) => sum+p.count,0) > seats.count &&
-            <small>같은 자리가 여러 상품에 포함될 수 있습니다.</small>}
         </section>
       </div>
       <div className={d.stack}>
