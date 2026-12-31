@@ -76,9 +76,9 @@ function ExportDialog({kind,rows,month,selection,close}:Options & {close:()=>voi
       <fieldset className={e.fieldset} disabled={busy}>
         <legend>행 선택</legend>
         <div className={s.actions}>
-          {selection?.length ? <Button variant="soft" onClick={() => choose(new Set(selection))}>선택한 행</Button>:null}
-          <Button variant="secondary" onClick={() => choose(new Set(snapshot.map(r => r.id)))}>검색 결과 전체</Button>
-          {kind !== 'accounts' && <Button variant="secondary" onClick={() => choose(new Set())}>모두 해제</Button>}
+          {selection?.length ? <Button size="small" variant="soft" onClick={() => choose(new Set(selection))}>선택한 행</Button>:null}
+          <Button size="small" variant="secondary" onClick={() => choose(new Set(snapshot.map(r => r.id)))}>검색 결과 전체</Button>
+          {kind !== 'accounts' && <Button size="small" variant="secondary" onClick={() => choose(new Set())}>모두 해제</Button>}
         </div>
         {kind === 'accounts' ? <p className={s.muted}>계정 목록에서 여러 페이지에 걸쳐 원하는 계정을 체크할 수 있습니다.</p>:
           <details><summary>개별 행 선택</summary>

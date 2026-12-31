@@ -34,12 +34,12 @@ export function TablePagination<Id extends string | number>({
       </span>
       {selection && (
         <>
-          <Button variant="secondary" disabled={!selection.pageIds.length}
+          <Button size="small" variant="secondary" disabled={!selection.pageIds.length}
             onClick={() => selection.add(selection.pageIds)}>
             이 페이지 선택 · {selection.pageIds.length}개
           </Button>
           {all && count > 1 && (
-            <Button variant="secondary" disabled={!all.length} onClick={() => selection.add(all)}>
+            <Button size="small" variant="secondary" disabled={!all.length} onClick={() => selection.add(all)}>
               검색 결과 전체 선택 · {all.length}개
             </Button>
           )}
@@ -47,13 +47,13 @@ export function TablePagination<Id extends string | number>({
       )}
       {count > 1 && (
         <nav aria-label="페이지 이동">
-          <Button variant="secondary" aria-label="이전 페이지" disabled={page === 1}
+          <Button size="small" variant="secondary" aria-label="이전 페이지" disabled={page === 1}
             onClick={() => onPageChange(page - 1)}><img src={previous} alt="" /></Button>
           <div className={styles.pages}>
             {pages.map((number, i) => (
               <Fragment key={number}>
                 {i > 0 && number - pages[i - 1] > 1 && <span aria-hidden="true">…</span>}
-                <Button variant={number === page ? 'soft' : 'secondary'} aria-label={`페이지 ${number}`}
+                <Button size="small" variant={number === page ? 'soft' : 'secondary'} aria-label={`페이지 ${number}`}
                   aria-current={number === page ? 'page' : undefined}
                   onClick={() => { if (number !== page) onPageChange(number) }}>
                   {number}
@@ -62,7 +62,7 @@ export function TablePagination<Id extends string | number>({
             ))}
           </div>
           <span className={styles.position}>{page} / {count}</span>
-          <Button variant="secondary" aria-label="다음 페이지" disabled={page === count}
+          <Button size="small" variant="secondary" aria-label="다음 페이지" disabled={page === count}
             onClick={() => onPageChange(page + 1)}><img src={next} alt="" /></Button>
         </nav>
       )}

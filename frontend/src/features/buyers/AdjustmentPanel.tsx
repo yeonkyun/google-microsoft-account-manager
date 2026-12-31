@@ -41,14 +41,14 @@ export function AdjustmentPanel({buyer:b,term:t}:{buyer:Buyer;term:Term}) {
       : decision ? <div className={s.heading}>
         <p>{labels[decision.kind]}{applied && ' 적용 완료'} · {decision.memo}</p>
         {!applied &&
-          <Button variant="secondary" onClick={() => choose('reopen')}>{labels.reopen}</Button>}
+          <Button size="small" variant="secondary" onClick={() => choose('reopen')}>{labels.reopen}</Button>}
       </div> : <>
         <p className={s.muted}>기존 이용 기간과 입금 내역은 그대로입니다. 환불 여부와 처리 조건을 먼저 확인하세요.</p>
         <div className={s.actions}>
-          {!!available && <Button variant="soft" onClick={() => choose('refund')}>{labels.refund}</Button>}
+          {!!available && <Button size="small" variant="soft" onClick={() => choose('refund')}>{labels.refund}</Button>}
           {!!available && current && !t.declined &&
-            <Button variant="secondary" onClick={() => choose('credit')}>{labels.credit}</Button>}
-          <Button variant="secondary" onClick={() => choose('keep')}>{labels.keep}</Button>
+            <Button size="small" variant="secondary" onClick={() => choose('credit')}>{labels.credit}</Button>}
+          <Button size="small" variant="secondary" onClick={() => choose('keep')}>{labels.keep}</Button>
         </div>
       </>}
     {choice === 'refund' && paid && <RefundDialog payment={paid} buyer={b} term={t} close={close} />}

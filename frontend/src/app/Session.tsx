@@ -95,7 +95,7 @@ export function Session({ children, demo = false, send }: {
       <div><h1><Skeleton width={130} height={24} /></h1><p><Skeleton width="68%" /></p></div>
       <LoadingField label="이메일" />
       <LoadingField label="비밀번호" />
-      <Skeleton height={46} />
+      <Skeleton height={48} />
     </div>
   </SessionPanel>
 
@@ -162,7 +162,7 @@ export function Session({ children, demo = false, send }: {
               <TextField label="비밀번호" name="password" type="password" autoComplete="current-password" required />
             </>)}
             {message && <p role="alert">{message}</p>}
-            <Button type="submit" loading={busy}>
+            <Button size="large" type="submit" loading={busy}>
               {demo ? verify ? '체험 인증 완료' : '체험 시작' : verify ? '인증 후 계속' : '로그인'}
             </Button>
             {verify && <Button variant="secondary" disabled={busy}

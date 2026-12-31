@@ -34,7 +34,6 @@
 .panel p { margin: 0; color: var(--orbit-muted); word-break: keep-all; }
 .panel [role="alert"] { color: var(--orbit-red); }
 .panel form, .checking { display: grid; gap: var(--space-20); }
-.panel button { min-height: 46px; }
 .actions { display: grid; gap: var(--space-8); margin-top: var(--space-20); }
 .pairing { text-align: center; }
 .pairing img { display: block; width: min(192px, 100%); margin: auto; image-rendering: pixelated; }

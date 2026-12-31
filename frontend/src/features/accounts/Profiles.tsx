@@ -90,9 +90,9 @@ function Members({ profile, draft, edit }: { profile: Profile | undefined; draft
   const controls = (m:Member) => {
     const i = members.indexOf(m)
     return <div className={s.actions}>
-      <Button variant="secondary" aria-label={`${m.email} 위로`} disabled={busy || !i} onClick={() => change(i,-1)}>↑</Button>
-      <Button variant="secondary" aria-label={`${m.email} 아래로`} disabled={busy || i === members.length-1} onClick={() => change(i,1)}>↓</Button>
-      <Button variant="soft" aria-label={`${m.email} 배치 해제`} disabled={busy} onClick={() => change(i,0)}>해제</Button>
+      <Button size="small" variant="secondary" aria-label={`${m.email} 위로`} disabled={busy || !i} onClick={() => change(i,-1)}>↑</Button>
+      <Button size="small" variant="secondary" aria-label={`${m.email} 아래로`} disabled={busy || i === members.length-1} onClick={() => change(i,1)}>↓</Button>
+      <Button size="small" variant="soft" aria-label={`${m.email} 배치 해제`} disabled={busy} onClick={() => change(i,0)}>해제</Button>
     </div>
   }
   if (draft) columns.push({ header:'순서 변경 · 해제', min:172, max:192, cell:controls })

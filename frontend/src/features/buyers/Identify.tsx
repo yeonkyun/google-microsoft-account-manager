@@ -27,13 +27,13 @@ export function Identify({buyers,groups,selected,select,choice,choose}:{
       <div><strong>{b.contacts[0].value} · {b.number}</strong>
         <p className={s.muted}>{b.contacts[0].channel} · 입금자 {b.payer} · 이용 기록 {b.terms.length}건</p>
       </div>
-      <Button variant="secondary" aria-label={`${b.contacts[0].value} ${b.number} 선택`} onClick={() => select(b)}>선택</Button>
+      <Button size="small" variant="secondary" aria-label={`${b.contacts[0].value} ${b.number} 선택`} onClick={() => select(b)}>선택</Button>
     </div>)}
     {found.length > 6 && <p>검색 결과 {found.length}명 · 검색어를 더 입력해 주세요.</p>}
     {selected ? <div className={s.heading}>
       <input type="hidden" name="buyerId" value={selected.id} />
       <strong>기존 구매자 · {selected.contacts[0].value} {selected.number}</strong>
-      <Button variant="secondary" onClick={() => select(undefined)}>신규로 전환</Button>
+      <Button size="small" variant="secondary" onClick={() => select(undefined)}>신규로 전환</Button>
     </div> : <div className={s.criteria} data-contact><ContactFields /></div>}
     {seats.length > 0 && <SelectField label="배정할 자리" required value={choice} onChange={e => choose(e.target.value)}>
       <option disabled value="">기존 자리 또는 새 자리를 선택하세요</option>
