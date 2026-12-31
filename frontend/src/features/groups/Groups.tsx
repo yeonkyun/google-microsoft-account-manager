@@ -138,7 +138,7 @@ export function Groups() {
         columns={[
           {header:'가족 그룹',min:114,max:200,cell:g => <strong>{g.name}</strong>},
           {header:'관리 계정',min:206,max:310,cell:g => g.email},
-          {header:'공유 요금제',min:174,max:354,cell:plans},
+          {header:'공유 요금제',min:174,max:510,cell:plans},
           {header:'자리 사용',min:130,max:190,align:'center',cell:g => <><meter value={occupied(g).length} max={g.capacity} aria-label="내부 자리 사용" /> {occupied(g).length} / {g.capacity}</>},
           {header:'신규 배정',min:140,max:220,align:'center',cell:badge},
         ]} />

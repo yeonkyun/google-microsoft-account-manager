@@ -100,8 +100,6 @@
   main:has(> .dashboard) { padding-block: var(--space-16); }
   .head { min-height: 40px; }
   .dashboard [data-summary] header { min-height: 52px; }
-  .expiry [data-summary] thead tr { min-height: 36px; }
-  .dashboard .expiry [data-summary] > table > tbody > tr { min-height: 48px; }
   .chart > div, .chart button { min-height: 90px; line-height: 16px; }
   .expiry [data-summary] > div:has(.chart) { padding-bottom: var(--space-8); }
   .chart { background-position: left bottom 24px; }
@@ -136,18 +134,6 @@
   .dashboard .head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .dashboard [data-summary] header { min-height: 52px; }
   .dashboard [data-summary] header > :first-child { flex: 1; min-width: 0; }
-  .expiry [data-cards] > table tr:has(td) {
-    display: grid; align-items: center; grid-template-columns: minmax(0,1fr) auto; gap: 4px 12px; padding-block: 10px;
-    grid-template-rows: minmax(44px,auto) auto;
-  }
-  .expiry [data-cards] > table tr > td { display: block; }
-  .expiry [data-cards] > table td > span { display: none; }
-  .expiry [data-cards] > table td > div { text-align: left; }
-  .expiry [data-cards] tr:where([data-state="loading"]) td:nth-child(n+3) { width: 74px; }
-  .expiry [data-cards] tr td:nth-child(3) { grid-column: 2; grid-row: 1 / 3; }
-  .expiry [data-cards] tr td:nth-child(2) { grid-column: 1; grid-row: 2; }
-  .expiry [data-cards] > table td:nth-child(even) > div { font-size: 13px; }
-  .expiry [data-cards] > table td:nth-child(n+3) > div { text-align: right; }
 }
 @media (max-width: 343px) {
   .metrics > *::before { right: 8px; width: 20px; height: 20px; border-radius: 6px; }

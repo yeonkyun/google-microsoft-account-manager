@@ -110,7 +110,7 @@ export function DataTable<Row extends { id: number | string }>({
     ? condensed.map(column => ({...column, style:undefined, sort:undefined}))
     : columns.map(({ min, max, align, ...column }) => ({
       ...column,
-      style: cards ? undefined : { minWidth: min, maxWidth: max, textAlign: align },
+      style: cards ? undefined : { flexBasis: min, flexGrow: max-min, minWidth: min, maxWidth: max, textAlign: align },
     }))
   const rowCount = loadingRows ?? (cards ? condensed ? 6 : 3 : footer ? 10 : 5)
   const placeholders = loading ? Array.from({ length: rowCount }, (_, i) => i + 1) : []

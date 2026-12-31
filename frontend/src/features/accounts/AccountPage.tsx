@@ -11,6 +11,8 @@ import { ApiError } from '../../shared/http/request'
 import { invitations } from '../groups/model'
 import { Button } from '../../shared/ui/Button'
 import { CopyValue } from '../../shared/ui/CopyValue'
+import { DataTable } from '../../shared/ui/DataTable'
+import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { SelectField, TextAreaField, TextField } from '../../shared/ui/Field'
 import { AccountStatus } from '../../shared/ui/AccountStatus'
 import s from '../../shared/ui/Page.module.css'
@@ -53,6 +55,9 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
   if (edit) return <AccountForm key={account.id} account={account} refreshing={isFetching} refresh={() => void refetch()} />
   const {family,workspaces,checkedAt,checkedIn} = account
   const issue = needsAttention(account.accountStatus)
+  const status = (state:keyof typeof invitations) => <StatusBadge tone={state === 'joined' ? 'success' : 'neutral'}>
+    {invitations[state]}
+  </StatusBadge>
   return (
     <div className={s.page}>
       <div className={s.heading}>
@@ -89,23 +94,26 @@ export function AccountPage({ edit = false }: { edit?: boolean }) {
             {w.name} 총 {w.people}명 (초대 대기 포함)</Link>)}
         </div>
       </div>
-      {family && <section className={s.scrollPanel}>
-        <div className={s.heading}>
-          <h2>{issue ? '영향을 확인할 구성원' : '가족 그룹 구성원'} {family.members.length}명</h2>
-          <Link className={s.secondary} to={`/groups/${family.id}`}>{family.name} 상세</Link>
-        </div>
-        {issue && <p className={s.note}>계정에 문제가 있습니다. 각 구성원의 실제 이용 상태를 확인하세요.</p>}
-        {family.extra !== 0 && <p className={s.muted}>{family.extra === null ? '명단 외 점유 수 미확인' : `명단 외 점유 ${family.extra}명 별도`}</p>}
-        <dl className={s.values}>
-          {family.members.map(m => <div key={m.id}>
-            <dt>자리 {m.slot}</dt>
-            <dd className={s.actions}>
-              {m.buyerId ? <Link className={s.link} to={`/buyers/${m.buyerId}`}>{m.label}</Link> : m.label}
-              <span className={s.muted}>{invitations[m.status]}</span>
-            </dd>
-          </div>)}
-        </dl>
-      </section>}
+      {family && <DataTable title={`${issue ? '영향을 확인할 구성원' : '가족 그룹 구성원'} ${family.members.length}명`} rows={family.members}
+        description={family.extra !== 0 && (family.extra === null ? '명단 외 점유 수 미확인' : `명단 외 점유 ${family.extra}명 별도`)}
+        actions={<Link className={s.secondary} to={`/groups/${family.id}`}>{family.name} 상세</Link>}
+        hint={issue && '각 구성원의 실제 이용 상태를 확인하세요.'}
+        emptyText="등록된 구성원이 없습니다."
+        rowAction={m => ({
+          to:m.buyerId ? `/buyers/${m.buyerId}` : `/groups/${family.id}`,
+          label:`자리 ${m.slot} ${m.label} ${m.buyerId ? '구매자' : '그룹'} 상세`,
+        })}
+        columns={[
+          {header:'자리',min:54,max:94,align:'center',cell:m => m.slot},
+          {header:'구성원',min:150,max:980,cell:m => <strong title={m.label}>{m.label}</strong>},
+          {header:'가입 상태',min:134,max:225,align:'center',cell:m => status(m.status)},
+        ]}
+        cardColumns={[
+          {header:'자리와 구성원',cell:m => <div className={s.rowLink}>
+            <strong>{m.label}</strong><small>자리 {m.slot}</small>
+          </div>},
+          {header:'가입 상태',cell:m => status(m.status)},
+        ]} />}
     </div>
   )
 }
