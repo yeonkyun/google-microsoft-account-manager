@@ -4,6 +4,14 @@
   white-space: nowrap;
 }
 
+/* 행의 나머지 영역도 같은 체크박스의 라벨로 눌러 한 번만 토글한다. */
+section:has(.count) > table label::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+section:has(.count) > table label > * { position: relative; }
+
 .query {
   display: grid;
   grid-template-columns: minmax(0,1fr);
