@@ -36,3 +36,12 @@ export const BoundedDate = meta.story({
   args: { label: '입금일', type: 'date', name: 'date', defaultValue: '2028-02-29', min: '2028-02-15', max: '2028-03-10' },
   render: args => <form><TextField {...args} /></form>,
 })
+
+export const YearAndMonth = meta.story({
+  name: '연도와 월 바로 선택',
+  args: { label: '구독 시작일', type: 'date', defaultValue: '2028-02-29' },
+  play:async ({canvas,userEvent}) => {
+    await userEvent.click(await canvas.findByRole('button',{name:'구독 시작일 달력 열기'}))
+    await userEvent.click(await canvas.findByRole('button',{name:/연도 선택/}))
+  },
+})

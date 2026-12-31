@@ -19,7 +19,9 @@ export function shiftDay(date:string, days:number) {
 
 export function shiftMonth(date:string, months:number) {
   const value = new Date(date)
-  const end = new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth()+months+1, 0))
+  // Date.UTC는 1~99년을 1900년대로 해석하므로 원래 연도에서 월만 이동한다.
+  const end = new Date(date)
+  end.setUTCMonth(value.getUTCMonth()+months+1,0)
   end.setUTCDate(Math.min(value.getUTCDate(), end.getUTCDate()))
   return end.toISOString().slice(0,10)
 }
