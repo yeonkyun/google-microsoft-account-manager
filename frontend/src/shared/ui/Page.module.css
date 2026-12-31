@@ -125,14 +125,31 @@ object.viewer { height: 60dvh; }
   .check [role="switch"]:checked::after { margin-left: auto; }
 }
 @media (max-width: 1279px), (pointer: coarse) {
-  a.primary, a.secondary, a.link { min-height: 44px; }
+  .page .primary, .page .secondary, a.primary, a.secondary, a.link { min-height: 44px; }
 }
 @media (max-width: 1099px) {
   .split { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 767px) {
   .fields { grid-template-columns: minmax(0, 1fr); }
+  .heading:has(h1) > .actions:has(> :nth-child(3 of a,button)) {
+    display: grid;
+    width: 100%;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(max-content,1fr);
+  }
+  .heading:has(h1) > .actions > :is(a,button) { padding-inline: 8px; }
   .page { gap: var(--space-12); }
   .tabs { gap: 0 var(--space-12); }
   .panel { padding: 16px; }
+}
+@media (max-width: 379px) {
+  .values > div:has(dd button) { grid-template-columns: minmax(0,1fr); }
+  .values > div:has(dd button) dd { justify-self: stretch; }
+}
+@media (max-width: 439px) {
+  .heading:has(h1) > .actions:has(> :nth-child(4 of a,button)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
 }

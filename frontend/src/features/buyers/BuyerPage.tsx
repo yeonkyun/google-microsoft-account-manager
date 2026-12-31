@@ -8,6 +8,9 @@ import { AdjustmentPanel } from './AdjustmentPanel'
 import { Receipts } from './Receipts'
 import { Renew } from './Renew'
 import { Button } from '../../shared/ui/Button'
+import styles from './BuyerPage.module.css'
+import { Skeleton } from '../../shared/ui/Skeleton'
+import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { CopyValue } from '../../shared/ui/CopyValue'
 import s from '../../shared/ui/Page.module.css'
 import { type Group, invitations, type Member } from '../groups/model'
@@ -67,18 +70,20 @@ export function BuyerPage() {
       <div className={s.page}>
         <section className={s.panel}><h2>초대와 가입</h2>
           {refreshGroup && <Button loading={groups.isFetching} onClick={() => groups.refetch()}>그룹 다시 불러오기</Button>}
-          {b.seats.map(m => <div key={m.id} className={s.page}>
-            <Link to={`/groups/${m.groupId}`}>{m.group} · 자리 {m.slot}</Link>
-            <div className={s.heading}>
-              <span>관리 계정</span><span>{groups.data?.find(g => g.id === m.groupId)?.email}</span>
+          {b.seats.map(m => <div key={m.id} className={styles.seat}>
+            <div>
+              <Link to={`/groups/${m.groupId}`}>{m.group} · 자리 {m.slot}</Link>
+              <StatusBadge tone={m.status === 'joined' ? 'success' : 'neutral'}>{invitations[m.status]}</StatusBadge>
             </div>
-            <div className={s.heading}>
-              {m.email ? <CopyValue label="초대 이메일" value={m.email} />:'이메일 미등록'}
-              <strong>{invitations[m.status]}</strong>
-              {m.status !== 'released' && <Button variant="secondary" onClick={() => select(m.edit)} disabled={!m.edit}>
-                {withoutTerms(m.id) ? '자리 반환 확인':!m.email ? '이메일 등록':m.status === 'ready' ? '직접 발송 기록':'초대 관리'}
-              </Button>}
-            </div>
+            <dl>
+              <dt>관리 계정</dt>
+              <dd>{groups.isPending ? <Skeleton width={148} /> : groups.data?.find(g => g.id === m.groupId)?.email || '—'}</dd>
+              <dt>초대 이메일</dt>
+              <dd>{m.email ? <CopyValue label="초대 이메일" value={m.email} /> : '미등록'}</dd>
+            </dl>
+            {m.status !== 'released' && <Button variant="secondary" onClick={() => select(m.edit)} disabled={!m.edit}>
+              {withoutTerms(m.id) ? '자리 반환 확인':!m.email ? '이메일 등록':m.status === 'ready' ? '직접 발송 기록':'초대 관리'}
+            </Button>}
           </div>)}
         </section>
         <Receipts buyer={b} />

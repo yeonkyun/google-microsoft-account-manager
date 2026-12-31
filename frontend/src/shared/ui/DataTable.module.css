@@ -180,11 +180,20 @@
   .list header { padding-block: var(--space-12); }
   .filters { padding-bottom: var(--space-12); }
   .list[data-condensed] > header > div + div { width: 100%; }
+  .list[data-condensed] > header > div + div:has(> :nth-child(6 of a,button)) > :nth-child(-n+2) {
+    flex-basis: calc(50% - 4px);
+  }
   .list[data-condensed] > header > div + div > :is(a,button) {
     flex: 1 0 auto; min-height: 44px; padding-inline: 4px; font-size: 13px;
   }
   .list[data-condensed] > .filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
   .list[data-condensed] > .filters > :has(input[type="search"]) { grid-column: 1 / -1; max-width: none; }
+}
+@media (max-width: 359px) {
+  .list[data-condensed] > header > div + div:has(> :nth-child(4 of a,button)) {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
 }
 @media (max-width: 1279px) {
   .list { --inset: var(--space-16); }

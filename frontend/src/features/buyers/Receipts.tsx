@@ -1,3 +1,4 @@
+import styles from './BuyerPage.module.css'
 import { useState } from 'react'
 import { useSave } from '../../app/useSave'
 import { timestamp } from '../../shared/dates'
@@ -60,7 +61,7 @@ export function Receipts({buyer:b}:{buyer:Buyer}) {
       const diff = p.amount-lines.reduce((n,t) => n+t.amount,0)
       const status = pendingRefund(p)?.status
       return <div key={p.id}>
-        <div className={s.heading}>{p.date} · {p.payer}<strong>{won(p.amount)}</strong>
+        <div className={styles.payment}><span>{p.date} · {p.payer}</span><strong>{won(p.amount)}</strong>
           {refundable(b,p) > 0 && <Button variant="secondary" onClick={() => open(p)}>
             {status === 'confirmed' ? '송금 확인':status === 'requested' ? '환불 금액 확인':'환불 접수'}
           </Button>}
