@@ -1,3 +1,4 @@
+import { Skeleton } from '../../shared/ui/Skeleton'
 import { useParams } from 'react-router'
 import { Link } from '../../app/links'
 import { useView } from '../../app/Platform'
@@ -48,10 +49,10 @@ export function Subscriptions() {
       <div className={s.actions}><Link className={s.secondary} to="/plans">요금제 목록</Link>
         <Link className={s.primary} to="/subscriptions/new">구독 추가</Link></div>
     </div>
-    {data && <div className={s.tiles}>
-      {filters.map(f => <button key={f.key} type="button" aria-pressed={focus === f.key}
+    {(data || isPending) && <div className={s.tiles}>
+      {filters.map(f => <button key={f.key} disabled={isPending} type="button" aria-pressed={focus === f.key}
         onClick={() => set({ ...initial,focus:f.key })}>
-        {f.name}<strong>{all.filter(f.match).length}건</strong>
+        {f.name}<strong>{isPending ? <Skeleton width={60} height={20} /> : `${all.filter(f.match).length}건`}</strong>
       </button>)}
     </div>}
     <DataTable title="계정별 구독" summary rows={items.slice((page-1)*size,page*size)}

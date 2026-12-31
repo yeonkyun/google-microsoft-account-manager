@@ -52,11 +52,11 @@ export function TaskList({compact=false}:{compact?:boolean}) {
   return <div className={s.page}>
     <DataTable title="오늘 할 일" heading={compact ? 'h2':'h1'} summary={compact} description={isPending || error ? '':`${rows.length}건`}
       actions={compact ? <Link to="/tasks?show=all">전체 보기 ›</Link>:<Link to="/settings/reminders" className={s.secondary}>알림 설정</Link>}
-      loading={isPending} error={error ? {message:'할 일을 불러오지 못했습니다.',retry:() => refetch()}:undefined}
+      loading={isPending} loadingRows={compact ? previewSize : undefined} error={error ? {message:'할 일을 불러오지 못했습니다.',retry:() => refetch()}:undefined}
       filters={!compact && <>
         <SelectField compact label="유형" value={kind} onChange={e => set({...view,page:1,kind:e.target.value})}>
-          <option value="">전체 {data.length}</option><option value="issue">조치 필요 {data.length-scheduled}</option>
-          <option value="schedule">구독 일정 {scheduled}</option>
+          <option value="">전체 {!isPending && !error && data.length}</option><option value="issue">조치 필요 {!isPending && !error && data.length-scheduled}</option>
+          <option value="schedule">구독 일정 {!isPending && !error && scheduled}</option>
         </SelectField>
         <SelectField compact label="정렬" value={order} onChange={e => set({...view,page:1,order:e.target.value})}>
           <option value="priority">우선순위순</option><option value="date">기준일순</option>

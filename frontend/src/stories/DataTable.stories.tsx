@@ -43,7 +43,7 @@ function CandidateList({ example = 'default' }: { example?: Example }) {
       <DataTable
         title="배정 후보 및 금액 확인"
         description="후보별 빈자리와 첫 회차 종료일, 안내할 금액을 비교하세요."
-        filters={example === 'search' &&
+        filters={(example === 'search' || example === 'loading') &&
           <TextField compact type="search" label="관리 계정 검색" placeholder="관리 계정 검색"
             value={query} onChange={event => { setQuery(event.currentTarget.value); setSelected(null) }} />}
         columns={columns} rows={items} summary={example === 'summary'}

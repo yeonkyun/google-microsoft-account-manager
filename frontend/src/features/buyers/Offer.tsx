@@ -1,3 +1,4 @@
+import { Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Link } from '../../app/links'
@@ -79,6 +80,7 @@ export function Offer() {
   const [params] = useSearchParams()
   const groups = useCollection<Group>('/groups')
   const plans = useCollection<Plan>('/plans')
+  const loading = plans.isPending || groups.isPending
   const available = plans.data?.filter(p => !p.workspace && p.mode !== 'none') || []
   const target = params.get('plan')
   const [view,set] = useView('offer',{plan:'',months:3,date:day(),id:'',basis:''},target ? {plan:target}:undefined)
@@ -94,14 +96,14 @@ export function Offer() {
     <div className={s.split}>
       <div className={s.page}>
         <section className={s.panel}><div className={s.criteria}>
-          <SelectField label="요금제" value={planId} onChange={e => update({plan:e.target.value})}>
+          <SelectField label="요금제" disabled={plans.isPending} value={planId} onChange={e => update({plan:e.target.value})}>
             {available.map(p => <option key={p.id} value={p.id}>{planName(p)}</option>)}
           </SelectField>
           <Duration months={months} onChange={months => update({months})} />
           <TextField label="초대 예정일" type="date" required value={date} onChange={e => update({date:e.target.value})} />
         </div></section>
         <DataTable title="관리 계정 선택" rows={rows} description={`배정 후보 ${rows.reduce((n,r) => n+r.count,0)}석 · 기본 차감 기준`}
-          loading={plans.isPending || groups.isPending} error={plans.error || groups.error
+          loading={loading} error={plans.error || groups.error
             ? {message:'배정 후보를 불러오지 못했습니다.',retry:() => { void groups.refetch(); void plans.refetch() }}:undefined}
           emptyText="이 요금제에 연결한 그룹이 없습니다."
           rowState={r => !r.count ? 'excluded':selected?.id === r.id ? 'selected':undefined}
@@ -118,7 +120,7 @@ export function Offer() {
       </div>
       <section className={s.panel}>
         <h2>예상 이용료</h2>
-        {selected?.price ? <>
+        {loading ? <><Skeleton width="64%" /><Skeleton height={28} width={110} /><Skeleton width="80%" /></> : selected?.price ? <>
           <strong>{selected.group.email}</strong>
           {selected.price.months !== months && <p className={s.note}>제공 기한 {through(selected.sub)} · {months}개월 중 {selected.price.months}개월까지 안내할 수 있습니다.</p>}
           {q ? <PriceSummary item={q} />:<p role="alert">첫 회차 안에서 기준일을 선택하세요.</p>}

@@ -17,7 +17,7 @@
 :where(.shell) :where(h1, h2, h3, p) { margin: 0; }
 .sheet p { color: var(--orbit-body); }
 .shell h1 { font-size: 26px; letter-spacing: -0.7px; line-height: 36px; }
-.shell a { color: var(--orbit-dark); text-decoration: none; }
+:where(.shell) a { color: var(--orbit-dark); text-decoration: none; }
 .shell a:focus-visible { outline: 2px solid var(--orbit-main); outline-offset: 1px; }
 .skip { position: fixed; background: white; padding: 12px; top: -80px; z-index: 5; }
 .skip:focus { top: 4px; }

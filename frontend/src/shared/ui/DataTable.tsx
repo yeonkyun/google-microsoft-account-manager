@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from './Button'
+import { LoadingStatus, Skeleton } from './Skeleton'
 import styles from './DataTable.module.css'
 import closedIcon from './icons/row-closed.svg'
 import openIcon from './icons/row-open.svg'
@@ -50,6 +51,7 @@ type TableProps<Row extends { id: string | number }> = {
   }
   summary?: boolean
   loading?: boolean
+  loadingRows?: number
   error?: { message: string; retry: () => void }
   emptyText?: string
   rowState?: (row: Row) => 'selected' | 'excluded' | undefined
@@ -57,7 +59,7 @@ type TableProps<Row extends { id: string | number }> = {
 
 export function DataTable<Row extends { id: number | string }>({
   title, heading:Heading = 'h2', description, actions, filters, footer, columns, cardColumns, rows, summary, rowState, details,
-  loading, error, emptyText = '표시할 항목이 없습니다.',
+  loading, loadingRows, error, emptyText = '표시할 항목이 없습니다.',
 }: TableProps<Row>) {
   const heading = useId()
   const detailId = `${heading}-details`
@@ -94,6 +96,8 @@ export function DataTable<Row extends { id: number | string }>({
       ...column,
       style: cards ? undefined : { minWidth: min, maxWidth: max, textAlign: align },
     }))
+  const rowCount = loadingRows ?? (cards ? condensed ? 6 : 3 : footer ? 10 : 5)
+  const placeholders = loading ? Array.from({ length: rowCount }, (_, i) => i + 1) : []
   const ready = !loading && !error && rows.length > 0
   return (
     <section className={styles.list} data-cards={cards || undefined} data-condensed={condensed ? true : undefined}
@@ -101,12 +105,13 @@ export function DataTable<Row extends { id: number | string }>({
       <header>
         <div>
           <Heading id={heading}>{title}</Heading>
-          {description && <p>{description}</p>}
+          {loading && description !== undefined ? <p><Skeleton width={124} /></p> : description && <p>{description}</p>}
         </div>
         {actions}
       </header>
       {filters && <div className={styles.filters}>{filters}</div>}
-      <table aria-labelledby={heading}>
+      {loading && <LoadingStatus>{`${title} 목록을 불러오는 중입니다.`}</LoadingStatus>}
+      <table aria-labelledby={heading} aria-busy={loading || undefined}>
         <thead>
           <tr ref={header}>
             {cells.map(({ header, style, sort }) => (
@@ -114,7 +119,20 @@ export function DataTable<Row extends { id: number | string }>({
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody aria-hidden={loading || undefined}>
+          {placeholders.map(row =>
+            <tr key={`pending-${row}`} data-state="loading" className={cards ? styles.card : undefined}>
+              {cells.map(({ header, style }, index) => (
+                <td key={header} style={style}>
+                  {cards && <span>{header}</span>}
+                  <div>
+                    <Skeleton width={`${[56, 74, 48][(row + index) % 3]}%`} />
+                    {condensed && index === 0 && <Skeleton width="48%" height={9} />}
+                  </div>
+                </td>
+              ))}
+            </tr>
+          )}
           {ready && rows.map(row => {
             const open = details?.openId === row.id
             return (
@@ -147,12 +165,12 @@ export function DataTable<Row extends { id: number | string }>({
         </tbody>
       </table>
       {ready && (typeof footer === 'string' ? <div className={styles.footnote}>{footer}</div> : footer)}
-      {!ready && (
-        !loading && error
+      {!ready && !loading && (
+        error
           ? <div className={styles.notice} role="alert">
               {error.message}<Button variant="secondary" onClick={error.retry}>다시 시도</Button>
             </div>
-          : <div className={styles.notice} role="status">{loading ? '목록을 불러오는 중입니다.' : emptyText}</div>
+          : <div className={styles.notice} role="status">{emptyText}</div>
       )}
     </section>
   )

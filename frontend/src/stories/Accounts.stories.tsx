@@ -3,6 +3,7 @@ import { Demo } from './Demo'
 
 const meta = preview.meta({ title: 'Orbit/Accounts', parameters: { layout: 'fullscreen' } })
 export const List = meta.story({ name: '전체 계정과 프로필 필터', render: () => <Demo path="/accounts" /> })
+export const Loading = meta.story({ name: '계정 목록 불러오는 중', render: () => <Demo path="/accounts" loading /> })
 export const Benefits = meta.story({
   name:'프로필별 학생 혜택 계정',render:() => <Demo path="/accounts" />,
   play:async ({canvas,userEvent}) => {

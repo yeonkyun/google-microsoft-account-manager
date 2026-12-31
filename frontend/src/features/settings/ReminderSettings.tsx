@@ -1,3 +1,4 @@
+import { Skeleton } from '../../shared/ui/Skeleton'
 import { useState } from 'react'
 import { Link } from '../../app/links'
 import { usePlatform } from '../../app/Platform'
@@ -38,6 +39,10 @@ export function ReminderSettings() {
     {notice && <p role="status" className={s.success}>{notice}</p>}
     <div className={s.split}>
       <div className={s.page}>
+        {isPending && <section className={s.panel} aria-busy="true">
+          <h2>구매자 만료 알림</h2>
+          <div className={s.heading}><Skeleton width="45%" /><Skeleton width={112} height={40} /></div>
+        </section>}
         {buyer && <section className={s.panel}>
           <h2>구매자 만료 알림</h2>
           <div className={s.heading}>
@@ -50,7 +55,7 @@ export function ReminderSettings() {
           columns={[
             { header:'알림 이름', min:149, max:412, cell:r => r.name },
             { header:'표시 시점', min:116, max:260, cell:when },
-            { header:'연결된 요금제', min:116, max:230, cell:r => plans.data ? `${plans.data.filter(p => p.reminderIds.includes(r.id)).length}개` : '—' },
+            { header:'연결된 요금제', min:116, max:230, cell:r => plans.isPending ? <Skeleton width={60} /> : plans.data ? `${plans.data.filter(p => p.reminderIds.includes(r.id)).length}개` : '—' },
             { header:'사용', min:74, max:110, cell:r => r.active ? '켜짐' : '꺼짐' },
             { header:'동작', min:86, max:95, cell:r => <Button variant="secondary" onClick={() => begin(r)}>수정</Button> },
           ]}
