@@ -1,4 +1,5 @@
 import { type ComponentPropsWithRef, useId } from 'react'
+import { DatePicker } from './DatePicker'
 import { Help } from './Help'
 import styles from './Controls.module.css'
 
@@ -41,7 +42,9 @@ function Field({ label, hint, help, error, compact, ...control }: FieldProps & (
         {emptyDate && <span aria-hidden="true">미설정</span>}
       </div> : title}
       {'input' in control
-        ? <input {...control.input} {...attributes} />
+        ? control.input.type === 'date' && typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype
+          ? <DatePicker label={label} {...control.input} {...attributes} />
+          : <input {...control.input} {...attributes} />
         : 'select' in control ? <select {...control.select} {...attributes} />
         : <textarea {...control.textarea} {...attributes} />}
       {message && (

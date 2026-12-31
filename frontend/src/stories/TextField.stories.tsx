@@ -30,3 +30,9 @@ export const OptionalDate = meta.story({
     return <TextField {...args} value={value} onChange={event => setValue(event.target.value)} />
   },
 })
+
+export const BoundedDate = meta.story({
+  name: '기간 제한과 윤일',
+  args: { label: '입금일', type: 'date', name: 'date', defaultValue: '2028-02-29', min: '2028-02-15', max: '2028-03-10' },
+  render: args => <form><TextField {...args} /></form>,
+})
