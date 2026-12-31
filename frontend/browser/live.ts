@@ -279,10 +279,37 @@ async function enterRecords(page:Page) {
   await dialog.locator('[name=verified]').check()
   await dialog.getByLabel(/^실제 송금일/).fill(recordedOn)
   await confirm('송금 완료 기록')
+  await page.goto('/accounts/new')
+  const other = 'second@example.invalid'
+  await page.getByLabel(/^계정 이메일/).fill(other)
+  await page.getByLabel(/^확인한 계정 상태/).selectOption('active')
+  await click('계정 저장')
+  await expect(page.getByRole('heading',{name:other})).toBeVisible()
+  await page.goto('/profiles')
+  await click('프로필 추가')
+  await dialog.getByLabel(/^프로필 이름/).fill('순서 확인')
+  await confirm('저장')
+  await page.getByRole('link',{name:'계정 배치'}).click()
+  for (const name of [email,other]) await page.getByRole('checkbox',{name}).check()
+  await click('프로필에 배치')
+  await confirm('2개 배치')
+  const handles = page.getByRole('button',{name:/순서 이동/})
+  await expect(handles).toHaveCount(2)
+  const first = await handles.first().getAttribute('aria-label')
+  assert(first?.includes(email))
+  await handles.first().dragTo(handles.last())
+  await expect(page.getByText('순서 저장됨')).toBeVisible()
+  await page.reload()
+  await expect(handles.first()).toHaveAccessibleName(/second@example\.invalid/)
   return {account,buyer,sub,proof,month:recordedOn.slice(0,7)}
 }
 
 async function verifyRecords(page:Page, links:Awaited<ReturnType<typeof enterRecords>>) {
+  await page.goto('/profiles')
+  const handles = page.getByRole('button',{name:/순서 이동/})
+  await expect(handles.first()).toHaveAccessibleName(/second@example\.invalid/)
+  await expect(handles.last()).toHaveAccessibleName(/managed@example\.invalid/)
+
   await page.goto('/settings/renewal-message')
   await expect(page.getByRole('textbox',{name:'안내문 내용'})).toHaveValue(template)
   await page.goto(links.account)
