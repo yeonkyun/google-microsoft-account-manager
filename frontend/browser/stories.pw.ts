@@ -1578,7 +1578,7 @@ test('구독 상세의 새 결제에만 정산에서 저장한 환율을 적용�
   await page.locator('a[href="/subscriptions/4"]').click()
   const dialog = page.getByRole('dialog')
   await click('카드 청구액 입력')
-  await expect(dialog).toContainText('100 JPY당 920원')
+  await expect(dialog).toContainText('100엔당 920원')
   await click('닫기')
   await click('구독비 기록')
   await expect(dialog.getByLabel('적용 환율 (원)')).toHaveValue('935.5')
