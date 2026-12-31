@@ -58,11 +58,16 @@ export function SubscriptionEditor() {
   return <Editor key={id || 'new'} accounts={accounts.data} plans={plans.data} rules={rules.data} current={current} />
 }
 
+function firstSchedule(start:string,cycle:number) {
+  if (start.length !== 10 || start > shiftMonth('9999-12-31',-cycle)) return { nextBill:'',paidThrough:'' }
+  const nextBill = shiftMonth(start,cycle)
+  return { nextBill,paidThrough:shiftDay(nextBill,-1) }
+}
+
 function initial(plan:Plan, accountId:string):Draft {
   const start = day()
-  const nextBill = shiftMonth(start,plan.cycle)
   return { plan, platformId:plan.platformId, planId:plan.id, accountId, version:0, id:'',
-    start, nextBill, paidThrough:shiftDay(nextBill,-1), maintainUntil:'', endsOn:'', cost:plan.cost, cycle:plan.cycle,
+    start, ...firstSchedule(start,plan.cycle), maintainUntil:'', endsOn:'', cost:plan.cost, cycle:plan.cycle,
     benefitEnd:'', deal:'regular', custom:{}, sharing:false, verified:false, workspaceName:'', tiers:plan.workspace ? [tier('Standard')] : [] }
 }
 
@@ -89,8 +94,7 @@ function Editor({ accounts,plans,rules,current }: {
     update({ tiers:draft.tiers.map(t => t.id === id ? { ...t,...changes } : t) })
   }
   function timing(start:string,cycle:number) {
-    const nextBill = start ? shiftMonth(start,cycle) : ''
-    update({ start,cycle,...(current ? {} : {nextBill,paidThrough:nextBill ? shiftDay(nextBill,-1):''}) })
+    update({ start,cycle,...(current ? {} : firstSchedule(start,cycle)) })
   }
   async function submit() {
     const result = await save<Contract>(current ? `/subscriptions/${draft.id}`:'/subscriptions',
