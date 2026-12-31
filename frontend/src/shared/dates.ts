@@ -1,13 +1,14 @@
 const koreanDay = new Intl.DateTimeFormat('sv-SE', { timeZone:'Asia/Seoul' })
-const koreanTime = new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', hour12:false, hour:'2-digit', minute:'2-digit' })
+const koreanTime = new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', hourCycle:'h23', hour:'2-digit', minute:'2-digit', second:'2-digit' })
 
 export function day(date = new Date()) {
   return koreanDay.format(date)
 }
 
-export function timestamp(iso: string) {
+export function timestamp(iso: string, precision:'minute'|'second' = 'minute') {
   const date = new Date(iso)
-  return `${day(date)} ${koreanTime.format(date)}`
+  const time = koreanTime.format(date)
+  return `${day(date)} ${precision === 'second' ? time : time.slice(0,5)}`
 }
 
 export function shiftDay(date:string, days:number) {

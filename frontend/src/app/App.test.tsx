@@ -30,7 +30,7 @@ test.each(['/session','/platforms'])('%s 응답 전에는 자리만 유지하고
 
 test.each([
   ['/plans','요금제','환율 계산기'],
-  ['/activity','열람 기록','한국 시간 기준'],
+  ['/activity','열람 기록','기록 검색'],
   ['/cash','거래 내역','실제 입금'],
   ['/groups','그룹별 자리 현황','전체 그룹'],
   ['/subscriptions','계정별 구독','전체 구독'],
