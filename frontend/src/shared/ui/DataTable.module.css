@@ -57,13 +57,6 @@
   }
   .toolbar .filters > :has(input[type="search"]) { max-width: none; }
 }
-@media (min-width: 768px) and (max-width: 899px) {
-  .filters:has(input[type="date"]) {
-    display: grid;
-    grid-template-columns: repeat(3,minmax(0,1fr));
-  }
-  .filters:has(input[type="date"]) > :has(input[type="search"]) { grid-column: span 2; max-width: none; }
-}
 @media (min-width: 768px) and (max-width: 960px) {
   .filters > button:nth-child(6) { padding-inline: 8px; }
   .filters [data-compact] select { padding-inline: 10px 24px; background-position: right 8px center; }
@@ -91,7 +84,7 @@
   background: var(--orbit-subtle);
 }
 .list thead tr { min-height: 42px; }
-.list tbody > tr { min-height: 60px; border-top: 1px solid var(--orbit-line); background: var(--orbit-white); }
+.list tbody > tr { box-sizing: border-box; min-height: var(--table-row); border-top: 1px solid var(--orbit-line); background: var(--orbit-white); }
 .list tbody > tr:last-child { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
 .list tbody > tr:not(:where([data-state],.detail)):focus-within { background: var(--orbit-mist); }
 .list td > div > a:has(> small) { display: block; overflow: hidden; text-overflow: ellipsis; }
@@ -99,7 +92,6 @@
 @media (hover: hover) {
   .list tbody > tr:not(:where([data-state],.detail)):hover { background: var(--orbit-mist); }
 }
-.list[data-summary] > table > tbody > tr { min-height: 52px; }
 .list tbody [data-state="selected"] { background: var(--orbit-mist); }
 .list tbody [data-state="excluded"] { background: var(--orbit-subtle); color: var(--orbit-muted); }
 .list :is(th, td) {
@@ -212,7 +204,8 @@
   grid-auto-flow: column;
   grid-auto-columns: auto;
   align-items: center;
-  padding-block: var(--space-8);
+  min-height: 84px;
+  padding-block: 6px;
 }
 .list[data-condensed] > table > tbody > .card > td { display: block; min-width: 0; }
 .list[data-condensed] > table > tbody > .card > td:first-child > div { text-align: left; }

@@ -94,6 +94,34 @@ test('프로필 탭은 키보드로 이동하고 순서를 편집하는 동안 �
   await checkLayout(page)
 })
 
+test('목록의 머리글과 데이터 정렬이 일치하고 화면 폭에 따라 같은 높이를 쓴다',async ({page}) => {
+  for (const id of ['accounts--list','accounts--profiles','buyers--list','dashboard--default','groups--list','buyers--quote','plans--catalog','plans--subscriptions','cash--overview']) {
+    await page.setViewportSize({width:1440,height:945})
+    await story(page,id)
+    const table = page.locator('main table').first()
+    const rows = table.locator('tbody tr')
+    await expect(rows.first()).toBeVisible()
+    if (id === 'dashboard--default') {
+      await expect(table.getByRole('columnheader')).toHaveText(['구매자','연락 채널','요금제','만료일','1개월 연장료'])
+      await expect(rows.first()).toContainText('4,800원')
+    }
+    await expect.poll(() => table.evaluate(t => {
+      const headings = Array.from(t.querySelectorAll('thead th'))
+      const cells = Array.from(t.querySelectorAll('tbody tr:first-child > td'))
+      return cells.length === headings.length && cells.every((cell,i) => {
+        const head = headings[i]
+        return getComputedStyle(cell).textAlign === getComputedStyle(head).textAlign &&
+          Math.abs(head.getBoundingClientRect().x-cell.getBoundingClientRect().x)<1
+      })
+    }),{message:id}).toBe(true)
+    for (const width of [1440,390]) {
+      await page.setViewportSize({width,height:844})
+      await expect.poll(() => rows.evaluateAll(elements => [...new Set(elements.map(el => el.getBoundingClientRect().height))]),{message:`${id} ${width}`})
+        .toEqual([width===390 ? 84:52])
+    }
+  }
+})
+
 test('나란히 놓인 프로필 패널은 계정 10행에 맞추고 낮은 창에서 목록만 스크롤한다',async ({page}) => {
   await page.setViewportSize({width:1440,height:958})
   await story(page,'accounts--profiles')
@@ -1097,9 +1125,10 @@ test('빈 날짜와 선택한 날짜를 구분하고 창 크기 변경과 초기
   await story(page,'activity--history')
   const start = page.getByLabel('시작일',{exact:true})
   const end = page.getByLabel('종료일',{exact:true})
-  const unset = page.getByText('미설정',{exact:true})
+  const unset = page.locator('[data-field]:has(input[type=date][value=""]:not(:focus)) label')
   await expect(start).toHaveValue('')
-  await expect(unset).toHaveCount(2)
+  await expect(unset).toHaveText(['시작일','종료일'])
+  await expect(unset.first()).toHaveCSS('clip-path','none')
   await start.fill('2026-07-11')
   await expect(unset).toHaveCount(1)
   await end.fill('2026-07-31')
@@ -1110,19 +1139,54 @@ test('빈 날짜와 선택한 날짜를 구분하고 창 크기 변경과 초기
     await expect(end).toHaveValue('2026-07-31')
     const top = await start.evaluate(el => el.getBoundingClientRect().top)
     const next = await end.evaluate(el => el.getBoundingClientRect().top)
-    if (width===320) expect(next-top).toBeGreaterThan(44)
-    else expect(next).toBe(top)
+    expect(next).toBe(top)
     if (width>=768) {
       const reset = page.getByRole('button',{name:'초기화'})
       expect(await reset.evaluate(el => el.getBoundingClientRect().top)).toBe(top)
     }
   }
   await end.fill('')
+  await end.blur()
   await expect(unset).toHaveCount(1)
   await page.getByRole('button',{name:'초기화'}).click()
   await expect(start).toHaveValue('')
   await expect(end).toHaveValue('')
   await expect(unset).toHaveCount(2)
+})
+
+test('열람 기록 필터는 태블릿까지 한 줄에 맞고 모바일에서도 기간과 검색 조건을 유지한다',async ({page}) => {
+  await story(page,'activity--history')
+  const filters = page.getByRole('search',{name:'열람 기록 필터'})
+  await filters.getByLabel('기록 검색').fill('계정')
+  await filters.getByLabel('시작일').fill('2026-01-01')
+  for (const width of [1920,1280,820,768,390,320]) {
+    await page.setViewportSize({width,height:945})
+    const boxes = await filters.locator('input,select,button').evaluateAll(controls =>
+      controls.map(c => c.getBoundingClientRect().toJSON()))
+    expect(boxes).toHaveLength(5)
+    expect(new Set(boxes.map(b => b.top)).size).toBe(width >= 768 ? 1 : 3)
+    expect(boxes.every((b,i) => b.right <= width && (!i || b.top > boxes[i-1].top || b.left >= boxes[i-1].right))).toBe(true)
+  }
+  await expect(filters.getByLabel('종료일')).toHaveAttribute('min','2026-01-01')
+  await expect(filters.getByLabel('기록 검색')).toHaveValue('계정')
+  await filters.getByRole('button',{name:'초기화'}).click()
+  await expect(filters.getByLabel('시작일')).toHaveValue('')
+  await expect(filters.getByLabel('기록 검색')).toHaveValue('')
+})
+
+test('계정 상세에서 가족 그룹 구성원의 가입 상태를 확인하고 구매자 상세로 이동한다',async ({page}) => {
+  await story(page,'accounts--impact')
+  const table = page.getByRole('table',{name:/영향을 확인할 구성원/})
+  const row = table.getByRole('row',{name:/지우/})
+  for (const width of [1920,820,390,320]) {
+    await page.setViewportSize({width,height:945})
+    await expect(row.getByRole('cell')).toHaveCount(width >= 768 ? 3 : 2)
+    await expect(row).toContainText('가입 확인 필요')
+    if (width >= 768) expect(await row.locator('td > div').evaluateAll(cells =>
+      cells.every(cell => cell.getBoundingClientRect().height <= 32))).toBe(true)
+  }
+  await row.getByRole('link',{name:/지우 구매자 상세/}).press('Enter')
+  await expect(page.getByRole('heading',{name:/^지우/})).toBeVisible()
 })
 
 test('모바일 열람 기록은 날짜, 작업자와 대상을 같은 행에 유지한다',async ({page}) => {

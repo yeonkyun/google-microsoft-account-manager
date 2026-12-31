@@ -61,7 +61,7 @@
   /* 공통 표의 제목과 열 머리글 아래 계정 행이 중간에 잘리지 않게 한다. */
   .master:has(> section + section) {
     --headers: calc(76px + 42px);
-    --row: 61px;
+    --row: var(--table-row);
     grid-template-rows: minmax(0,1fr);
     height: calc(var(--headers) + round(down, 100% - var(--headers), var(--row)));
     max-height: calc(var(--headers) + 10 * var(--row));

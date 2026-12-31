@@ -1,0 +1,39 @@
+.filters {
+  min-width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0,2fr) minmax(310px,2fr) minmax(108px,1fr) auto;
+  gap: var(--space-8);
+}
+.period {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--orbit-muted);
+}
+.period [data-field] { position: relative; }
+.period [data-field]:has(input[value=""]:not(:focus)) label {
+  width: auto;
+  height: auto;
+  clip-path: none;
+  top: 50%;
+  left: var(--space-12);
+  transform: translateY(-50%);
+  color: var(--orbit-muted);
+  font-weight: 400;
+  pointer-events: none;
+}
+.period [data-field] input[value=""]:not(:focus) { color: transparent; }
+@media (max-width: 899px) {
+  .filters { grid-template-columns: minmax(0,1fr) 280px 92px auto; }
+  .filters button { padding-inline: var(--space-8); }
+  .period input[type="date"] { padding-inline: var(--space-8); }
+}
+@media (max-width: 767px) {
+  .filters { grid-template-columns: minmax(0,1fr) auto; }
+  .filters > :first-child, .period { grid-column: 1 / -1; }
+}
+@media (max-width: 359px) {
+  .period { gap: 0; }
+  .period input[type="date"] { padding-inline: var(--space-4); }
+}

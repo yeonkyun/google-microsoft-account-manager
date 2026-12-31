@@ -88,6 +88,10 @@ export function Offer() {
   const {date,months} = view
   const rows = candidates(groups.data || [],planId,date,months)
   const selected = rows.find(r => r.id === view.id && r.count) || rows.find(r => r.count)
+  const choice = (r:typeof rows[number],card=false) => <RowChoice
+    label={card ? r.group.email : `${r.group.email} (${r.group.name})`}
+    description={card && <>{r.group.name} / 빈자리 {r.count}석</>}
+    checked={selected?.id === r.id} radioGroup="candidate" disabled={!r.count} onChange={() => update({id:r.id})} />
   const basis = view.basis || date
   const q = selected && quote(selected.sub,date,months,basis)
   function update(next:Partial<typeof view>) { set({...view,plan:planId,id:'',basis:'',...next}) }
@@ -107,14 +111,23 @@ export function Offer() {
             ? {message:'배정 후보를 불러오지 못했습니다.',retry:() => { void groups.refetch(); void plans.refetch() }}:undefined}
           emptyText="이 요금제에 연결한 그룹이 없습니다."
           rowState={r => !r.count ? 'excluded':selected?.id === r.id ? 'selected':undefined}
+          cardColumns={[
+            {header:'그룹과 빈자리',cell:r => <div className={s.rowLink}>
+              {choice(r,true)}
+              {r.price && <small>첫 회차 종료 {r.price.firstEnd}</small>}
+            </div>},
+            {header:'금액과 제공 조건',cell:r => <div className={s.rowMeta}>
+              {r.count && r.price ? <strong>{won(r.price.amount)}</strong> : null}
+              <Link to={`/subscriptions/${r.id}`}>{r.reason}</Link>
+            </div>},
+          ]}
           columns={[
-            {header:'가족 그룹 관리 계정',min:212,max:350,cell:r => <RowChoice label={`${r.group.email} (${r.group.name})`}
-              checked={selected?.id === r.id} radioGroup="candidate" disabled={!r.count} onChange={() => update({id:r.id})} />},
-            {header:'빈자리',min:72,max:98,align:'center',cell:r => r.count ? `${r.count}석`:'—'},
-            {header:'첫 회차 종료',min:110,max:142,align:'center',cell:r => r.price?.firstEnd || '—'},
-            {header:'차감액',min:90,max:136,align:'right',cell:r => r.count && r.price ? won(r.price.deduction):'—'},
-            {header:'예상 금액',min:96,max:149,align:'right',cell:r => r.count && r.price ? won(r.price.amount):'—'},
-            {header:'제공 조건',min:126,max:185,cell:r => <Link to={`/subscriptions/${r.id}`}>{r.reason}</Link>},
+            {header:'가족 그룹 관리 계정',min:250,max:443,cell:r => choice(r)},
+            {header:'빈자리',min:64,max:88,align:'center',cell:r => r.count ? `${r.count}석`:'—'},
+            {header:'첫 회차 종료',min:100,max:126,align:'center',cell:r => r.price?.firstEnd || '—'},
+            {header:'차감액',min:83,max:118,align:'right',cell:r => r.count && r.price ? won(r.price.deduction):'—'},
+            {header:'예상 금액',min:86,max:128,align:'right',cell:r => r.count && r.price ? won(r.price.amount):'—'},
+            {header:'제공 조건',min:110,max:142,align:'center',cell:r => <Link to={`/subscriptions/${r.id}`}>{r.reason}</Link>},
           ]} footer="조회와 복사로는 자리를 잡지 않습니다. 저장할 때 남은 자리를 다시 확인합니다." />
         <Link to="/groups">그룹과 정원 확인</Link>
       </div>

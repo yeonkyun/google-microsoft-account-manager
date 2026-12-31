@@ -99,7 +99,7 @@ export function Subscriptions() {
       ]}
       columns={[
         { header:'관리 계정',min:199,max:325,cell:r => r.email },
-        { header:'요금제',min:167,max:289,cell:r => <strong title={planName(r.plan)}>{planName(r.plan)}</strong> },
+        { header:'요금제',min:167,max:322,cell:r => <strong title={planName(r.plan)}>{planName(r.plan)}</strong> },
         { header:'결제 주기',min:95,max:160,align:'center',cell:cycle },
         { header:'공급사 비용',min:116,max:187,align:'right',cell:r => money(r.cost,r.plan.currency) },
         { header:'공유',min:120,max:169,align:'center',cell:shared },

@@ -40,16 +40,15 @@ export function ExpiryTable({rows,groups,days,preview,filters,paging,loading}:{
     </time>
   }
   const columns:TableColumn<Expiration>[] = [
-    {header:'구매자',min:compact ? 148:116,max:compact ? 320:190,cell:name},
-    {header:'요금제',min:145,max:compact ? 390:240,cell:({t}) => <span title={t.name}>{t.name}</span>},
-    {header:'만료일',min:compact ? 98:144,max:200,align:'center',cell:expires},
+    {header:'구매자',min:compact ? 68:116,max:190,cell:name},
+    {header:'연락 채널',min:compact ? 116:142,max:198,cell:({b}) => b.contacts[0].channel},
+    {header:'요금제',min:134,max:265,cell:({t}) => <span title={t.name}>{t.name}</span>},
+    {header:'만료일',min:compact ? 92:144,max:162,align:'center',cell:expires},
   ]
-  if (!compact) {
-    columns.splice(1,0,{header:'기본 연락처',min:142,max:211,cell:({b}) => b.contacts[0].channel})
-    columns.push(
-      {header:'1개월 연장 시',min:116,max:178,align:'center',cell:r => r.next?.end || '확인 필요'},
-      {header:'1개월 연장료',min:108,max:172,align:'right',cell:r => r.next ? won(r.next.amount):'—'})
-  }
+  if (!compact) columns.push(
+    {header:'1개월 연장 시',min:116,max:178,align:'center',cell:r => r.next?.end || '확인 필요'})
+  columns.push(
+    {header:'1개월 연장료',min:96,max:152,align:'right',cell:r => r.next ? won(r.next.amount):'—'})
   return <>
     <DataTable title="만료 예정 구매자" heading={compact ? 'h2':'h1'} summary={compact}
       description={`${people(rows)}명 (구독 ${rows.length}건)`}
@@ -59,7 +58,7 @@ export function ExpiryTable({rows,groups,days,preview,filters,paging,loading}:{
       rowAction={r => r.next
         ? {label:`${r.b.contacts[0].value} ${r.b.payer} ${r.t.name} 연장`,title:`${r.t.name} (${r.t.end} 만료)`,onClick:() => select(r)}
         : {label:`${r.b.contacts[0].value} ${r.b.payer} ${r.t.name} 조회`,title:`${r.t.name} (${r.t.end} 만료)`,to:`/buyers/${r.b.id}`}}
-      cardColumns={compact ? undefined : [
+      cardColumns={[
         {header:'구매자와 요금제',cell:r => <div className={s.rowLink}>
           {name(r,true)}
           <small>{r.b.contacts[0].channel}</small>
@@ -68,7 +67,7 @@ export function ExpiryTable({rows,groups,days,preview,filters,paging,loading}:{
           {expires(r)}
           {r.next ? <>
             <small>1개월 연장 {won(r.next.amount)}</small>
-            <small><time dateTime={r.next.end}>{r.next.end}까지</time></small>
+            {!compact && <small><time dateTime={r.next.end}>{r.next.end}까지</time></small>}
           </> : <small>연장 조건 확인 필요</small>}
         </div>},
       ]}
