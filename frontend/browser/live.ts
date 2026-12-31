@@ -399,12 +399,57 @@ async function verifyRecords(page:Page, links:Awaited<ReturnType<typeof enterRec
   }
 }
 
+async function verifyAccountRows(page:Page,create:boolean) {
+  const click = (name:string) => page.getByRole('button',{name,exact:true}).click()
+  if (create) {
+    await page.goto('/accounts/import')
+    const rows = Array.from({length:126},(_,i) => `load-${String(i+1).padStart(3,'0')}@example.invalid,검증 ${i+1}`)
+    await page.getByLabel('표 붙여넣기').fill(['계정 이메일,계정 이름',...rows].join('\n'))
+    await click('미리보기')
+    await click('126개 등록')
+    await expect(page.getByText(/126개 등록, 0개 건너뜀, 오류 0개/)).toBeVisible()
+  }
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/accounts')
+  const table = page.getByRole('table',{name:'계정 관리'})
+  const rows = table.locator('tbody tr')
+  const boxes = table.getByRole('checkbox')
+  await click('계정 선택')
+  await boxes.first().check()
+  await click('다음 페이지')
+  await expect(boxes.first()).not.toBeChecked()
+  await rows.first().click()
+  await expect(page.getByText('2개 선택')).toBeVisible()
+  await click('프로필에 배치')
+  await expect(page.getByRole('dialog')).toContainText('선택한 2개')
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({width:1280,height:800})
+  await expect(boxes.first()).toBeChecked()
+  await rows.nth(1).click()
+  await expect(page.getByText('3개 선택')).toBeVisible()
+  await click('선택 취소')
+  await expect(boxes).toHaveCount(0)
+  await rows.nth(1).click()
+  await expect(page.getByRole('heading',{name:/@example\.invalid$/})).toBeVisible()
+  await page.goto('/subscriptions/new')
+  await page.setViewportSize({width:320,height:568})
+  const field = page.getByRole('combobox',{name:'관리 계정'})
+  await field.press('ArrowUp')
+  const options = page.getByRole('listbox',{name:'관리 계정'}).getByRole('option')
+  await expect(options).toHaveCount(128)
+  const last = await options.last().innerText()
+  await field.press('Enter')
+  await expect(field).toHaveValue(last)
+  console.log('PASS 128개 가상 계정, 페이지와 화면 너비 전환, 선택 취소, 상세, 마지막 항목',create ? '저장 직후':'복원 후')
+}
+
 try {
   const {key,step,links} = await run('postgres',async page=>{
     const key = await login(page)
     const step = Math.floor(Date.now()/30000)
     const links = await enterRecords(page)
     await verifyRecords(page,links)
+    await verifyAccountRows(page,true)
     return {key,step,links}
   })
   restore()
@@ -412,6 +457,7 @@ try {
     if(step===Math.floor(Date.now()/30000)) await delay(30100-Date.now()%30000)
     await login(page,key)
     await verifyRecords(page,links)
+    await verifyAccountRows(page,false)
   })
   console.log('PASS 브라우저 첫 로그인, 신청·정산·파일 확인, 복원 후 새 세션 및 재조회')
 } finally {

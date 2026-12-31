@@ -121,7 +121,7 @@ export function AccountList() {
     <>
     {assigning && <Assign ids={selected} close={() => assign(false)} />}
     <DataTable title="계정 관리" heading="h1" summary rows={rows}
-      rowAction={row => ({to:`/accounts/${row.id}?${params}`,label:`${row.email} 상세`,
+      rowAction={row => selecting ? undefined : ({to:`/accounts/${row.id}?${params}`,label:`${row.email} 상세`,
         title:[row.email,profileLabels(row).join(', '),subscriptions(row)].filter(Boolean).join('\n')})}
       cardColumns={[
         {header:'계정 이메일',cell:row => choice(row,<AccountCaption account={row} profile={filters.profileId} />)},

@@ -1461,7 +1461,9 @@ test('작은 화면에서 계정 요약을 한 행으로 읽고 창을 넓혀도
   for (const width of [320,767,768,1279,1280,390]) {
     await page.setViewportSize({width,height:844})
     await expect(first).toBeChecked()
+    await expect(page.getByRole('link',{name:/orbit.001.*상세/})).toHaveCount(0)
   }
+  await page.getByRole('button',{name:'선택 취소',exact:true}).click()
   await row.getByRole('link',{name:/상세/}).click()
   await expect(page.getByRole('heading',{name:'브라우저 프로필'})).toBeVisible()
 })

@@ -45,6 +45,45 @@ test('계정 도구는 목록에 머물며 체크와 전체 해제 때 첫 행�
   }
 })
 
+test('계정 선택 중에는 다른 열도 선택만 바꾸고 취소하면 행 전체로 상세를 연다',async ({page,browserName}) => {
+  const table = await accounts(page)
+  const button = (name:string) => page.getByRole('button',{name,exact:true})
+  const rows = table.locator('tbody tr')
+  const boxes = table.getByRole('checkbox')
+  const layout = () => rows.first().evaluate(row => [row.getBoundingClientRect().height,...Array.from(row.children,cell => {
+    const {left,width} = cell.getBoundingClientRect()
+    return [left,width]
+  })])
+  const before = await layout()
+  await button('계정 선택').click()
+  await expect(table.getByRole('link')).toHaveCount(0)
+  expect(await layout()).toEqual(before)
+  await boxes.first().press('Space')
+  await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab')
+  await expect(boxes.nth(1)).toBeFocused()
+  await button('다음 페이지').click()
+  await expect(boxes.first()).toHaveAccessibleName(/orbit.011/)
+  await rows.first().click()
+  await expect(page.getByText('2개 선택')).toBeVisible()
+  await button('프로필에 배치').click()
+  await expect(page.getByRole('dialog')).toContainText('선택한 2개')
+  await page.keyboard.press('Escape')
+  const row = rows.nth(1)
+  const status = await row.evaluate(row => {
+    const cell = row.querySelectorAll('td')[2].getBoundingClientRect()
+    return {x:cell.left-row.getBoundingClientRect().left+16,y:24}
+  })
+  await row.click({position:status})
+  await expect(boxes.nth(1)).toBeChecked()
+  await expect(page.getByText('3개 선택')).toBeVisible()
+  await boxes.nth(1).click()
+  await expect(page.getByText('2개 선택')).toBeVisible()
+  await button('선택 취소').click()
+  await expect(row.getByRole('link',{name:/orbit.012.*상세/})).toBeVisible()
+  await row.click({position:status})
+  await expect(page.getByRole('heading',{name:'orbit.012@example.invalid'})).toBeVisible()
+})
+
 test('계정 선택과 해제 후 키보드 초점을 유지하고 고른 행만 내보낸다',async ({page}) => {
   const table = await accounts(page)
   const button = (name:string) => page.getByRole('button',{name,exact:true})
@@ -77,7 +116,14 @@ test('320px 터치에서 프로필 배치와 취소, 로딩과 빈 계정 목록
     }
     const table = await accounts(page)
     await button('계정 선택').tap()
-    await table.getByRole('checkbox',{name:/orbit.001/}).tap()
+    const first = table.getByRole('checkbox',{name:/orbit.001/})
+    const row = table.locator('tbody tr').first()
+    const width = await row.evaluate(el => el.getBoundingClientRect().width)
+    await row.tap({position:{x:width-16,y:42}})
+    await expect(first).toBeChecked()
+    await row.tap({position:{x:width-54,y:42}})
+    await expect(first).not.toBeChecked()
+    await first.tap()
     await button('프로필에 배치').tap()
     const dialog = page.getByRole('dialog',{name:'프로필에 배치'})
     await expect(dialog).toContainText('선택한 1개')
