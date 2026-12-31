@@ -219,6 +219,21 @@ test('모바일 구독 시작일을 하단 메뉴 위로 스크롤한다',async 
   await expect.poll(() => start.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(top)
 })
 
+test('모바일 만료 목록에서 구매자 이름과 번호가 한 번에 하단 메뉴 위로 올라온다',async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await story(page,'buyers--expiring')
+  const table = page.getByRole('table',{name:'만료 예정 구매자'})
+  const link = table.locator('tbody tr td:first-child a').nth(3)
+  await expect(link).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const top = await page.getByRole('navigation',{name:'빠른 이동'}).evaluate(el => el.getBoundingClientRect().top)
+  await link.evaluate((el,y) => window.scrollBy(0,el.getBoundingClientRect().bottom-y-8),top)
+  await link.focus()
+  await expect(link).toBeFocused()
+  await expect.poll(() => link.locator('small').evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(top)
+  expect(await link.evaluate(el => el.getClientRects().length)).toBe(1)
+})
+
 test('모바일 대시보드에서 만료 기간에 포커스하면 고정 검색창 아래로 보인다',async ({page}) => {
   await page.setViewportSize({width:390,height:844})
   await story(page,'dashboard--default')

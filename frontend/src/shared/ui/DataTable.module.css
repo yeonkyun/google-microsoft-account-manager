@@ -41,6 +41,7 @@
 .list tbody > tr { min-height: 60px; border-top: 1px solid var(--orbit-line); background: var(--orbit-white); }
 .list tbody > tr:last-child { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
 .list tbody > tr:not(:where([data-state],.detail)):focus-within { background: var(--orbit-mist); }
+.list td > div > a:has(> small) { display: block; overflow: hidden; text-overflow: ellipsis; }
 .list td > div > a:focus-visible { outline-offset: -2px; }
 @media (hover: hover) {
   .list tbody > tr:not(:where([data-state],.detail)):hover { background: var(--orbit-mist); }
