@@ -33,24 +33,22 @@ export function ChannelDialog({channel,close}:{channel?:Channel; close:(item?:Ch
 export function Channels() {
   const {data,error,isPending,refetch} = useChannels()
   const [selected,set] = useState<Channel|'new'>()
-  const edit = (c:Channel) => <Button variant="secondary" aria-label={`${c.name} 수정`} onClick={() => set(c)}>수정</Button>
   return <div className={s.page}>
-    <SettingsTabs description="구매자 연락 방법과 입력 항목을 설정합니다." />
-    <DataTable title="공통 연락 채널" actions={<Button onClick={() => set('new')}>채널 추가</Button>}
+    <SettingsTabs description="구매자 연락처를 설정합니다." action={<Button onClick={() => set('new')}>채널 추가</Button>} />
+    <DataTable title="공통 연락 채널" heading="hidden"
+      rowAction={c => ({label:`${c.name} 수정`,onClick:() => set(c)})}
       rows={data || []} loading={isPending}
       error={error ? {message:'채널을 불러오지 못했습니다.',retry:() => void refetch()}:undefined}
       cardColumns={[
         {header:'연락 채널과 입력 형식',cell:c => <>
           <strong>{c.name}</strong>
-          <span className={s.caption}><span>{c.label}</span><span>· {kinds[c.kind]}</span></span>
+          <span className={s.caption}><span>{c.label}</span>{c.label !== kinds[c.kind] && <span>({kinds[c.kind]})</span>}</span>
         </>},
-        {header:'편집',cell:edit},
       ]}
       columns={[
         { header:'채널 이름',min:172,max:440,cell:c => c.name },
         { header:'등록 항목',min:180,max:408,cell:c => c.label },
         { header:'입력 형식',min:106,max:235,cell:c => kinds[c.kind] },
-        { header:'동작',min:86,max:118,cell:edit },
       ]} footer="연락용 이메일과 초대 이메일은 따로 관리합니다." />
     {selected && <ChannelDialog channel={selected === 'new' ? undefined:selected} close={() => set(undefined)} />}
   </div>

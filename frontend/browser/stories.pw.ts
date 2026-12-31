@@ -985,9 +985,9 @@ test('모바일 요금제는 통화와 두 요금을 보여주고 행 전체에�
 
 test('좁은 화면에서 구성원과 보관 계정은 각 작업을 구분하고 해당 행의 창을 연다',async ({page}) => {
   for (const [id,name,action,title] of [
-    ['groups--shared','구성원과 배정','하늘 관리','하늘 · 자리 1'],
-    ['plans--staff','구성원과 초대','서연 수정','서연 · 구성원 수정'],
-    ['accounts--archive','보관함','복원','이 계정을 복원할까요?'],
+    ['groups--shared','구성원과 배정','하늘 관리','하늘 (자리 1)'],
+    ['plans--staff','구성원과 초대','서연 수정','서연 구성원 수정'],
+    ['accounts--archive','보관함','보관 계정 관리','보관 계정 관리'],
   ]) {
     await page.setViewportSize({width:320,height:844})
     await story(page,id)
@@ -995,7 +995,7 @@ test('좁은 화면에서 구성원과 보관 계정은 각 작업을 구분하�
     const row = table.locator('tbody tr:not([data-state=loading])').first()
     await expect(row).toBeVisible()
     await expect(table.getByRole('columnheader',{name:'동작'})).toHaveCount(0)
-    if (id==='groups--shared') await expect(row).toContainText('그룹 전체 · 구독 2개')
+    if (id==='groups--shared') await expect(row).toContainText('그룹 전체 (구독 2개)')
     if (id==='plans--staff') {
       await expect(row.getByRole('button',{name:'서연 이메일 복사'})).toBeVisible()
       expect(await row.getByText('team1@example.invalid').evaluate(node =>
@@ -1005,17 +1005,26 @@ test('좁은 화면에서 구성원과 보관 계정은 각 작업을 구분하�
     for (const width of [320,390,430,820]) {
       await page.setViewportSize({width,height:844})
       await expect(row.getByRole('button',{name:action})).toBeVisible()
-      expect(await row.locator('a,button').evaluateAll(nodes => nodes.every(el => {
+      await expect.poll(() => row.locator('a,button').evaluateAll(nodes => nodes.length > 0 && nodes.every(el => {
         const r = el.getBoundingClientRect()
         return r.height>=44 && r.width>=44 && r.right<=innerWidth && r.left>=0
-      }))).toBe(true)
+      })),{message:`${id} ${width}px`}).toBe(true)
     }
     await row.getByRole('button',{name:action}).click()
     await expect(page.getByRole('dialog',{name:title})).toBeVisible()
     if (id==='accounts--archive') {
+      await page.getByRole('dialog').getByRole('button',{name:'복원'}).click()
+      await expect(page.getByRole('dialog',{name:'이 계정을 복원할까요?'})).toBeVisible()
       await page.keyboard.press('Escape')
-      await row.getByRole('button',{name:'영구 삭제'}).click()
+      await expect(row.getByRole('button',{name:action})).toBeFocused()
+      await row.getByRole('button',{name:action}).press('Enter')
+      await page.getByRole('dialog').getByRole('button',{name:'영구 삭제'}).click()
       await expect(page.getByRole('dialog',{name:'저장한 계정 정보를 삭제할까요?'})).toBeVisible()
+      await page.keyboard.press('Escape')
+      await row.getByRole('button',{name:action}).press('Enter')
+      await page.getByRole('dialog').getByRole('button',{name:'복원'}).click()
+      await page.getByRole('button',{name:'복원하기'}).click()
+      await expect(page.getByText('계정을 복원했습니다.')).toBeFocused()
     }
   }
 })

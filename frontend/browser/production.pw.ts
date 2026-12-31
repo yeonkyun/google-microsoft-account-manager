@@ -61,7 +61,7 @@ test('권한 부족은 재확인할 수 있고 세션 만료는 로그인 화면
   await expect(page.getByRole('heading',{name:'접근 권한이 없습니다'})).toBeVisible()
   denied = false
   await page.getByRole('button',{name:'권한 다시 확인'}).click()
-  await expect(page.getByRole('heading',{name:'열람 기록'})).toBeVisible()
+  await expect(page.getByRole('table',{name:'열람 기록'})).toBeVisible()
   await page.getByRole('link',{name:'계정 관리'}).click()
   await expect(page.getByRole('heading',{name:'운영자 로그인'})).toBeVisible()
   await expect(page.getByText(/세션이 만료/)).toBeVisible()

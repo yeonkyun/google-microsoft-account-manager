@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useRef } from 'react'
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { Button } from './Button'
 import s from './Page.module.css'
 
@@ -13,7 +13,7 @@ export function Dialog({ title, close, children, busy, recovery }: {
   useEffect(() => {
     if (interrupted) repeat.current?.focus()
   }, [interrupted])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current
     el?.showModal()
     return () => el?.close()

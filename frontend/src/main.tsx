@@ -3,6 +3,7 @@ import { BrowserRouter } from 'react-router'
 import { App } from './app/App'
 import { Session } from './app/Session'
 import { send } from './shared/http/request'
+import './shared/styles/tokens.css'
 
 async function start() {
   const root = document.getElementById('root')

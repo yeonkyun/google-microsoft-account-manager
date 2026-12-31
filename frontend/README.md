@@ -54,7 +54,7 @@ npm run test:browser
 | [StatusBadge](src/shared/ui/StatusBadge.tsx) | `tone`과 함께 상태를 설명하는 문구를 넣는다. 클릭이 필요한 동작에는 버튼을 사용한다. |
 | [DataTable과 RowChoice](src/shared/ui/DataTable.tsx) | 열마다 `min`과 `max`를 지정하고, 행은 변경되지 않는 `id`로 식별한다. 목록에 표시할 값과 배정 제외 사유는 호출하는 화면에서 결정한다. |
 
-[공통 색상·글꼴·간격](src/shared/styles/tokens.css)은 컨트롤에서 함께 불러온다. 글꼴 파일은 npm 의존성으로 제공한다.
+앱과 Storybook은 각 진입점에서 [공통 색상, 글꼴과 간격](src/shared/styles/tokens.css)을 한 번 불러온다. 글꼴 파일은 npm 의존성으로 제공한다.
 
 ## Storybook에서 확인하기
 
@@ -85,7 +85,9 @@ npm run test:browser
 
 ## 공통 표
 
-[계정 관리](previews/accounts.png)와 [구매자 관리](previews/buyers-mobile.png)처럼 표가 페이지의 중심이면 `heading="h1"`을 지정한다. 페이지 제목·건수와 `actions`는 패널 위에, 검색 조건과 `tools`는 패널 안에 표시한다. [조회 중](http://127.0.0.1:6006/?path=/story/orbit-buyers--list-loading)에도 위치를 유지한다. 대시보드의 부분 목록은 기본값인 `h2`를 써서 패널 안에 제목을 둔다.
+[계정 관리](previews/accounts.png)와 [구매자 관리](previews/buyers-mobile.png)처럼 표가 페이지의 중심이면 `heading="h1"`을 지정한다. 페이지 제목, 건수와 `actions`는 패널 위에, 검색 조건과 `tools`는 패널 안에 표시한다. [조회 중](http://127.0.0.1:6006/?path=/story/orbit-buyers--list-loading)에도 위치를 유지한다. 대시보드의 부분 목록은 기본값인 `h2`를 써서 패널 안에 제목을 둔다. 페이지나 탭에서 이미 설명한 표는 `heading="hidden"`을 사용한다. `title`은 스크린 리더가 읽는 표 이름으로 남는다.
+
+행을 누르면 이동하는 목록에는 `rowAction`으로 `label`과 `to`를 전달한다. [연락 채널](previews/settings-channel-mobile.png)처럼 편집 창을 여는 행에는 `onClick`을 전달한다. 오른쪽 화살표와 행 전체가 하나의 조작 대상이다. 체크박스, 이메일 복사, 요약 펼치기는 따로 동작한다. 금액 확정이나 영구 삭제는 확인 창에서 처리한다.
 
 ![배정 후보에서 선택한 행과 제외한 행의 비교](previews/data-table.png)
 

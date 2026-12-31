@@ -25,6 +25,17 @@ test('페이지 제목은 표 밖에, 부분 목록의 제목은 패널 안에 �
   expect(panel()?.contains(screen.getByRole('heading', { level: 2, name: props.title }))).toBe(true)
 })
 
+test('제목을 숨긴 표도 이름과 열을 유지하고 행의 버튼으로만 편집한다', () => {
+  const edit = vi.fn()
+  render(<DataTable {...props} heading="hidden" rowAction={row => ({label:`${row.id}번 수정`,onClick:edit})} />)
+  const table = within(screen.getByRole('table', { name: props.title }))
+  expect(screen.queryByRole('heading')).toBeNull()
+  expect(table.getAllByRole('columnheader')).toHaveLength(props.columns.length)
+  expect(edit).not.toHaveBeenCalled()
+  fireEvent.click(table.getByRole('button', { name: '1번 수정' }))
+  expect(edit).toHaveBeenCalledTimes(1)
+})
+
 test('표와 열에 이름이 있고 긴 원문과 열 순서를 유지한다', () => {
   render(<DataTable {...props} />)
   const table = within(screen.getByRole('table', { name: props.title }))

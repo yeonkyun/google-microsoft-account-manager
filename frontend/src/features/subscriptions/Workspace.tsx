@@ -21,7 +21,7 @@ function Editor({row,member,close}:{row:Subscription; member?:Staff; close:() =>
       ...Object.fromEntries(data), id:member?.id, version, remove, pending:data.get('status') === 'pending',
     })) close()
   }
-  return <Dialog title={member ? `${member.label} · 구성원 수정`:'팀원 등록'} close={close} busy={busy}>
+  return <Dialog title={member ? `${member.label} 구성원 수정`:'팀원 등록'} close={close} busy={busy}>
     <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
       <TextField label="이름" name="label" defaultValue={member?.label} required disabled={remove} />
       <TextField label="이메일" name="email" defaultValue={member?.email} type="email" required disabled={remove} />
@@ -52,30 +52,30 @@ export function Workspace({row}:{row:Subscription}) {
   const provider = (m:Staff) => !m.tierId ? '미점유' : !m.pending ? '점유'
     : plan.pendingSeats === 'send' ? '대기 중 점유' : plan.pendingSeats === 'accept' ? '미점유':'확인 필요'
   const internal = (m:Staff) => !m.tierId ? '배정 없음':m.pending ? '초대분 확보':'사용 중'
-  const change = (m:Staff) => <Button variant="secondary" aria-label={`${m.label} 수정`} onClick={() => select(m)}>수정</Button>
   return <>
     {edit && <Editor row={row} member={edit === 'new' ? undefined:edit} close={() => select(undefined)} />}
     <MetricGroup label="등급별 자리" className={s.tiers}>
-      <div><Metric label={`${workspaceName} · 내부 배정`} value={`${used} / ${total}석`}
-        hint={`공급사 차감 · ${plan.pendingSeats === 'accept' ? '수락 시':plan.pendingSeats === 'send' ? '발송 시':'확인 필요'}`} /></div>
+      <div><Metric label={`${workspaceName} 내부 배정`} value={`${used} / ${total}석`}
+        hint={`공급사 차감 ${plan.pendingSeats === 'accept' ? '수락 시':plan.pendingSeats === 'send' ? '발송 시':'확인 필요'}`} /></div>
       {tiers.map(t => {
         const {used,pending,available,provider} = counts(t,team,plan.pendingSeats)
         return <div key={t.id}>
-          <Metric label={`${t.name} · ${t.count}석`} value={available === null ? '확인 필요':`내부 잔여 ${available}석`}
-            hint={`사용 ${used} · 대기 ${pending} · 공급사 잔여 ${provider ?? '미정'}`} />
+          <Metric label={`${t.name} (${t.count}석)`} value={available === null ? '확인 필요':`내부 잔여 ${available}석`}
+            hint={`사용 ${used}, 대기 ${pending}, 공급사 잔여 ${provider ?? '미정'}`} />
         </div>
       })}
     </MetricGroup>
     <DataTable title="구성원과 초대" rows={team}
+      rowAction={m => ({label:`${m.label} 수정`,title:`${m.label} (${tier(m)})`,onClick:() => select(m)})}
       actions={<Button onClick={() => select('new')} disabled={row.archived}>팀원 등록</Button>}
       cardColumns={[
         {header:'구성원과 좌석',cell:m => <div className={s.rowLink}>
-          <strong>{m.label} · {m.role}</strong>
+          <strong>{m.label} ({m.role})</strong>
           {email(m)}
-          <small>공급사 {provider(m)} · 내부 {internal(m)}</small>
+          <small>공급사 {provider(m)}, 내부 {internal(m)}</small>
         </div>},
         {header:'가입 상태와 등급',cell:m => <div className={s.rowMeta}>
-          {status(m)}<small className={s.tierName} title={tier(m)}>{tier(m)}</small>{change(m)}
+          {status(m)}<small className={s.tierName} title={tier(m)}>{tier(m)}</small>
         </div>},
       ]}
       columns={[
@@ -86,7 +86,6 @@ export function Workspace({row}:{row:Subscription}) {
         {header:'좌석 등급',min:102,max:192,cell:tier},
         {header:'공급사 점유',min:104,max:186,cell:provider},
         {header:'내부 배정',min:106,max:186,cell:internal},
-        {header:'동작',min:86,max:120,cell:change},
       ]} footer="내부 배정에는 대기 중인 유료 좌석도 포함합니다. 팀 좌석은 구매자 배정 후보에서 제외됩니다." />
   </>
 }
