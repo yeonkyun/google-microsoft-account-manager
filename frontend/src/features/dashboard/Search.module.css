@@ -21,5 +21,8 @@
   .search[data-show="true"] { display: flex; position: absolute; top: 76px; left: 16px; right: 16px; width: auto; background: white; box-shadow: 0 0 0 12px var(--orbit-canvas); }
   .search input { height: 46px; font-size: 16px; }
   .shortcut { display: grid; }
-  header:has(.search[data-show="true"]) + main { margin-top: 60px; }
+  header:has(.search[data-show="true"]) + main {
+    --top: 136px; /* 검색창 아래의 12px 배경까지 포함 */
+    margin-top: 60px;
+  }
 }
