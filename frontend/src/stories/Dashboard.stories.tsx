@@ -13,8 +13,8 @@ export const Expiry = meta.story({
   play:async ({canvas,userEvent}) => {
     await canvas.findByRole('heading',{name:'만료 예정 구매자'})
     const select = canvas.queryByRole('combobox',{name:'만료 기간'})
-    if (select) await userEvent.selectOptions(select,canvas.getAllByRole('option',{name:/\(\d+건\)/})[1])
-    else await userEvent.click(canvas.getAllByRole('button',{name:/^[1-9]\d*건/})[0])
+    if (select) await userEvent.selectOptions(select,await canvas.findByRole('option',{name:/\(5건\)/}))
+    else await userEvent.click(await canvas.findByRole('button',{name:/^5건/}))
   },
 })
 export const Empty = meta.story({name:'데이터가 없는 플랫폼',render:() => <Demo path="/?platform=microsoft" />})

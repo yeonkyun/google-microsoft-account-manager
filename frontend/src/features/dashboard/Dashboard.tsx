@@ -26,8 +26,10 @@ import {ForecastOrbit} from './ForecastOrbit'
 import {buckets,capacity} from './summary'
 import d from './Dashboard.module.css'
 
-function ExpiryPreview({rows,groups,days,loading}:{loading:boolean;rows:Expiration[];groups:Group[];days:number}) {
-  const mobile = useViewport() === 'mobile'
+function DashboardPreviews({rows,groups,days,loading,enabled}:{
+  loading:boolean;enabled:boolean;rows:Expiration[];groups:Group[];days:number
+}) {
+  const viewport = useViewport()
   const [date,select] = useState('')
   const bars = buckets(rows.map(r => r.t.end),days)
   const active = bars.find(b => b.start === date && b.count)
@@ -38,7 +40,7 @@ function ExpiryPreview({rows,groups,days,loading}:{loading:boolean;rows:Expirati
     if (start === end) return start === bars[0].start ? '오늘':short(start)
     return `${short(start)}~${start.slice(0,7) === end.slice(0,7) ? end.slice(-2):short(end)}`
   }
-  const filters = mobile
+  const filters = viewport === 'mobile'
     ? <SelectField compact label="만료 기간" disabled={loading} value={active?.start || ''} onChange={e => select(e.target.value)}>
         <option value="">전체 기간{!loading && ` (${rows.length}건)`}</option>
         {bars.filter(b => b.count).map(({start,end,count}) =>
@@ -59,8 +61,19 @@ function ExpiryPreview({rows,groups,days,loading}:{loading:boolean;rows:Expirati
           </button>
         })}
       </figure>
-  return <ExpiryTable preview={active ? 'period':'overview'} rows={shown} groups={groups}
-    days={days} loading={loading} filters={(loading || rows.length > 0) && filters} />
+  const previewSize = active ? shown.length : 4
+  // PC에서 차트는 두 행 높이이고 만료 목록은 열 행을 넘으면 내부에서 스크롤한다.
+  const visible = loading ? previewSize : Math.min(previewSize,shown.length,10)
+  const taskSize = viewport === 'mobile' ? 3 :
+    viewport === 'desktop' && enabled && visible > 0 ? visible + 2 : 5
+  return <>
+    <div className={d.expiry}>
+      {enabled ? <ExpiryTable previewSize={previewSize} rows={shown} groups={groups}
+        days={days} loading={loading} filters={(loading || rows.length > 0) && filters} /> :
+        <section className={s.panel}><h2>만료 예정 구매자</h2><Link to="/settings/reminders">만료 알림이 꺼져 있습니다. 알림 설정 열기</Link></section>}
+    </div>
+    <div className={d.tasks}><TaskList previewSize={taskSize} /></div>
+  </>
 }
 
 export function Dashboard() {
@@ -121,43 +134,36 @@ export function Dashboard() {
       </Link>
     </MetricGroup>
     <div className={d.content}>
-      <div className={d.stack}>
-        <div className={d.expiry}>
-          {rules.isPending || reminder?.active ? <ExpiryPreview loading={duePending} key={days} rows={due} groups={members} days={days} /> :
-            <section className={s.panel}><h2>만료 예정 구매자</h2><Link to="/settings/reminders">만료 알림이 꺼져 있습니다. 알림 설정 열기</Link></section>}
+      <DashboardPreviews enabled={rules.isPending || !!reminder?.active} loading={duePending}
+        rows={due} groups={members} days={days} />
+      <section aria-busy={seatsPending} className={`${d.supply} ${s.panel}`}>
+        <div className={s.heading}><HelpHeading title="상품별 배정 후보">같은 자리가 여러 상품에 포함될 수 있습니다.</HelpHeading><Link className={s.textLink} to="/quotes">금액 확인 ›</Link></div>
+        {seatsPending ? <div className={d.plans}>
+          {[1,2,3].map(n => <div key={n}><Skeleton width="72%" /><Skeleton height={5} /><Skeleton width="48%" /></div>)}
+        </div> : seats.plans.length ? <div className={d.plans}>
+          {seats.plans.map(p => <Link key={p.id} to={`/quotes?plan=${p.id}`}>
+            <span title={p.name}>{p.name}</span><b>{p.count}석</b>
+            <i><i style={{width:`${p.count*100/seats.count}%`}} /></i>
+            <small>후보 그룹 {p.groups}개</small>
+          </Link>)}
+        </div> : <p>배정 가능한 자리가 없습니다. <Link className={s.textLink} to="/groups"><u>가족 그룹 확인</u></Link></p>}
+      </section>
+      <section aria-label="이번 달 입출금" aria-busy={cashPending} className={d.ledger}>
+        <Link className={d.forecast} to="/cash?show=all">월말까지 결제 예정
+          <strong>{cashPending ? <Skeleton width={134} height={24} /> : unknown && upcoming.length === unknown ? '환율 확인 필요':<>{estimated && '약 '}{won(forecast)}</>}</strong>
+          <small>
+            {cashPending ? caption : !upcoming.length && !overdue.length ? '이번 달 남은 결제가 없습니다.' :
+              <span>예정 {upcoming.length}건{unknown > 0 && ` (환율 미확인 ${unknown}건 제외)`}</span>}
+            {!cashPending && overdue.length > 0 && <span>기한 지난 결제 {overdue.length}건</span>}
+          </small>
+          <ForecastOrbit />
+        </Link>
+        <div className={d.cash}>
+          <Link to="/cash?show=입금">{Number(today.slice(5,7))}월 입금 <strong className={s.success}>{cashPending ? caption : won(income)}</strong></Link>
+          <Link to="/cash?show=환불">환불 완료 <strong>{cashPending ? caption : won(refund)}</strong></Link>
+          <Link to="/cash?show=구독비">확정 구독비{!cashPending && pending.length > 0 && ` (미확정 ${pending.length}건 제외)`} <strong>{cashPending ? caption : won(expense)}</strong></Link>
         </div>
-        <section aria-busy={seatsPending} className={`${d.supply} ${s.panel}`}>
-          <div className={s.heading}><HelpHeading title="상품별 배정 후보">같은 자리가 여러 상품에 포함될 수 있습니다.</HelpHeading><Link className={s.textLink} to="/quotes">금액 확인 ›</Link></div>
-          {seatsPending ? <div className={d.plans}>
-            {[1,2,3].map(n => <div key={n}><Skeleton width="72%" /><Skeleton height={5} /><Skeleton width="48%" /></div>)}
-          </div> : seats.plans.length ? <div className={d.plans}>
-            {seats.plans.map(p => <Link key={p.id} to={`/quotes?plan=${p.id}`}>
-              <span title={p.name}>{p.name}</span><b>{p.count}석</b>
-              <i><i style={{width:`${p.count*100/seats.count}%`}} /></i>
-              <small>후보 그룹 {p.groups}개</small>
-            </Link>)}
-          </div> : <p>배정 가능한 자리가 없습니다. <Link className={s.textLink} to="/groups"><u>가족 그룹 확인</u></Link></p>}
-        </section>
-      </div>
-      <div className={d.stack}>
-        <div className={d.tasks}><TaskList compact /></div>
-        <section aria-label="이번 달 입출금" aria-busy={cashPending} className={d.ledger}>
-          <Link className={d.forecast} to="/cash?show=all">월말까지 결제 예정
-            <strong>{cashPending ? <Skeleton width={134} height={24} /> : unknown && upcoming.length === unknown ? '환율 확인 필요':<>{estimated && '약 '}{won(forecast)}</>}</strong>
-            <small>
-              {cashPending ? caption : !upcoming.length && !overdue.length ? '이번 달 남은 결제가 없습니다.' :
-                <span>예정 {upcoming.length}건{unknown > 0 && ` (환율 미확인 ${unknown}건 제외)`}</span>}
-              {!cashPending && overdue.length > 0 && <span>기한 지난 결제 {overdue.length}건</span>}
-            </small>
-            <ForecastOrbit />
-          </Link>
-          <div className={d.cash}>
-            <Link to="/cash?show=입금">{Number(today.slice(5,7))}월 입금 <strong className={s.success}>{cashPending ? caption : won(income)}</strong></Link>
-            <Link to="/cash?show=환불">환불 완료 <strong>{cashPending ? caption : won(refund)}</strong></Link>
-            <Link to="/cash?show=구독비">확정 구독비{!cashPending && pending.length > 0 && ` (미확정 ${pending.length}건 제외)`} <strong>{cashPending ? caption : won(expense)}</strong></Link>
-          </div>
-        </section>
-      </div>
+      </section>
     </div>
   </div>
 }
