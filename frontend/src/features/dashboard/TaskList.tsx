@@ -8,7 +8,6 @@ import {SelectField} from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import {StatusBadge} from '../../shared/ui/StatusBadge'
 import {TablePagination} from '../../shared/ui/TablePagination'
-import {useViewport} from '../../shared/ui/useViewport'
 import type {Task} from './tasks'
 import styles from './Tasks.module.css'
 
@@ -57,8 +56,8 @@ const cards:CardColumn<Task>[] = [
   {header:'항목과 기준일',cell:r => taskEnd(r,'card')},
 ]
 
-export function TaskList({compact=false}:{compact?:boolean}) {
-  const previewSize = useViewport() === 'mobile' ? 3 : 5
+export function TaskList({previewSize}:{previewSize?:number}) {
+  const compact = previewSize !== undefined
   const {data=[],isPending,error,refetch} = useCollection<Task>('/tasks')
   const [params] = useSearchParams()
   const [view,set] = useView('tasks',{kind:'',order:'priority',page:1},params.get('show') === 'all' ? {}:undefined)
@@ -70,7 +69,7 @@ export function TaskList({compact=false}:{compact?:boolean}) {
   return <div className={`${s.page} ${styles.list}`}>
     <DataTable title="오늘 할 일" heading={compact ? 'h2':'h1'} summary={compact} description={isPending || error ? '':`${rows.length}건`}
       actions={compact ? <Link to="/tasks?show=all">전체 보기 ›</Link>:<Link to="/settings/reminders" className={s.secondary}>알림 설정</Link>}
-      loading={isPending} loadingRows={compact ? previewSize : undefined} error={error ? {message:'할 일을 불러오지 못했습니다.',retry:() => refetch()}:undefined}
+      loading={isPending} loadingRows={previewSize} error={error ? {message:'할 일을 불러오지 못했습니다.',retry:() => refetch()}:undefined}
       filters={!compact && <>
         <SelectField compact label="유형" value={kind} onChange={e => set({...view,page:1,kind:e.target.value})}>
           <option value="">전체 {!isPending && !error && data.length}</option><option value="issue">조치 필요 {!isPending && !error && data.length-scheduled}</option>

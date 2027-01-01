@@ -19,14 +19,14 @@ import type {Buyer} from './model'
 import {Renew} from './Renew'
 import {type Expiration,expirations,people} from './usage'
 
-export function ExpiryTable({rows,groups,days,preview,filters,paging,loading}:{
-  rows:Expiration[];groups:Group[];days:number;preview?:'overview'|'period';filters?:React.ReactNode
+export function ExpiryTable({rows,groups,days,previewSize,filters,paging,loading}:{
+  rows:Expiration[];groups:Group[];days:number;previewSize?:number;filters?:React.ReactNode
   loading?:boolean; paging?:{page:number;change:(n:number)=>void}
 }) {
   const [selected,select] = useState<Expiration>()
-  const compact = !!preview
+  const compact = previewSize !== undefined
   const page = Math.max(1,Math.min(paging?.page || 1,Math.ceil(rows.length/10)))
-  const visible = paging ? rows.slice((page-1)*10,page*10):preview === 'overview' ? rows.slice(0,4):rows
+  const visible = paging ? rows.slice((page-1)*10,page*10):rows.slice(0,previewSize)
   const today = day()
   const name = ({b,t,next}:Expiration, card=false) => {
     const title = <><strong>{b.contacts[0].value}</strong>{card && <small>{t.name}</small>}</>
@@ -56,7 +56,7 @@ export function ExpiryTable({rows,groups,days,preview,filters,paging,loading}:{
       help={compact ? undefined:'연장료는 현재 요금으로 계산한 예상액입니다. 입금을 확인한 후에 만료일이 바뀝니다.'}
       hint={!compact && <span className={s.period}>{loading ? <Skeleton width={136} /> : `${today} ~ ${shiftDay(today,days)}`}</span>}
       actions={compact ? <Link to="/buyers/expiring?show=all">전체 보기 ›</Link>:<Link className={s.secondary} to="/settings/reminders">알림 설정</Link>}
-      filters={filters} rows={visible} columns={columns} loading={loading} loadingRows={compact ? 4 : undefined}
+      filters={filters} rows={visible} columns={columns} loading={loading} loadingRows={previewSize}
       rowAction={r => r.next
         ? {label:`${r.b.contacts[0].value} ${r.b.payer} ${r.t.name} 연장`,title:`${r.t.name} (${r.t.end} 만료)`,onClick:() => select(r)}
         : {label:`${r.b.contacts[0].value} ${r.b.payer} ${r.t.name} 조회`,title:`${r.t.name} (${r.t.end} 만료)`,to:`/buyers/${r.b.id}`}}

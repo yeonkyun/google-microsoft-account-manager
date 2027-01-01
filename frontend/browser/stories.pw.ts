@@ -405,9 +405,9 @@ test('대시보드에서 할 일은 한 줄로 표시하고 설명과 두 열의
     await page.setViewportSize({width,height:width === 1920 ? 945 : 958})
     await expect.poll(async () => {
       const fits = await row.locator('strong').evaluate(a => a.scrollWidth <= a.clientWidth + 1)
-      const lines = await tasks.locator('tbody strong').evaluateAll(nodes =>
-        nodes.length === 5 && nodes.every(el => el.scrollWidth <= el.clientWidth + 1 && el.clientHeight <= 24
-          && (el.closest('[data-condensed]') || !el.nextElementSibling)))
+      const lines = await tasks.locator('tbody strong').evaluateAll((nodes,count) =>
+        nodes.length === count && nodes.every(el => el.scrollWidth <= el.clientWidth + 1 && el.clientHeight <= 24
+          && (el.closest('[data-condensed]') || !el.nextElementSibling)),width >= 1280 ? 6 : 5)
       const edges = (el:Element) => el.getBoundingClientRect()
       const left = await (width >= 1280 ? supply : tasks.locator('..')).evaluate(edges)
       const right = await ledger.evaluate(edges)
@@ -415,6 +415,36 @@ test('대시보드에서 할 일은 한 줄로 표시하고 설명과 두 열의
         && (width !== 1920 || right.bottom <= 945)}
     },{message:`대시보드 ${width}px`}).toEqual({fits:true,lines:true,aligned:true})
   }
+})
+
+test('PC에서 만료 기간을 바꾸면 할 일 행 높이를 유지하고 표시 건수만 조절한다',async ({page}) => {
+  await page.setViewportSize({width:1920,height:945})
+  await story(page,'dashboard--default')
+  const expiry = page.getByRole('table',{name:'만료 예정 구매자'})
+  const tasks = page.getByRole('table',{name:'오늘 할 일'})
+  const chart = page.getByRole('figure',{name:'기간별 만료 구독 수'})
+  const peak = chart.locator('button[data-peak]').first()
+  const single = chart.getByRole('button',{name:/^1건/}).first()
+  const check = async (count:number) => {
+    await expect(expiry.locator('tbody tr')).toHaveCount(count)
+    await expect(tasks.locator('tbody tr')).toHaveCount(count+2)
+    for (const table of [expiry,tasks]) {
+      expect(await table.locator('tbody tr').evaluateAll(rows => rows.every(row => row.getBoundingClientRect().height === 52))).toBe(true)
+    }
+    const bottom = (element:Element) => element.getBoundingClientRect().bottom
+    expect(await tasks.locator('tbody').evaluate(bottom)).toBeCloseTo(await expiry.locator('tbody').evaluate(bottom))
+  }
+  await check(4)
+  await peak.click()
+  await check(5)
+  await page.setViewportSize({width:1280,height:1050})
+  await check(5)
+  await single.click()
+  await check(1)
+  await single.click()
+  await check(4)
+  await tasks.locator('..').getByRole('link',{name:/전체 보기/}).click()
+  await expect(tasks.locator('tbody tr')).toHaveCount(10)
 })
 
 test('할 일 행에서는 이메일 대신 행 전체를 강조하고 날짜 뒤에 이동 표시를 둔다',async ({page}) => {
@@ -962,18 +992,22 @@ test('대시보드 만료 막대는 해당 날짜의 구매자를 모두 보여�
   await checkLayout(page)
 })
 
-test('30일 알림의 구간은 1280px에서 한 줄이고 선택한 구간만 표시한다',async ({page}) => {
+async function dashboardWithExpiryWindow(page:Page,days:number) {
   await page.setViewportSize({width:1280,height:800})
   await story(page,'dashboard--default')
   await page.locator('a[href="/settings"]:visible').first().click()
   await page.locator('a[href="/settings/reminders"]:visible').first().click()
   await page.getByRole('button',{name:'만료 알림 수정'}).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('spinbutton').fill('30')
+  await dialog.getByRole('spinbutton').fill(String(days))
   await dialog.getByRole('button',{name:'저장'}).click()
   await expect(dialog).toHaveCount(0)
   await page.locator('a[href="/"]:visible').first().click()
-  const bars = page.getByRole('figure',{name:'기간별 만료 구독 수'}).getByRole('button')
+  return page.getByRole('figure',{name:'기간별 만료 구독 수'}).getByRole('button')
+}
+
+test('30일 알림의 구간은 1280px에서 한 줄이고 선택한 구간만 표시한다',async ({page}) => {
+  const bars = await dashboardWithExpiryWindow(page,30)
   await expect(bars).toHaveCount(8)
   await page.evaluate(() => document.fonts.ready)
   const dates = await bars.locator('time').evaluateAll(nodes => nodes.map(t => ({
@@ -985,6 +1019,23 @@ test('30일 알림의 구간은 1280px에서 한 줄이고 선택한 구간만 �
     .evaluateAll(nodes => nodes.map(t => (t as HTMLTimeElement).dateTime))
   expect(ends).toHaveLength(Number(await bars.nth(1).locator('strong').innerText()))
   expect(ends.every(d => d >= dates[1].start && d < dates[2].start)).toBe(true)
+})
+
+test('만료가 열 건을 넘으면 표 안에서 마지막 행까지 이동하고 할 일은 열두 건을 표시한다',async ({page}) => {
+  const bars = await dashboardWithExpiryWindow(page,90)
+  const count = Number(await bars.first().locator('strong').innerText())
+  expect(count).toBeGreaterThan(10)
+  await bars.first().press('Enter')
+  const expiry = page.getByRole('table',{name:'만료 예정 구매자'})
+  const tasks = page.getByRole('table',{name:'오늘 할 일'})
+  const rows = expiry.locator('tbody tr')
+  await expect(rows).toHaveCount(count)
+  await expect(tasks.locator('tbody tr')).toHaveCount(12)
+  const bottom = (el:Element) => el.getBoundingClientRect().bottom
+  expect(await expiry.evaluate(bottom)).toBeCloseTo(await tasks.evaluate(bottom))
+  await rows.last().locator('a,button').last().focus()
+  await expect(rows.last()).toBeInViewport()
+  expect(await expiry.evaluate(el => el.scrollTop > 0 && el.querySelector('thead')?.getBoundingClientRect().top === el.getBoundingClientRect().top)).toBe(true)
 })
 
 test('작은 화면에서 계정 상태와 표 상단 링크는 44px 이상이며 가장자리까지 누를 수 있다',async ({page}) => {
