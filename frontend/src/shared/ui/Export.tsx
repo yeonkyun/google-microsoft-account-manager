@@ -7,7 +7,7 @@ import {download} from '../../shared/download'
 import {ApiError} from '../../shared/http/request'
 import {type List,type Sheet,csv,listNames,lists,workbook} from '../../shared/spreadsheet'
 import {Button} from './Button'
-import {Dialog} from './Dialog'
+import {Dialog,DialogActions} from './Dialog'
 import {SelectField} from './Field'
 import {Reconfirm} from './Reconfirm'
 import s from './Page.module.css'
@@ -72,7 +72,7 @@ function ExportDialog({kind,rows,month,selection,close}:Options & {close:()=>voi
     }
   }
   return <Dialog title={`${listNames[kind]} 내보내기`} close={close} busy={busy}>
-    {notice ? <p role="status">{notice}</p>:<form className={s.page} onSubmit={ev => { ev.preventDefault();void save(ev.currentTarget) }}>
+    {notice ? <><p role="status">{notice}</p><DialogActions /></>:<form className={s.page} onSubmit={ev => { ev.preventDefault();void save(ev.currentTarget) }}>
       <p>{platform.name} {month} 검색 결과 {snapshot.length}건 중 <strong>{ids.length}행 {columns.length}열</strong></p>
       <fieldset className={e.fieldset} disabled={busy}>
         <legend>행 선택</legend>
@@ -101,7 +101,7 @@ function ExportDialog({kind,rows,month,selection,close}:Options & {close:()=>voi
       <p className={s.muted}>인증 정보와 첨부 파일은 제외됩니다.{format === 'csv' && ' 번호 앞의 0을 유지하려면 엑셀을 선택하세요.'}</p>
       <Reconfirm />
       {error && <Alert className={s.error}>{error}</Alert>}
-      <Button type="submit" disabled={!ids.length || !columns.length} loading={busy}>{ids.length}행 다운로드</Button>
+      <DialogActions><Button type="submit" disabled={!ids.length || !columns.length} loading={busy}>{ids.length}행 다운로드</Button></DialogActions>
     </form>}
   </Dialog>
 }

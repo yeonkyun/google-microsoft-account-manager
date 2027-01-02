@@ -1,6 +1,6 @@
 import { Alert, Retry } from '../../shared/ui/Alert'
 import { LoadingStatus, Skeleton } from '../../shared/ui/Skeleton'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link } from '../../app/links'
 import { useSave } from '../../app/useSave'
 import { useCollection } from '../../app/useCollection'
@@ -8,7 +8,7 @@ import type { Buyer } from '../buyers/model'
 import { day, timestamp } from '../../shared/dates'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
@@ -36,6 +36,8 @@ function AddressCheck({buyerId,address}:{buyerId:string;address:string}) {
 export function MemberDialog({ group, member, close, initial }: {
   group:Group; member?:Member; close:() => void; initial?:Member['status']
 }) {
+  const formId = useId()
+  const editable = member?.status !== 'released'
   const [status,set] = useState<Member['status']>(initial || member?.status || 'ready')
   const [email,change] = useState(member?.email || '')
   const [version] = useState(group.version)
@@ -55,7 +57,7 @@ export function MemberDialog({ group, member, close, initial }: {
   }
   return <Dialog title={member ? `${member.label} (자리 ${member.slot})`:'구성원 기록'} busy={busy} close={close}>
     <p className={s.muted}>외부에서 직접 처리한 결과를 기록합니다. 저장해도 초대 메일은 발송되지 않습니다.</p>
-    {member?.status !== 'released' && <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
+    {editable && <form id={formId} className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
       <TextField label="표시 이름" name="label" required maxLength={80} defaultValue={member?.label} />
       <TextField label="초대 이메일" type="email" value={email} onChange={e => {change(e.target.value); clear()}}
         required={!!member?.email || !['ready','released'].includes(status)} />
@@ -82,7 +84,6 @@ export function MemberDialog({ group, member, close, initial }: {
         {Object.entries(shares).map(([key,name]) => <option value={key} key={key}>{name}</option>)}
       </SelectField>)}
       {error && <Alert className={s.error}>{error.message}</Alert>}
-      <Button type="submit" loading={busy}>기록 저장</Button>
     </form>}
     {!!member?.events.length && <>
       <h2>변경 이력</h2>
@@ -94,6 +95,7 @@ export function MemberDialog({ group, member, close, initial }: {
         {event.confirmation && <p className={s.muted}>확인 내용 {event.confirmation}</p>}
       </div>)}
     </>}
+    <DialogActions>{editable && <Button form={formId} type="submit" loading={busy}>기록 저장</Button>}</DialogActions>
   </Dialog>
 }
 

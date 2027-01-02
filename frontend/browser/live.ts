@@ -229,8 +229,16 @@ async function enterRecords(page:Page) {
   await expect(dialog).toContainText('실제 입금 14,400원')
   await expect(dialog).not.toContainText('−0원')
   expect((await dialog.innerText()).match(/14,400원/g)).toHaveLength(2)
+  await dialog.getByRole('button',{name:'취소',exact:true}).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.locator('input[name=amount]')).toHaveValue('14400')
+  await click('금액 확인')
   // 서버 반영 후 응답만 유실돼도 재시도에서 입금이 한 번만 잡혀야 한다.
   await page.route('**/api/v1/enrollments',async route=>{
+    await expect(dialog.getByRole('button',{name:'취소',exact:true})).toBeDisabled()
+    await expect(dialog.getByRole('button',{name:'창 닫기'})).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeVisible()
     const response = await route.fetch()
     if (!response.ok()) return route.fulfill({response})
     await route.abort('timedout')

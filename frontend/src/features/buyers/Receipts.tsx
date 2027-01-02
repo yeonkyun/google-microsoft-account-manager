@@ -5,7 +5,7 @@ import { timestamp } from '../../shared/dates'
 import { won } from '../../shared/money'
 import { Alert } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import s from '../../shared/ui/Page.module.css'
 import { type Buyer, canLink, type Payment, unpaid } from './model'
 import { RefundDialog } from './RefundDialog'
@@ -31,7 +31,7 @@ function Recorder({b,orderId,close}:{b:Buyer;orderId:string;close:() => void}) {
       {orderId ? <h2>청구 합계 {won(total)}</h2>:<p className={s.note}>새 청구나 자리 배정 없이 확인한 입금만 기록합니다.</p>}
       <ReceiptFields b={b} expectedPayer={amounts[0]?.expectedPayer} total={orderId ? total:undefined} id={id} set={set} />
       {error && <Alert className={s.error}>{error.message}</Alert>}
-      <Button type="submit" loading={busy} disabled={!!id && id !== 'new' && !saved}>{saved ? '기존 입금 연결':'입금 완료'}</Button>
+      <DialogActions><Button type="submit" loading={busy} disabled={!!id && id !== 'new' && !saved}>{saved ? '기존 입금 연결':'입금 완료'}</Button></DialogActions>
     </form>
   </Dialog>
 }

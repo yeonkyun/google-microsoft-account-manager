@@ -4,7 +4,7 @@ import { Alert } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
 import { CopyValue } from '../../shared/ui/CopyValue'
 import { DataTable } from '../../shared/ui/DataTable'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import {Metric,MetricGroup} from '../../shared/ui/MetricGroup'
 import s from '../../shared/ui/Page.module.css'
@@ -37,7 +37,7 @@ function Editor({row,member,close}:{row:Subscription; member?:Staff; close:() =>
       {member && <label className={s.check}>명단에서 제외<input type="checkbox" checked={remove} onChange={e => set(e.target.checked)} /></label>}
       <p className={s.muted}>실제 팀 명단을 확인한 뒤 기록하세요. 구매 수량과 청구액은 유지됩니다.</p>
       {error && <Alert className={s.error}>{error.message}</Alert>}
-      <Button type="submit" loading={busy}>구성원 저장</Button>
+      <DialogActions><Button type="submit" loading={busy}>구성원 저장</Button></DialogActions>
     </form>
   </Dialog>
 }

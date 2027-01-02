@@ -6,15 +6,46 @@ test('긴 제목과 오류 복구 안내 옆에 닫기를 유지한다',async ({
   for (const id of ['buyers--correction','buyers--lost-response']) {
     await page.goto(`/iframe.html?viewMode=story&id=orbit-${id}`)
     const dialog = page.getByRole('dialog')
-    const close = dialog.getByRole('button',{name:id==='buyers--correction'?'닫기':'닫고 내역 새로고침'})
+    const close = dialog.getByRole('button',{name:'창 닫기',exact:true})
     await expect(close).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     const heading = await dialog.getByRole('heading',{level:2}).first().boundingBox()
     const button = await close.boundingBox()
     if (!heading || !button) throw new Error('대화상자 제목과 닫기 위치를 확인할 수 없습니다.')
+    expect(Math.min(button.width,button.height)).toBeGreaterThanOrEqual(44)
     expect(button.x).toBeGreaterThan(heading.x+heading.width)
     expect(button.y).toBeLessThan(heading.y+heading.height)
   }
+})
+
+test('입력창은 취소와 저장을 나란히 두고 취소나 ×로 닫으면 저장하지 않는다',async ({page}) => {
+  await page.goto('/iframe.html?viewMode=story&id=orbit-accounts--profiles')
+  const open = page.getByRole('button',{name:'프로필 추가',exact:true})
+  const dialog = page.getByRole('dialog',{name:'프로필 추가'})
+  for (const width of [320,390,820,1920]) {
+    await page.setViewportSize({width,height:720})
+    await open.click()
+    await dialog.getByRole('textbox').fill('추가하지 않을 프로필')
+    const buttons = dialog.getByRole('button',{name:/^(취소|저장)$/})
+    await expect(buttons).toHaveText(['취소','저장'])
+    const [cancel,save] = await buttons.evaluateAll(items=>items.map(el=>el.getBoundingClientRect()))
+    expect(cancel.top).toBe(save.top)
+    expect(cancel.height).toBe(save.height)
+    expect(cancel.right).toBeLessThan(save.left)
+    expect(save.right).toBeLessThan(width)
+    await dialog.getByRole('button',{name:width < 768 ? '취소':'창 닫기',exact:true}).tap()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByText('추가하지 않을 프로필')).toHaveCount(0)
+  }
+})
+
+test('삭제가 막힌 보관 계정은 취소하면 검색 결과로 돌아온다',async ({page}) => {
+  await page.goto('/iframe.html?viewMode=story&id=orbit-accounts--blocked')
+  const dialog = page.getByRole('dialog',{name:'저장한 계정 정보를 삭제할까요?'})
+  await expect(dialog.getByRole('button',{name:'계정 정보 영구 삭제'})).toBeDisabled()
+  await dialog.getByRole('button',{name:'취소',exact:true}).tap()
+  await expect(page.getByRole('searchbox',{name:'보관 계정 검색'})).toHaveValue('orbit.002')
+  await expect(page.getByRole('button',{name:/orbit\.002.*보관 계정 관리/})).toBeFocused()
 })
 
 test('내보내기 끝에서 더 스크롤해도 목록과 키보드 포커스가 유지된다',async ({page}) => {
@@ -41,21 +72,26 @@ test('내보내기 끝에서 더 스크롤해도 목록과 키보드 포커스�
   await expect.poll(async () => (await position())[0]).toBeGreaterThan(before[0])
 })
 
-test('저장 오류가 떠 있어도 새로고침과 재시도를 바로 누를 수 있다',async ({page}) => {
-  await page.goto('/iframe.html?viewMode=story&id=orbit-buyers--lost-response')
-  const dialog = page.getByRole('dialog')
-  const toast = dialog.getByRole('region',{name:'오류 알림'})
-  const actions = dialog.getByRole('button',{name:/닫고 내역 새로고침|같은 요청 재시도/})
-  await expect(actions).toHaveCount(2)
-  for (const [width,height] of [[320,568],[740,360]]) {
-    await page.setViewportSize({width,height})
-    await expect(toast).toBeInViewport({ratio:1})
-    expect(await actions.evaluateAll(elements => elements.every(el => {
-      const r = el.getBoundingClientRect()
-      return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
-    }))).toBe(true)
-  }
-})
+for (const recovery of [false,true]) {
+  test(`오류 알림이 창 닫기와 ${recovery ? '복구':'저장'} 버튼을 가리지 않는다`,async ({page}) => {
+    await page.goto(`/iframe.html?viewMode=story&id=orbit-${recovery ? 'buyers--lost-response':'groups--in-use'}`)
+    const dialog = page.getByRole('dialog')
+    const toast = dialog.getByRole('region',{name:'오류 알림'})
+    const actions = dialog.getByRole('button',{name:recovery ? /창 닫기|닫고 내역 새로고침|같은 요청 재시도/ : /^(창 닫기|취소|변경 저장)$/})
+    await expect(actions).toHaveCount(3)
+    if (recovery) await expect(dialog.getByRole('button',{name:/^(취소|등록 확정)$/})).toHaveCount(0)
+    for (const [width,height] of [[320,568],recovery ? [740,360]:[820,630]]) {
+      await page.setViewportSize({width,height})
+      await expect(actions.last()).toBeInViewport({ratio:1})
+      await dialog.getByRole('button',{name:'창 닫기'}).scrollIntoViewIfNeeded()
+      await expect(toast).toBeInViewport({ratio:1})
+      expect(await actions.evaluateAll(elements => elements.every(el => {
+        const r = el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+      }))).toBe(true)
+    }
+  })
+}
 
 test('연락 채널 추가만 취소하면 작성 중인 구매자 연락처가 남는다',async ({page}) => {
   await page.goto('/iframe.html?viewMode=story&id=orbit-buyers--profile')
@@ -68,7 +104,7 @@ test('연락 채널 추가만 취소하면 작성 중인 구매자 연락처가 
   const inner = page.getByRole('dialog',{name:'연락 채널 추가'})
   await expect(inner).toBeVisible()
   expect(await inner.evaluate(el => getComputedStyle(el).fontFamily)).toBe(font)
-  await page.keyboard.press('Escape')
+  await inner.getByRole('button',{name:'취소',exact:true}).click()
   await expect(add).toBeFocused()
   await expect(nickname).toHaveValue('새봄')
 })
@@ -90,7 +126,7 @@ test('겹쳐 열린 창을 닫으면 이전 창의 위치를 유지한다',async
   await expect(inner).toBeHidden()
   await expect(open).toBeFocused()
   expect(await parent.evaluate(el => el.scrollTop)).toBe(before)
-  await parent.getByRole('button',{name:'닫기'}).tap()
+  await parent.getByRole('button',{name:'닫기',exact:true}).tap()
   await expect(page.locator('dialog[open]')).toHaveCount(0)
   await expect(trigger).toBeVisible()
 })

@@ -32,6 +32,7 @@ export const Blocked = meta.story({
     await userEvent.click(await canvas.findByRole('button',{name:'보관함으로 이동'}))
     await userEvent.click(await canvas.findByRole('button',{name:'보관하기'}))
     await userEvent.type(await canvas.findByRole('searchbox',{name:'보관 계정 검색'}),'orbit.002')
+    await userEvent.click(await canvas.findByRole('button',{name:/orbit\.002.*보관 계정 관리/}))
     await userEvent.click(await canvas.findByRole('button',{name:'영구 삭제'}))
     await canvas.findByRole('link',{name:'그룹 확인'})
   },

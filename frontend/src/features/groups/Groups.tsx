@@ -9,7 +9,7 @@ import { useCollection } from '../../app/useCollection'
 import { useSave } from '../../app/useSave'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import {Metric,MetricGroup} from '../../shared/ui/MetricGroup'
 import { HelpHeading } from '../../shared/ui/Help'
@@ -42,11 +42,15 @@ function GroupDialog({ group:initial,close }: { group?:Group; close:() => void }
     if (result) { close(); navigate(`/groups/${result.id}`) }
   }
   return <Dialog title={group ? '그룹 수정':'그룹 추가'} close={close} busy={busy}>
-    {accounts.error || subs.error ? <Retry message="계정이나 구독을 불러오지 못했습니다." onClick={() => { void accounts.refetch(); void subs.refetch() }}>다시 시도</Retry> :
+    {accounts.error || subs.error ? <>
+      <Retry message="계정이나 구독을 불러오지 못했습니다." onClick={() => { void accounts.refetch(); void subs.refetch() }}>다시 시도</Retry>
+      <DialogActions />
+    </> :
       accounts.isPending || subs.isPending ? <div className={s.page}>
         <LoadingField label="관리 계정" /><LoadingField label="그룹 이름" />
         <div className={s.fields}><LoadingField label="관리자 제외 정원" /><LoadingField label="외부 점유 수" /></div>
         <h2>연결할 구독</h2><Skeleton width="76%" />
+        <DialogActions />
       </div> : <form className={s.page} onSubmit={e => { e.preventDefault(); void submit(e.currentTarget) }}>
         <AccountPicker accounts={accounts.data} value={owner} lockedEmail={group?.email} onChange={pick} />
         <TextField label="그룹 이름" name="name" maxLength={80} required defaultValue={group?.name} />
@@ -62,7 +66,7 @@ function GroupDialog({ group:initial,close }: { group?:Group; close:() => void }
         </label>)}
         {!available?.length && <p className={s.muted}>선택한 계정에 공유 가능한 구독이 없습니다.</p>}
         {error && <Alert className={s.error}>{error.message}</Alert>}
-        <Button type="submit" disabled={!available || accounts.isPending} loading={busy}>{group ? '변경 저장':'그룹 저장'}</Button>
+        <DialogActions><Button type="submit" disabled={!available || accounts.isPending} loading={busy}>{group ? '변경 저장':'그룹 저장'}</Button></DialogActions>
       </form>}
   </Dialog>
 }

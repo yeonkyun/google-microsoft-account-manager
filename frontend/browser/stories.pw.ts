@@ -1752,7 +1752,7 @@ test('응답 유실 후 같은 요청을 다시 보내도 입금 합계와 구�
   await story(page,'buyers--lost-response')
   const retry = page.getByRole('button',{name:'같은 요청 재시도'})
   await expect(retry).toBeFocused()
-  await expect(page.getByRole('button',{name:'등록 확정'})).toBeDisabled()
+  await expect(page.getByRole('button',{name:'등록 확정'})).toHaveCount(0)
   const amount = (await page.getByRole('dialog').innerText()).match(/청구 합계 ([\d,]+원)/)?.[1]
   expect(amount).toBeTruthy()
   await checkLayout(page)
@@ -1847,7 +1847,11 @@ test('연장 확정 버튼은 좁은 화면에서도 보이고 키보드 입력�
       return memo.evaluate((el,y) => el.getBoundingClientRect().bottom <= y,top)
     }).toBe(true)
     // macOS WebKit의 기본 Tab 이동은 버튼을 건너뛴다.
-    await memo.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab')
+    const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab'
+    await memo.press(tab)
+    const cancel = dialog.getByRole('button',{name:'취소',exact:true})
+    await expect(cancel).toBeFocused()
+    await cancel.press(tab)
     await expect(confirm).toBeFocused()
   }
   await checkLayout(page)
@@ -1910,7 +1914,7 @@ test('구독 상세의 새 결제에만 정산에서 저장한 환율을 적용�
   const dialog = page.getByRole('dialog')
   await click('카드 청구액 입력')
   await expect(dialog).toContainText('100엔당 920원')
-  await click('닫기')
+  await click('취소')
   await click('구독비 기록')
   await expect(dialog.getByLabel('적용 환율 (원)')).toHaveValue('935.5')
   await expect(dialog).toContainText('예상 원화 비용 9,355원')
@@ -1948,7 +1952,8 @@ test('증빙 선택 오류를 고치고 업로드 전후에 같은 파일을 확
   await expect(dialog.getByRole('alert')).toBeHidden()
   await dialog.getByRole('button',{name:'선택 파일 보기'}).click()
   await expect(page.getByRole('img',{name})).toBeVisible()
-  await page.keyboard.press('Escape')
+  await page.getByRole('dialog',{name:'증빙 미리보기'}).getByRole('button',{name:'닫기',exact:true}).click()
+  await expect(dialog.getByText(name,{exact:true})).toBeVisible()
   await upload.click()
   await expect(dialog).toBeHidden()
   await page.getByLabel('파일명 검색').fill('증빙'.normalize('NFD'))

@@ -121,6 +121,8 @@ const sections = [
   ['계정 운영', '계정과 구독', [
     ['accounts--list','계정 목록'],
     ['accounts--profiles','프로필 계정 순서 바꾸기'],
+    ['dialog--edit','입력창의 취소와 저장'],
+    ['dialog--nested','겹쳐 열린 조회창 닫기'],
     ['accounts--preview','가져오기 전 중복 확인'],
     ['accounts--impact','인증이 필요한 계정'],
     ['navigation--breadcrumbs','이동 경로에서 이전 화면 열기'],

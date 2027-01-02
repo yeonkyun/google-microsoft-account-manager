@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { useSave } from '../../app/useSave'
 import { shiftDay } from '../../shared/dates'
 import { won } from '../../shared/money'
-import styles from './BuyerPage.module.css'
 import r from './Renew.module.css'
 import { Alert, Retry } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import { TextField } from '../../shared/ui/Field'
 import { Help } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
@@ -112,11 +111,11 @@ export function Renew({buyer,groups,initialId,close}:{
       </>}
       {paid && total > 0 && <ReceiptFields b={buyer} total={total} id={paymentId} set={choose} />}
       {error && <Alert className={s.error}>{error.message}</Alert>}
-      <div className={styles.renewActions}>
+      <DialogActions>
         <Button type="submit" loading={busy} disabled={invalid || (total > 0 && (!paid || missing))}>
           {total > 0 ? '입금 및 연장 확정':'연장 확정'}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

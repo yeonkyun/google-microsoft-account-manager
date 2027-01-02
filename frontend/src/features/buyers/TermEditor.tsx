@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSave } from '../../app/useSave'
 import { Alert } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { type Buyer, latestTerms, unpaid } from './model'
@@ -29,7 +29,7 @@ export function TermEditor({buyer,close}:{buyer:Buyer;close:() => void}) {
         {item.name} ({buyer.seats.find(m => m.id === item.memberId)?.group || '그룹 정보 없음'})
       </option>)}
     </SelectField>
-    {t && <form key={t.id} className={s.page} onSubmit={e => {e.preventDefault(); void submit(e.currentTarget)}}>
+    {!t ? <DialogActions /> : <form key={t.id} className={s.page} onSubmit={e => {e.preventDefault(); void submit(e.currentTarget)}}>
       <p>{t.start} ~ {t.end}
         {t.originalEnd && t.originalEnd !== t.end && <small> (최초 만료일 {t.originalEnd})</small>}
       </p>
@@ -44,7 +44,7 @@ export function TermEditor({buyer,close}:{buyer:Buyer;close:() => void}) {
       <p className={s.note}>{cancel && refunded ? '이용을 시작하지 않은 구독만 취소하세요. 입금과 환불 이력은 남습니다. 자리 반환은 별도로 확인하세요.' :
         '이 작업으로 환불하거나 자리를 반환하지 않습니다. 같은 자리의 다른 구독을 확인하세요.'}</p>
       {error && <Alert className={s.error}>{error.message}</Alert>}
-      <Button type="submit" loading={busy}>기간 변경 저장</Button>
+      <DialogActions><Button type="submit" loading={busy}>기간 변경 저장</Button></DialogActions>
     </form>}
   </Dialog>
 }

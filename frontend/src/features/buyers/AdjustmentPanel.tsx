@@ -3,7 +3,7 @@ import { useSave } from '../../app/useSave'
 import { won } from '../../shared/money'
 import { Alert } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import { TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { difference } from './invitation'
@@ -61,7 +61,7 @@ export function AdjustmentPanel({buyer:b,term:t}:{buyer:Buyer;term:Term}) {
         <TextField label="합의 내용과 처리 사유" name="memo" required maxLength={300} />
         <label className={s.check}>적용 조건과 구매자 동의를 확인했습니다.<input type="checkbox" required name="agreed" /></label>
         {error && <Alert className={s.error}>{error.message}</Alert>}
-        <Button type="submit" loading={busy}>처리 방법 저장</Button>
+        <DialogActions><Button type="submit" loading={busy}>처리 방법 저장</Button></DialogActions>
       </form>
     </Dialog>}
   </section>
