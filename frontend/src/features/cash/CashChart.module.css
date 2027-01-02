@@ -9,6 +9,7 @@
     max-height: clamp(176px, 100dvh - var(--top) - var(--dock, 0px) - var(--space-32), 300px);
     gap: var(--space-8);
   }
+  .schedule :focus { scroll-margin-block: var(--space-4); }
 }
 .forecastHeader { display: grid; gap: var(--space-4); }
 .schedule {

@@ -49,7 +49,13 @@ function ForecastPanel({title,amount,children}:{title:string;amount?:string;chil
       <h2>{title}</h2>
       {amount ? <strong>{amount}</strong>:<Skeleton width={130} height={18} />}
     </div>
-    <section className={c.schedule} ref={watchSchedule} aria-label="결제 예정 목록">
+    <section className={c.schedule} ref={watchSchedule} aria-label="결제 예정 목록" onKeyDown={e=>{
+      const list=e.currentTarget
+      if (e.target!==list || list.tabIndex<0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      if (e.key!=='Home' && e.key!=='End') return
+      e.preventDefault()
+      list.scrollTop=e.key==='Home' ? 0:list.scrollHeight
+    }}>
       <div className={s.page}>{amount ? children:<><Skeleton width="80%" /><Skeleton width="55%" /></>}</div>
       {amount && <span className={s.scrollCue} aria-hidden="true" />}
     </section>
