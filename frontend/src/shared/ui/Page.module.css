@@ -117,6 +117,16 @@
   overflow: auto;
   scroll-padding-block: var(--space-12);
 }
+.scrollCue {
+  display: none;
+  position: sticky;
+  bottom: 0;
+  height: var(--space-32);
+  margin-top: calc(-1 * var(--space-32));
+  background: url("./icons/row-open.svg") center bottom 7px / 16px auto no-repeat,
+    linear-gradient(transparent, rgb(255 255 255 / 96%) 58%, white);
+}
+[data-more] + .scrollCue, [data-more] > .scrollCue { display: block; }
 :root:has(.dialog:modal) { overflow: hidden; }
 :root:has(.dialog:modal[data-gutter]) { scrollbar-gutter: stable; }
 .dialog {

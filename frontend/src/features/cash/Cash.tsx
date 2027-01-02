@@ -1,5 +1,5 @@
 import { PageNotice, PageTitle } from '../../shared/ui/PageTitle'
-import {type ReactNode,useLayoutEffect,useMemo,useRef,useState} from 'react'
+import {type ReactNode,useMemo,useState} from 'react'
 import { useSearchParams } from 'react-router'
 import { Link } from '../../app/links'
 import {usePlatform,useView} from '../../app/Platform'
@@ -8,7 +8,6 @@ import {day,shiftMonth} from '../../shared/dates'
 import {money,won} from '../../shared/money'
 import { Retry } from '../../shared/ui/Alert'
 import {Button} from '../../shared/ui/Button'
-import down from '../../shared/ui/icons/row-open.svg'
 import {ExportButton} from '../../shared/ui/Export'
 import {Skeleton} from '../../shared/ui/Skeleton'
 import {DataTable} from '../../shared/ui/DataTable'
@@ -27,41 +26,32 @@ import {monthly} from './monthly'
 
 const initialChart:ChartView = {period:'월',type:'입금'}
 
-function ForecastPanel({title,amount,children}:{title:string;amount?:string;children:ReactNode}) {
-  const list=useRef<HTMLElement>(null)
-  const [more,setMore]=useState(false)
-  useLayoutEffect(() => {
-    const el=list.current
-    if (!el || !window.ResizeObserver) return
-    const update=() => {
-      const overflow=el.scrollHeight-el.clientHeight
-      el.tabIndex=overflow > 1 ? 0:-1
-      setMore(overflow > 1 && overflow-el.scrollTop > 1)
-    }
-    const resize=new ResizeObserver(update)
-    resize.observe(el)
-    if (el.firstElementChild) resize.observe(el.firstElementChild)
-    el.addEventListener('scroll',update)
-    return () => {
-      resize.disconnect()
-      el.removeEventListener('scroll',update)
-    }
-  },[])
-  function advance() {
-    const el=list.current
-    if (!el) return
-    // 끊긴 항목의 계정과 금액을 다음 화면에서도 함께 읽도록 한 줄을 남긴다.
-    el.scrollBy({top:Math.max(1,el.clientHeight-48)})
-    if (el.scrollHeight-el.clientHeight-el.scrollTop <= 1) el.focus({preventScroll:true})
+function watchSchedule(el:HTMLElement | null) {
+  if (!el || !window.ResizeObserver) return
+  const update=() => {
+    const overflow=el.scrollHeight-el.clientHeight
+    el.tabIndex=overflow > 1 ? 0:-1
+    el.toggleAttribute('data-more',overflow > 1 && overflow-el.scrollTop > 1)
   }
+  const resize=new ResizeObserver(update)
+  resize.observe(el)
+  if (el.firstElementChild) resize.observe(el.firstElementChild)
+  el.addEventListener('scroll',update)
+  return () => {
+    resize.disconnect()
+    el.removeEventListener('scroll',update)
+  }
+}
+
+function ForecastPanel({title,amount,children}:{title:string;amount?:string;children:ReactNode}) {
   return <section className={`${s.scrollPanel} ${c.forecast}`} aria-label={title} aria-busy={!amount}>
     <div className={c.forecastHeader}>
       <h2>{title}</h2>
       {amount ? <strong>{amount}</strong>:<Skeleton width={130} height={18} />}
-      <Button variant="soft" size="small" onClick={advance} disabled={!more}>아래 더 보기<img src={down} alt="" /></Button>
     </div>
-    <section className={c.schedule} ref={list} data-more={more || undefined} aria-label="결제 예정 목록">
+    <section className={c.schedule} ref={watchSchedule} aria-label="결제 예정 목록">
       <div className={s.page}>{amount ? children:<><Skeleton width="80%" /><Skeleton width="55%" /></>}</div>
+      {amount && <span className={s.scrollCue} aria-hidden="true" />}
     </section>
   </section>
 }

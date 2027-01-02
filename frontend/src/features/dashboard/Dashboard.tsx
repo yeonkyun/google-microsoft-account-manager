@@ -4,11 +4,9 @@ import {useCollection} from '../../app/useCollection'
 import {day} from '../../shared/dates'
 import {won} from '../../shared/money'
 import { Retry } from '../../shared/ui/Alert'
-import {Button} from '../../shared/ui/Button'
 import {Skeleton} from '../../shared/ui/Skeleton'
 import {SelectField} from '../../shared/ui/Field'
 import {useViewport} from '../../shared/ui/useViewport'
-import down from '../../shared/ui/icons/row-open.svg'
 import plus from '../../shared/ui/icons/plus.svg'
 import search from '../../shared/ui/icons/search.svg'
 import {Metric,MetricGroup} from '../../shared/ui/MetricGroup'
@@ -35,7 +33,7 @@ function watchCashEnd(list:HTMLDivElement | null) {
   const observe = () => {
     observer?.disconnect()
     observer = new IntersectionObserver(([entry]) => {
-      list.toggleAttribute('data-more',entry.intersectionRatio < 1)
+      list.toggleAttribute('data-more',entry.boundingClientRect.bottom > (entry.rootBounds?.bottom ?? window.innerHeight))
     },{threshold:1,rootMargin:`0px 0px -${getComputedStyle(list).scrollMarginBottom}`})
     observer.observe(last)
   }
@@ -180,15 +178,11 @@ export function Dashboard() {
           <ForecastOrbit />
         </Link>
         <div className={d.cash} ref={watchCashEnd}>
-          {!cashPending && <Button variant="secondary" size="small" onClick={e => {
-            const list = e.currentTarget.parentElement
-            list?.querySelector('a')?.focus({preventScroll:true})
-            list?.scrollIntoView({block:'end'})
-          }}>입출금 보기<img src={down} alt="" /></Button>}
           <Link to="/cash?show=입금">{Number(today.slice(5,7))}월 입금 <strong className={s.success}>{cashPending ? caption : won(income)}</strong></Link>
           <Link to="/cash?show=환불">환불 완료 <strong>{cashPending ? caption : won(refund)}</strong></Link>
           <Link to="/cash?show=구독비">확정 구독비{!cashPending && pending.length > 0 && ` (미확정 ${pending.length}건 제외)`} <strong>{cashPending ? caption : won(expense)}</strong></Link>
         </div>
+        {!cashPending && <span className={s.scrollCue} aria-hidden="true" />}
       </section>
     </div>
   </div>
