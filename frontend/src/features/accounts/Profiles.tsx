@@ -10,7 +10,7 @@ import { useViewport } from '../../shared/ui/useViewport'
 import { AccountStatus } from '../../shared/ui/AccountStatus'
 import { Button } from '../../shared/ui/Button'
 import { DataTable, type TableColumn } from '../../shared/ui/DataTable'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import { HelpHeading } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
@@ -54,8 +54,8 @@ export function Assign({ ids, close }: { ids: Set<string>; close: () => void }) 
         <p>선택한 {ids.size}개 중 {added.length}개 추가 (기존 배치 {ids.size-added.length}개 제외)</p>
         <details><summary>추가할 계정 번호 확인</summary><p>{added.join(', ') || '모두 배치되어 있습니다.'}</p></details>
         {failure && <Alert className={s.error}>{failure.message}</Alert>}
-        <Button disabled={!added.length} loading={busy} onClick={assign}>{added.length}개 배치</Button>
       </>}
+    <DialogActions>{!error && profile && <Button disabled={!added.length} loading={busy} onClick={assign}>{added.length}개 배치</Button>}</DialogActions>
   </Dialog>
 }
 
@@ -129,17 +129,19 @@ function Members({profile,draft,edit,refresh}:{
         : <Button disabled>계정 배치</Button>}
       filters={error && <Alert className={s.error}>{error.message}</Alert>} />
     {selection && <Dialog title="계정 위치" close={() => select(undefined)}>
-      {selection.version !== profile?.version ? <Alert>배치가 바뀌었습니다. 최신 순서를 확인하세요.</Alert> : <>
+      {selection.version !== profile?.version ? <><Alert>배치가 바뀌었습니다. 최신 순서를 확인하세요.</Alert><DialogActions /></> : <>
         <p>{members[selection.from].email}</p>
         <SelectField label="배치 위치" value={selection.to} onChange={e => select({...selection,to:Number(e.target.value)})}>
           {members.map((member,i) => <option key={member.id} value={i}>{i+1}번{i === selection.from ? ' (현재)':''}</option>)}
           <option value={-1}>이 프로필에서 배치 해제</option>
         </SelectField>
         {selection.to === -1 && <p>다른 프로필의 배치와 계정 정보는 유지됩니다.</p>}
-        <Button variant={selection.to === -1 ? 'danger':'primary'} disabled={selection.from === selection.to} onClick={() => {
-          select(undefined)
-          void move(selection.from,selection.to)
-        }}>{selection.to === -1 ? '배치 해제':'이동'}</Button>
+        <DialogActions>
+          <Button variant={selection.to === -1 ? 'danger':'primary'} disabled={selection.from === selection.to} onClick={() => {
+            select(undefined)
+            void move(selection.from,selection.to)
+          }}>{selection.to === -1 ? '배치 해제':'이동'}</Button>
+        </DialogActions>
       </>}
     </Dialog>}
   </>
@@ -203,7 +205,7 @@ export function Profiles() {
         <SelectField label="구분" name="kind" defaultValue={kind === 'all' ? 'server' : kind}>{Object.entries(kinds).map(([id,label]) => <option key={id} value={id}>{label}</option>)}</SelectField>
         <TextField required label="프로필 이름" name="name" maxLength={80} />
         {failure && <Alert>{failure.message}</Alert>}
-        <Button type="submit" loading={busy}>저장</Button>
+        <DialogActions><Button type="submit" loading={busy}>저장</Button></DialogActions>
       </form>
     </Dialog>}
     <div ref={panels} className={`${s.master} ${d.profiles}`}>

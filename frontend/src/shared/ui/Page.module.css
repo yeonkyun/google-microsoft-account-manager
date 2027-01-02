@@ -122,15 +122,38 @@
 .dialog {
   padding: 0; width: min(580px, 92vw); max-height: 90dvh; border: 0; border-radius: 14px;
   color: var(--orbit-body); font: 14px/1.5 var(--orbit-font); letter-spacing: -0.17px;
-  word-break: keep-all; overflow-wrap: anywhere; overscroll-behavior: contain;
+  word-break: keep-all; overflow-wrap: anywhere; overscroll-behavior: contain; overflow-anchor: none;
 }
 :where(.dialog) :where(h2,h3,p) { margin: 0; }
 .dialog::backdrop { background: rgb(17 21 46 / 42%); }
 .dialog .panel { box-shadow: none; }
-.dialog > .panel > .heading { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: var(--space-8); }
+.dialogTitle { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: var(--space-8); }
+.dialog .dialogTitle button {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  margin: -8px -8px -8px 0; border: 0; border-radius: var(--radius-control);
+  background: transparent; color: var(--orbit-muted); cursor: pointer;
+}
+.dialog .dialogTitle button:where(:enabled:hover) { background: var(--orbit-subtle); color: var(--orbit-ink); }
+.dialog .dialogTitle button:where(:focus-visible) { outline: 2px solid var(--orbit-main); }
+.dialog .dialogTitle button:where(:disabled) { cursor: progress; color: var(--orbit-disabled); }
 .dialogFields { display: contents; }
+.dialogActions { display: flex; justify-content: flex-end; gap: var(--space-8); }
+.dialog .dialogActions > button { min-width: 88px; }
+@media (min-height: 540px) {
+  .dialog { scroll-padding-bottom: 76px; }
+  .dialogFields .dialogActions {
+    position: sticky; bottom: 0;
+    padding-block: var(--space-12); margin-bottom: -12px;
+    background: var(--orbit-white); border-top: 1px solid var(--orbit-line);
+  }
+}
+@media (max-width: 767px) {
+  .dialog .dialogActions > button, .dialogFields > .actions > button {
+    flex: 1; min-width: max-content; padding-inline: var(--space-8);
+  }
+}
 .panel h2 { font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -0.45px; }
-.dialog > .panel > .heading > h2 { text-wrap: balance; }
+.dialogTitle h2 { text-wrap: balance; }
 .note { padding: 16px; border-radius: 10px; color: var(--orbit-gold); background: #fff3dc; overflow-wrap: anywhere; }
 .page .tiers > * { flex-basis: min(260px,100%); }
 .rowMeta { display: grid; gap: 4px; justify-items: end; }

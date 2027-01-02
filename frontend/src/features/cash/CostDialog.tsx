@@ -7,7 +7,7 @@ import {useSave} from '../../app/useSave'
 import {day} from '../../shared/dates'
 import {money,validCost,won} from '../../shared/money'
 import {Button} from '../../shared/ui/Button'
-import {Dialog} from '../../shared/ui/Dialog'
+import {Dialog,DialogActions} from '../../shared/ui/Dialog'
 import {TextField,SelectField} from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import type {Subscription} from '../subscriptions/model'
@@ -38,7 +38,7 @@ export function RateDialog({title,rate,close,children}:{title:string;rate:Rate;c
       {!valid && rate.rate && <Alert className={s.error}>오늘까지의 기준일과 0보다 큰 환율을 입력하세요. 환율은 소수점 여섯 자리까지 저장합니다.</Alert>}
       <p className={s.muted}>{platform.name}의 {rate.currency} 결제 예정액에 적용합니다. 이미 기록한 비용은 유지합니다.</p>
       {error && <Alert className={s.error}>{error.message}</Alert>}
-      <Button type="submit" disabled={!valid} loading={busy}>예상 환율 저장</Button>
+      <DialogActions><Button type="submit" disabled={!valid} loading={busy}>예상 환율 저장</Button></DialogActions>
     </form>
   </Dialog>
 }
@@ -89,7 +89,7 @@ export function CostDialog({row,charge,close,defaultRate,scheduled}:{
           {next && ` 다음 결제일을 ${following(row)}로 갱신합니다.`}</p>}
       {invalid && <p className={s.error}>통화별 소수 자릿수와 환율을 확인하세요.</p>}
       {error && <Alert className={s.error}>{error.message}</Alert>}
-      <Button type="submit" disabled={invalid || duplicate} loading={busy}>{pending ? '결제 기록':'지출 확정'}</Button>
+      <DialogActions><Button type="submit" disabled={invalid || duplicate} loading={busy}>{pending ? '결제 기록':'지출 확정'}</Button></DialogActions>
     </form>
   </Dialog>
 }

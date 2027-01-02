@@ -10,7 +10,7 @@ import { useSave } from '../../app/useSave'
 import { day } from '../../shared/dates'
 import { won } from '../../shared/money'
 import { Button } from '../../shared/ui/Button'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { useViewport } from '../../shared/ui/useViewport'
@@ -215,8 +215,10 @@ export function EnrollmentPage() {
         pending.lines.some(q => q.amount) ? '입금 대기':'입금 불필요'}</p>
       <p className={s.muted}>{existing ? '기존 초대와 가입 상태를 유지합니다.':'초대는 상세에서 별도로 기록합니다.'} 자리나 금액이 바뀌면 확인한 입금은 미배정으로 남깁니다.</p>
       {error && <Alert className={s.error}>{error.message}</Alert>}
-      {error?.status === 409 ? <Button onClick={() => { void groups.refetch(); void buyers.refetch(); confirm(undefined) }}>다시 확인</Button> :
-        <Button loading={busy} onClick={() => void submit(pending)}>등록 확정</Button>}
+      <DialogActions>
+        {error?.status === 409 ? <Button onClick={() => { void groups.refetch(); void buyers.refetch(); confirm(undefined) }}>다시 확인</Button> :
+          <Button loading={busy} onClick={() => void submit(pending)}>등록 확정</Button>}
+      </DialogActions>
     </Dialog>}
   </div>
 }

@@ -7,7 +7,7 @@ import { useSave } from '../../app/useSave'
 import { Alert } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import { TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { Reconfirm } from '../../shared/ui/Reconfirm'
@@ -34,7 +34,7 @@ export function ArchiveButton({ account }: { account: Account }) {
       <p>일반 목록과 신규 배정에서 제외됩니다. 기존 약정과 외부 정기결제는 유지됩니다.</p>
       {account.plans.length > 0 && <p>연결된 구독 {account.plans.map(p => p.name).join(', ')}</p>}
       {error && <Alert>{error.message}</Alert>}
-      <Button onClick={move} loading={busy}>보관하기</Button>
+      <DialogActions><Button onClick={move} loading={busy}>보관하기</Button></DialogActions>
     </Dialog>}
   </>
 }
@@ -99,6 +99,7 @@ export function Archive() {
         <Button onClick={() => select({...selection,action:'restore'})}>복원</Button>
         <Button variant="secondary" onClick={() => select({...selection,action:'erase'})}>영구 삭제</Button>
       </div>
+      <DialogActions />
     </Dialog>}
     {selection?.action && <Dialog title={erase ? '저장한 계정 정보를 삭제할까요?' : '이 계정을 복원할까요?'} close={() => select(undefined)} busy={busy}>
       <strong>{selection.account.email}</strong>
@@ -116,8 +117,10 @@ export function Archive() {
           </> : <Reconfirm />}
         </> : <p>계정 목록과 기존 프로필에 다시 표시합니다. 신규 배정 설정은 유지됩니다.</p>}
         {failure && <Alert className={s.error}>{failure.message}</Alert>}
-        <Button type="submit" loading={busy} disabled={erase && !!selection.account.blockers.length}
-          variant={erase ? 'danger' : 'primary'}>{erase ? '계정 정보 영구 삭제' : '복원하기'}</Button>
+        <DialogActions>
+          <Button type="submit" loading={busy} disabled={erase && !!selection.account.blockers.length}
+            variant={erase ? 'danger' : 'primary'}>{erase ? '계정 정보 영구 삭제' : '복원하기'}</Button>
+        </DialogActions>
       </form>
     </Dialog>}
   </div>

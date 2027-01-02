@@ -7,7 +7,7 @@ import { useCollection } from '../../app/useCollection'
 import { useSave } from '../../app/useSave'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import { TextField } from '../../shared/ui/Field'
 import { HelpHeading } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
@@ -79,7 +79,7 @@ export function ReminderSettings() {
         <TextField label="며칠 전부터" name="days" type="number" min="0" required step="1" defaultValue={current?.days ?? 3} help="0을 입력하면 당일에 표시합니다." />
         <label className={s.check}>알림 사용<input name="active" type="checkbox" defaultChecked={current?.active ?? true} /></label>
         {failure && <Alert className={s.error}>{failure.message}</Alert>}
-        <Button type="submit" loading={busy}>저장</Button>
+        <DialogActions><Button type="submit" loading={busy}>저장</Button></DialogActions>
       </form>
     </Dialog>}
   </div>

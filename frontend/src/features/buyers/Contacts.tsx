@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSave } from '../../app/useSave'
 import { Button } from '../../shared/ui/Button'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { ChannelDialog } from '../settings/ChannelSettings'
@@ -50,7 +50,7 @@ export function ProfileDialog({buyer,contact,close}:{buyer:Buyer; contact:boolea
         <label className={s.page}>메모<textarea name="memo" rows={4} maxLength={1000} defaultValue={buyer.memo} /></label>
       </>}
       {error && <Alert className={s.error}>{error.message}</Alert>}
-      <Button type="submit" loading={busy}>{contact ? '연락처 저장':'변경 저장'}</Button>
+      <DialogActions><Button type="submit" loading={busy}>{contact ? '연락처 저장':'변경 저장'}</Button></DialogActions>
     </form>
   </Dialog>
 }

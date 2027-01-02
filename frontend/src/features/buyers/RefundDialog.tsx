@@ -4,7 +4,7 @@ import { day, timestamp } from '../../shared/dates'
 import { won } from '../../shared/money'
 import { Alert } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import type { Buyer, Payment, Term } from './model'
@@ -77,8 +77,8 @@ export function RefundDialog({buyer,payment:p,term,close}:{buyer:Buyer;payment:P
       {cancel && <TextField label="철회 사유" name="memo" required maxLength={300} />}
       <p className={s.note}>완료된 환불만 실제 송금일 기준으로 정산합니다. 이용 기간과 자리 상태는 따로 확인하세요.</p>
       {error && <Alert className={s.error}>{error.message}</Alert>}
-      <Button type="submit" loading={busy}>{submitLabel}</Button>
       {r && <Button variant="secondary" disabled={busy} onClick={() => set(!cancel)}>{cancel ? '돌아가기':'요청 철회'}</Button>}
+      <DialogActions><Button type="submit" loading={busy}>{submitLabel}</Button></DialogActions>
     </form>
   </Dialog>
 }

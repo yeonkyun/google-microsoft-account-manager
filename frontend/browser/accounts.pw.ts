@@ -127,7 +127,7 @@ test('320px 터치에서 프로필 배치와 취소, 로딩과 빈 계정 목록
     await button('프로필에 배치').tap()
     const dialog = page.getByRole('dialog',{name:'프로필에 배치'})
     await expect(dialog).toContainText('선택한 1개')
-    await dialog.getByRole('button',{name:'닫기'}).tap()
+    await dialog.getByRole('button',{name:'취소',exact:true}).tap()
     await button('선택 취소').tap()
     await expect(button('계정 선택')).toBeVisible()
   } finally {

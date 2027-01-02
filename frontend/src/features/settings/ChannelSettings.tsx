@@ -3,7 +3,7 @@ import { useSave } from '../../app/useSave'
 import { Alert } from '../../shared/ui/Alert'
 import { Button } from '../../shared/ui/Button'
 import { DataTable } from '../../shared/ui/DataTable'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import { SelectField, TextField } from '../../shared/ui/Field'
 import s from '../../shared/ui/Page.module.css'
 import { SettingsTabs } from './SettingsTabs'
@@ -26,7 +26,7 @@ export function ChannelDialog({channel,close}:{channel?:Channel; close:(item?:Ch
         {Object.entries(kinds).map(([key,name]) => <option key={key} value={key}>{name}</option>)}
       </SelectField>
       {error && <Alert className={s.error}>{error.message}</Alert>}
-      <Button type="submit" loading={busy}>채널 저장</Button>
+      <DialogActions><Button type="submit" loading={busy}>채널 저장</Button></DialogActions>
     </form>
   </Dialog>
 }

@@ -94,7 +94,8 @@ function Month({input,close}:{input:HTMLInputElement;close:()=>void}) {
       const top = input.closest('[data-field]')?.getBoundingClientRect().top ?? r.top
       const below = window.innerHeight-r.bottom-16
       const room = Math.max(below,top-16)
-      popup.style.setProperty('--room',`${room}px`)
+      // 중앙에 뜬 창의 반 픽셀 좌표가 마지막 날짜를 잘라내지 않게 한다.
+      popup.style.setProperty('--room',`${Math.floor(room)}px`)
       const space = document.documentElement.clientWidth-popup.offsetWidth
       const left = space < 96 ? space/2 : Math.min(r.left,space-8)
       const maxY = window.innerHeight-popup.offsetHeight-8

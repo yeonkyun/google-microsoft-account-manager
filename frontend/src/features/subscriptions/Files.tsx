@@ -6,7 +6,7 @@ import { useSave } from '../../app/useSave'
 import { useSession } from '../../app/Session'
 import { download } from '../../shared/download'
 import { Button } from '../../shared/ui/Button'
-import { Dialog } from '../../shared/ui/Dialog'
+import { Dialog, DialogActions } from '../../shared/ui/Dialog'
 import { TextField } from '../../shared/ui/Field'
 import { HelpHeading } from '../../shared/ui/Help'
 import s from '../../shared/ui/Page.module.css'
@@ -29,6 +29,7 @@ function FilePreview({ file, close }: { file:Preview; close:() => void }) {
         브라우저에서 PDF를 표시할 수 없습니다. 파일을 내려받아 확인하세요.
       </object>
       : <img className={s.viewer} src={url} alt={file.name} />)}
+    <DialogActions />
   </Dialog>
 }
 
@@ -119,7 +120,7 @@ export function Files({ id }: { id:string }) {
         <strong>{file.name}</strong><Button size="small" variant="soft" onClick={() => show({blob:file,name:file.name})}>선택 파일 보기</Button>
       </div>}
       {(message || failure) && <Alert className={s.error}>{message || failure?.message}</Alert>}
-      <Button disabled={!file || reading} loading={busy} onClick={upload}>업로드</Button>
+      <DialogActions><Button disabled={!file || reading} loading={busy} onClick={upload}>업로드</Button></DialogActions>
     </Dialog>}
     {preview && <FilePreview file={preview} close={() => show(undefined)} />}
   </section>
