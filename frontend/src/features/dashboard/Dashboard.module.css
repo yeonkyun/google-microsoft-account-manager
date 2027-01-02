@@ -36,7 +36,7 @@
 .expiry, .tasks, .ledger { min-width: 0; }
 .expiry, .tasks { display: grid; grid-template-columns: minmax(0,1fr); }
 .dashboard .tasks [data-cards] > table tbody tr { box-sizing: border-box; min-height: 67px; }
-.ledger { container-type: inline-size; background: white; }
+.ledger { container-type: inline-size; background: white; position: relative; }
 .dashboard .forecast {
   display: grid; grid-template-columns: fit-content(100%) 1fr; gap: 4px;
   padding: 16px 20px; font-weight: 600; color: var(--orbit-ink);
@@ -46,6 +46,7 @@
 .forecast > svg {
   grid-column: 2; position: absolute; top: 0; right: 0; width: min(100%,220px,44cqi); height: 100%; pointer-events: none;
 }
+.ledger:has(.cash[data-more]) .forecast > svg { top: 50px; height: calc(100% - 50px); }
 @keyframes orbit { to { offset-distance: 100%; } }
 @media (prefers-reduced-motion: no-preference) {
   @supports (offset-path: ellipse(99px 19px at 0 0)) {
@@ -61,7 +62,12 @@
 .forecast strong { font-family: inherit; font-size: clamp(24px,8.5cqi,30px); }
 .forecast small { display: flex; align-items: center; min-height: 1.5em; flex-wrap: wrap; column-gap: 12px; max-width: 64cqi; word-break: keep-all; }
 .forecast small, .plans small { font-size: 13px; color: var(--orbit-muted); font-weight: 400; }
-.cash { padding: 8px 20px; display: grid; }
+.cash { padding: 8px 20px; display: grid; scroll-margin-bottom: var(--dock, 0px); }
+.cash > button { position: absolute; right: 12px; top: 10px; }
+@media (pointer: coarse), (max-width: 1279px) {
+  .cash > button { top: 6px; }
+}
+.cash:where(:not([data-more])) > button { display: none; }
 .dashboard .cash a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; color: var(--orbit-body); }
 .cash strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cash a:hover, .flags a:hover { text-decoration: underline; }

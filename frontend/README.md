@@ -58,6 +58,8 @@ npm run test:browser
 
 ## Storybook에서 확인하기
 
+[대시보드](previews/dashboard-cash.png)에서 입출금 내역이 화면 아래로 이어지면 ‘입출금 보기’를 누른다. [정산의 긴 결제 예정 목록](http://127.0.0.1:6006/?path=/story/orbit-cash--schedule)은 [제목과 합계](previews/cash-schedule.png)를 고정한 채 ‘아래 더 보기’로 넘길 수 있다.
+
 [기간별 정산 그래프](http://127.0.0.1:6006/?path=/story/orbit-cash--trend)에서는 정산 월을 기준으로 주간, 월간, 연간 합계를 전환한다. [PC](previews/cash-chart.png)는 거래표 옆에, [모바일](previews/cash-chart-mobile.png)은 요약과 거래표 사이에 표시한다. 막대를 눌러 값을 고정하고 Esc로 해제한다. 표에 입력한 검색어는 그래프와 요약 금액에 영향을 주지 않는다.
 
 화면을 수정하기 전에 [디자인 가이드](DESIGN.md)를 읽는다. [PC 화면](previews/design-guide.png)과 [모바일 화면](previews/design-guide-mobile.png)에서 구성을 미리 볼 수 있다.

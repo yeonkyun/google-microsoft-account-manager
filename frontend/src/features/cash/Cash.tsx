@@ -1,5 +1,5 @@
 import { PageNotice, PageTitle } from '../../shared/ui/PageTitle'
-import {useMemo,useState} from 'react'
+import {type ReactNode,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import { useSearchParams } from 'react-router'
 import { Link } from '../../app/links'
 import {usePlatform,useView} from '../../app/Platform'
@@ -8,6 +8,7 @@ import {day,shiftMonth} from '../../shared/dates'
 import {money,won} from '../../shared/money'
 import { Retry } from '../../shared/ui/Alert'
 import {Button} from '../../shared/ui/Button'
+import down from '../../shared/ui/icons/row-open.svg'
 import {ExportButton} from '../../shared/ui/Export'
 import {Skeleton} from '../../shared/ui/Skeleton'
 import {DataTable} from '../../shared/ui/DataTable'
@@ -25,6 +26,45 @@ import {type Rate,type Charge,initialRate,rateLabel} from './costs'
 import {monthly} from './monthly'
 
 const initialChart:ChartView = {period:'월',type:'입금'}
+
+function ForecastPanel({title,amount,children}:{title:string;amount?:string;children:ReactNode}) {
+  const list=useRef<HTMLElement>(null)
+  const [more,setMore]=useState(false)
+  useLayoutEffect(() => {
+    const el=list.current
+    if (!el || !window.ResizeObserver) return
+    const update=() => {
+      const overflow=el.scrollHeight-el.clientHeight
+      el.tabIndex=overflow > 1 ? 0:-1
+      setMore(overflow > 1 && overflow-el.scrollTop > 1)
+    }
+    const resize=new ResizeObserver(update)
+    resize.observe(el)
+    if (el.firstElementChild) resize.observe(el.firstElementChild)
+    el.addEventListener('scroll',update)
+    return () => {
+      resize.disconnect()
+      el.removeEventListener('scroll',update)
+    }
+  },[])
+  function advance() {
+    const el=list.current
+    if (!el) return
+    // 끊긴 항목의 계정과 금액을 다음 화면에서도 함께 읽도록 한 줄을 남긴다.
+    el.scrollBy({top:Math.max(1,el.clientHeight-48)})
+    if (el.scrollHeight-el.clientHeight-el.scrollTop <= 1) el.focus({preventScroll:true})
+  }
+  return <section className={`${s.scrollPanel} ${c.forecast}`} aria-label={title} aria-busy={!amount}>
+    <div className={c.forecastHeader}>
+      <h2>{title}</h2>
+      {amount ? <strong>{amount}</strong>:<Skeleton width={130} height={18} />}
+      <Button variant="soft" size="small" onClick={advance} disabled={!more}>아래 더 보기<img src={down} alt="" /></Button>
+    </div>
+    <section className={c.schedule} ref={list} data-more={more || undefined} aria-label="결제 예정 목록">
+      <div className={s.page}>{amount ? children:<><Skeleton width="80%" /><Skeleton width="55%" /></>}</div>
+    </section>
+  </section>
+}
 
 export function Cash() {
   const {platform} = usePlatform()
@@ -130,11 +170,10 @@ export function Cash() {
             </div>
           })}
         </section>}
-        {month >= now && <section className={s.scrollPanel} aria-busy={loading}>
-          <h2>{month === now ? '월말까지':'선택한 달'} 결제 예정</h2>
-          {loading ? <><Skeleton width={130} height={18} /><Skeleton width="80%" /><Skeleton width="55%" /></> : <strong>{unknown === upcoming.length && unknown ? '환율 확인 필요':`약 ${won(forecast)}`} ({upcoming.length}건)</strong>}
-          {!loading && unknown > 0 && <p className={s.note}>환율 미확인 {unknown}건은 합계에서 제외했습니다.</p>}
-          {!loading && upcoming.map(({s:row,value,rate}) => <div key={row.id}>
+        {month >= now && <ForecastPanel key={month} title={`${month === now ? '월말까지':'선택한 달'} 결제 예정`}
+          amount={loading ? undefined:`${unknown === upcoming.length && unknown ? '환율 확인 필요':`약 ${won(forecast)}`} (${upcoming.length}건)`}>
+          {unknown > 0 && <p className={s.note}>환율 미확인 {unknown}건은 합계에서 제외했습니다.</p>}
+          {upcoming.map(({s:row,value,rate}) => <div key={row.id}>
             <div className={s.heading}><Link to={`/subscriptions/${row.id}`}>{row.email}</Link>
               <strong>{value === null ? '미확인':won(value)}</strong></div>
             <p className={s.muted}>{row.nextBill} {money(row.cost,row.plan.currency)} {rate && `(${rate.date} 환율)`}</p>
@@ -146,7 +185,7 @@ export function Cash() {
               {stored ? `${rateLabel(stored)} 변경`:`${c} 환율 입력`}
             </Button>
           })}
-        </section>}
+        </ForecastPanel>}
         {!loading && month === now && overdue.length > 0 && <section className={s.scrollPanel}><h2>기한 지난 결제 {overdue.length}건</h2>
           {overdue.map(row => <div className={s.heading} key={row.id}>
             <div>{row.email}<p className={s.muted}>{row.nextBill} {row.plan.name}</p></div>

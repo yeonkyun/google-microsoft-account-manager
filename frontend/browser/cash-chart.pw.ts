@@ -1,5 +1,33 @@
 import {expect,test} from '@playwright/test'
 
+test('정산의 결제 예정 목록은 아래에 내용이 남았을 때만 다음 화면으로 안내한다',async ({page}) => {
+  await page.clock.setFixedTime(new Date('2027-01-02T07:00:00Z'))
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/iframe.html?viewMode=story&id=orbit-cash--overview')
+  const panel=page.getByRole('region',{name:'월말까지 결제 예정'})
+  const list=panel.getByRole('region',{name:'결제 예정 목록'})
+  const more=panel.getByRole('button',{name:'아래 더 보기'})
+  await expect(more).toBeVisible()
+  await panel.evaluate(el=>el.scrollIntoView({block:'center'}))
+  const title=panel.getByRole('heading')
+  const top=await title.evaluate(el=>el.getBoundingClientRect().top)
+  const width=await title.evaluate(el=>el.clientWidth)
+  const height=await list.evaluate(el=>el.clientHeight)
+  await more.press('Enter')
+  await expect.poll(()=>list.evaluate(el=>el.scrollTop)).toBeGreaterThan(0)
+  expect(await title.evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(top)
+  await list.press('End')
+  await expect(more).toBeHidden()
+  expect(await title.evaluate(el=>el.clientWidth)).toBe(width)
+  expect(await list.evaluate(el=>el.clientHeight)).toBe(height)
+  await expect(panel.getByRole('button',{name:'JPY 환율 입력'})).toBeInViewport({ratio:1})
+  await list.press('Home')
+  await expect(more).toBeVisible()
+  await page.getByLabel('정산 월').selectOption('2027-02')
+  await expect(page.getByRole('heading',{name:'선택한 달 결제 예정'})).toBeVisible()
+  await expect(page.getByRole('button',{name:'아래 더 보기'})).toHaveCount(0)
+})
+
 test('정산 그래프는 거래 검색과 무관하게 월 요약과 같고 기간별 값을 고정할 수 있다',async ({page}) => {
   await page.goto('/iframe.html?viewMode=story&id=orbit-cash--overview')
   const chart = page.getByRole('region',{name:'기간별 입출금'})
