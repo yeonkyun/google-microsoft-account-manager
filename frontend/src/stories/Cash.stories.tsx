@@ -10,8 +10,8 @@ export const Schedule = meta.story({
   play:async ({canvas,userEvent}) => {
     // 월말에도 체험 계정의 결제일이 충분히 모인 달을 연다.
     await userEvent.selectOptions(await canvas.findByRole('combobox',{name:'정산 월'}),shiftDay(day(),10).slice(0,7))
-    const more=await canvas.findByRole('button',{name:'아래 더 보기'})
-    more.closest('section')?.scrollIntoView({block:'center'})
+    const list=await canvas.findByRole('region',{name:'결제 예정 목록'})
+    list.parentElement?.scrollIntoView({block:'center'})
   },
 })
 export const Trend = meta.story({
